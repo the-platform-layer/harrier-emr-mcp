@@ -6,7 +6,7 @@ Detailed implementation checklists live in [TASKS.md](TASKS.md).
 
 ## Current State
 
-Status: Slice 7 complete.
+Status: Slice 8 complete.
 
 Remote: https://github.com/the-platform-layer/harrier-emr-mcp
 
@@ -21,6 +21,7 @@ Last verified:
 - S3 log collector is implemented with bounded reads, gzip support, deploy-mode-aware driver log selection, redaction, prompt-injection flagging, and pattern evidence.
 - Pattern classifier is implemented with deterministic categories for Spark/YARN, S3/KMS, dependency, HDFS, Livy, DB, SQL plan, and long-running delay evidence.
 - CloudWatch metrics collector is implemented with five-minute EMR metric resolution, typed trend summaries, missing-metric warnings, log timestamp correlation, and derived resource/data delay flags.
+- Recommendation engine is implemented with rule-based, advisory recommendations for all 27 finding categories. Every recommendation includes type, reason, risk, pr_ready flag, validation steps, rollback steps, and patch hints where applicable. No recommendation mutates production directly.
 - Python package compiles.
 - Repo contains no demo infrastructure, scenario jobs, sample data, expected findings, or validation harness.
 
@@ -69,7 +70,7 @@ This repo does not own:
 | 5. S3 log collector | Done | harrier-emr-mcp | Discovers EMR S3 logs, reads bounded excerpts, redacts and flags suspicious text. |
 | 6. Pattern classifier | Done | harrier-emr-mcp | Classifies structured evidence into canonical finding categories with confidence and severity. |
 | 7. CloudWatch metrics collector | Done | harrier-emr-mcp | Summarizes EMR CloudWatch metrics and emits resource/data-delay flags. |
-| 8. Recommendation engine v1 | Not started | harrier-emr-mcp | No direct production actions. |
+| 8. Recommendation engine v1 | Done | harrier-emr-mcp | Rule-based, advisory recommendations for all 27 finding categories. |
 | 9. End-to-end investigation | Not started | harrier-emr-mcp | Store local reports first, then DynamoDB/S3. |
 | 11. PR preview generator | Not started | harrier-emr-mcp | `dry_run=true` first. |
 | 13. DevOps Agent docs | Started | harrier-emr-mcp | Placeholder docs exist. |
@@ -78,10 +79,10 @@ This repo does not own:
 
 Recommended next task:
 
-1. Implement Slice 8: recommendation engine v1.
-2. Map each finding category to safe recommendation objects.
-3. Include reason, evidence references, risk, validation steps, rollback steps, and PR readiness.
-4. Keep production mutation blocked; generated output should be advisory or PR-preview-ready only.
+1. Implement Slice 9: end-to-end investigation wiring.
+2. Call EMR collector, S3 log collector, CloudWatch metrics collector, log classifier, and recommendation engine in sequence inside `harrier_start_emr_investigation`.
+3. Store investigation and report in local storage.
+4. Update `harrier_get_investigation_report` and `harrier_get_evidence` to read local storage.
 
 ## Open Questions
 

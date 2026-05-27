@@ -1,0 +1,1212 @@
+"""Rule-based recommendation engine.
+
+Maps each finding category to safe, advisory Recommendation objects.
+No recommendation here applies changes directly to production — all output
+is either advisory or PR-preview-ready.
+"""
+
+from __future__ import annotations
+
+from harrier_mcp.models.finding import Finding
+from harrier_mcp.models.recommendation import PatchHint, Recommendation
+
+
+def recommend_for_finding(finding: Finding) -> list[Recommendation]:
+    """Return recommendations for a single finding.
+
+    Guarantees:
+    - At least one recommendation is always returned.
+    - No recommendation mutates production directly.
+    - recommendation_ids are scoped to the finding_id.
+    """
+    factory = _FACTORIES.get(finding.category, _unknown)
+    return factory(finding)
+
+
+def recommend_for_findings(findings: list[Finding]) -> list[Recommendation]:
+    """Return deduplicated recommendations for a list of findings."""
+    seen: set[str] = set()
+    results: list[Recommendation] = []
+    for finding in findings:
+        for rec in recommend_for_finding(finding):
+            if rec.recommendation_id not in seen:
+                seen.add(rec.recommendation_id)
+                results.append(rec)
+    return results
+
+
+# ---------------------------------------------------------------------------
+# Internal helpers
+# ---------------------------------------------------------------------------
+
+def _rec_id(finding: Finding, index: int) -> str:
+    return f"{finding.finding_id}-rec-{index:03d}"
+
+
+def _evidence_note(finding: Finding) -> str:
+    if not finding.evidence_ids:
+        return ""
+    ids = ", ".join(finding.evidence_ids[:5])
+    return f" Supporting evidence: {ids}."
+
+
+# ---------------------------------------------------------------------------
+# Per-category factories
+# ---------------------------------------------------------------------------
+
+def _executor_oom(finding: Finding) -> list[Recommendation]:
+    note = _evidence_note(finding)
+    return [
+        Recommendation(
+            recommendation_id=_rec_id(finding, 1),
+            type="SPARK_CONFIG",
+            title="Increase executor memory and memory overhead",
+            reason=(
+                "An executor or YARN container was killed due to an OutOfMemoryError or "
+                "exceeding YARN memory limits. Raising spark.executor.memory and "
+                "spark.executor.memoryOverhead gives each task more headroom."
+                + note
+            ),
+            risk="low",
+            pr_ready=True,
+            validation_steps=[
+                "Re-run the failing job and confirm no OOM errors in executor logs.",
+                "Verify YARN container memory allocation matches the new settings.",
+                "Check that total executor memory does not exceed node instance memory.",
+            ],
+            rollback_steps=[
+                "Revert spark.executor.memory and spark.executor.memoryOverhead to prior values.",
+                "Re-submit the job to confirm stable behaviour at the original settings.",
+            ],
+            patch_hint=PatchHint(
+                file="conf/spark-defaults.conf",
+                changes=[
+                    "spark.executor.memory=4g  # increase from current value",
+                    "spark.executor.memoryOverhead=1024  # minimum 10% of executor memory",
+                ],
+            ),
+        ),
+        Recommendation(
+            recommendation_id=_rec_id(finding, 2),
+            type="CODE",
+            title="Review code for large in-memory collections or broadcasts",
+            reason=(
+                "Executor OOM can be caused by collect(), large broadcast variables, or "
+                "un-checkpointed RDDs accumulating on the driver/executor heap. "
+                "Audit the Spark job for patterns that materialise large datasets in memory."
+                + note
+            ),
+            risk="medium",
+            pr_ready=True,
+            validation_steps=[
+                "Search the job code for .collect(), toPandas(), and broadcast() calls.",
+                "Confirm no single task processes a partition larger than executor memory.",
+            ],
+            rollback_steps=[
+                "Revert any code changes if the revised job produces incorrect output.",
+            ],
+        ),
+    ]
+
+
+def _driver_oom(finding: Finding) -> list[Recommendation]:
+    note = _evidence_note(finding)
+    return [
+        Recommendation(
+            recommendation_id=_rec_id(finding, 1),
+            type="SPARK_CONFIG",
+            title="Increase Spark driver memory",
+            reason=(
+                "The Spark driver ran out of heap memory. Raising spark.driver.memory "
+                "and spark.driver.memoryOverhead reduces the risk of driver-side OOM."
+                + note
+            ),
+            risk="low",
+            pr_ready=True,
+            validation_steps=[
+                "Re-run the job and confirm no driver OOM in stderr or driver logs.",
+                "Verify the driver node instance type can accommodate the new driver memory.",
+            ],
+            rollback_steps=[
+                "Revert spark.driver.memory and spark.driver.memoryOverhead to prior values.",
+            ],
+            patch_hint=PatchHint(
+                file="conf/spark-defaults.conf",
+                changes=[
+                    "spark.driver.memory=4g  # increase from current value",
+                    "spark.driver.memoryOverhead=512",
+                ],
+            ),
+        ),
+        Recommendation(
+            recommendation_id=_rec_id(finding, 2),
+            type="CODE",
+            title="Eliminate driver-side data materialisation",
+            reason=(
+                "collect(), toPandas(), and similar operations move entire datasets to the "
+                "driver heap. Replace them with distributed writes or sample-based inspection."
+                + note
+            ),
+            risk="medium",
+            pr_ready=True,
+            validation_steps=[
+                "Search the job code for .collect(), toPandas(), take() on large DataFrames.",
+                "Replace with df.write or df.sample() as appropriate.",
+                "Re-run and confirm driver memory usage stays below the configured limit.",
+            ],
+            rollback_steps=[
+                "Revert code changes if output is incorrect.",
+            ],
+        ),
+    ]
+
+
+def _memory_overhead(finding: Finding) -> list[Recommendation]:
+    note = _evidence_note(finding)
+    return [
+        Recommendation(
+            recommendation_id=_rec_id(finding, 1),
+            type="SPARK_CONFIG",
+            title="Increase YARN memory overhead for executor containers",
+            reason=(
+                "YARN killed containers because off-heap memory (native code, Python workers, "
+                "JVM overhead) exceeded the container limit. Increasing "
+                "spark.executor.memoryOverhead prevents spurious container kills."
+                + note
+            ),
+            risk="low",
+            pr_ready=True,
+            validation_steps=[
+                "Re-run the job and confirm YARN does not report container memory violations.",
+                "Review YARN NodeManager logs to verify containers stay within limits.",
+            ],
+            rollback_steps=[
+                "Revert spark.executor.memoryOverhead to prior value.",
+            ],
+            patch_hint=PatchHint(
+                file="conf/spark-defaults.conf",
+                changes=[
+                    "spark.executor.memoryOverhead=2048  # raise to at least 10–20% of executor memory",
+                ],
+            ),
+        ),
+    ]
+
+
+def _executor_lost(finding: Finding) -> list[Recommendation]:
+    note = _evidence_note(finding)
+    return [
+        Recommendation(
+            recommendation_id=_rec_id(finding, 1),
+            type="SPARK_CONFIG",
+            title="Enable executor blacklisting and increase max task failure tolerance",
+            reason=(
+                "Spark lost one or more executors during the job. Enabling executor "
+                "blacklisting and raising spark.task.maxFailures prevents a single "
+                "flaky node from aborting the entire job."
+                + note
+            ),
+            risk="low",
+            pr_ready=True,
+            validation_steps=[
+                "Re-run the job and verify no executors are prematurely lost.",
+                "Check CloudWatch node health metrics for repeated unhealthy nodes.",
+            ],
+            rollback_steps=[
+                "Revert spark.blacklist.enabled and spark.task.maxFailures to prior values.",
+            ],
+            patch_hint=PatchHint(
+                file="conf/spark-defaults.conf",
+                changes=[
+                    "spark.blacklist.enabled=true",
+                    "spark.task.maxFailures=8  # increase from default 4",
+                ],
+            ),
+        ),
+        Recommendation(
+            recommendation_id=_rec_id(finding, 2),
+            type="RUNBOOK",
+            title="Check EMR node health and instance spot interruptions",
+            reason=(
+                "Executor loss can be caused by spot instance reclamation or unhealthy "
+                "YARN nodes. Check the EMR cluster events and instance health in the AWS console."
+                + note
+            ),
+            risk="low",
+            pr_ready=False,
+            validation_steps=[
+                "Open the EMR cluster detail page and check the Hardware tab for node health.",
+                "Review CloudWatch EMR metrics for UnhealthyNodes.",
+                "If using spot instances, consider switching the task group to on-demand.",
+            ],
+            rollback_steps=[],
+        ),
+    ]
+
+
+def _data_skew(finding: Finding) -> list[Recommendation]:
+    note = _evidence_note(finding)
+    return [
+        Recommendation(
+            recommendation_id=_rec_id(finding, 1),
+            type="CODE",
+            title="Apply skew salting or pre-aggregation to eliminate hot partitions",
+            reason=(
+                "Data skew causes a small number of tasks to process disproportionately "
+                "large partitions while other executors are idle. Salting join keys, "
+                "pre-aggregating data, or using Spark AQE skew join hints distributes work evenly."
+                + note
+            ),
+            risk="medium",
+            pr_ready=True,
+            validation_steps=[
+                "Re-run the job with AQE enabled and verify task runtime distribution narrows.",
+                "Check Spark UI stage detail for reduced max task duration.",
+            ],
+            rollback_steps=[
+                "Revert salting logic if output aggregation is incorrect.",
+            ],
+            patch_hint=PatchHint(
+                file="spark-jobs/",
+                changes=[
+                    "Enable spark.sql.adaptive.enabled=true and spark.sql.adaptive.skewJoin.enabled=true",
+                    "Or apply key salting before the skewed join/groupBy",
+                ],
+            ),
+        ),
+        Recommendation(
+            recommendation_id=_rec_id(finding, 2),
+            type="SPARK_CONFIG",
+            title="Increase shuffle partitions to reduce per-partition size",
+            reason=(
+                "Raising spark.sql.shuffle.partitions spreads the skewed stage across "
+                "more tasks, reducing the data volume per partition."
+                + note
+            ),
+            risk="low",
+            pr_ready=True,
+            validation_steps=[
+                "Re-run and verify stage task counts and runtime distribution.",
+            ],
+            rollback_steps=[
+                "Revert spark.sql.shuffle.partitions if job slows due to task overhead.",
+            ],
+            patch_hint=PatchHint(
+                file="conf/spark-defaults.conf",
+                changes=[
+                    "spark.sql.shuffle.partitions=400  # tune based on data volume",
+                    "spark.sql.adaptive.enabled=true",
+                ],
+            ),
+        ),
+    ]
+
+
+def _shuffle_spill(finding: Finding) -> list[Recommendation]:
+    note = _evidence_note(finding)
+    return [
+        Recommendation(
+            recommendation_id=_rec_id(finding, 1),
+            type="SPARK_CONFIG",
+            title="Reduce per-partition size to eliminate shuffle spill",
+            reason=(
+                "Shuffle spill occurs when a task's partition does not fit in the "
+                "executor's shuffle memory. Increasing shuffle partitions or executor "
+                "memory eliminates disk spill and speeds up the shuffle phase."
+                + note
+            ),
+            risk="low",
+            pr_ready=True,
+            validation_steps=[
+                "Re-run and verify 'disk bytes spilled' drops to zero in the Spark UI.",
+                "Confirm job runtime improves after the shuffle partition increase.",
+            ],
+            rollback_steps=[
+                "Revert spark.sql.shuffle.partitions if task count overhead slows the job.",
+            ],
+            patch_hint=PatchHint(
+                file="conf/spark-defaults.conf",
+                changes=[
+                    "spark.sql.shuffle.partitions=400  # raise until spill disappears",
+                    "spark.executor.memory=4g  # also consider increasing executor memory",
+                ],
+            ),
+        ),
+    ]
+
+
+def _running_job_data_delay(finding: Finding) -> list[Recommendation]:
+    note = _evidence_note(finding)
+    return [
+        Recommendation(
+            recommendation_id=_rec_id(finding, 1),
+            type="SPARK_CONFIG",
+            title="Tune shuffle partitions and enable Adaptive Query Execution",
+            reason=(
+                "The job is delayed by data shape, skew, or oversized partitions in an "
+                "active stage. Enabling AQE and increasing shuffle partitions lets Spark "
+                "dynamically coalesce or split partitions at runtime."
+                + note
+            ),
+            risk="low",
+            pr_ready=True,
+            validation_steps=[
+                "Monitor the active stage in the Spark UI for reduced max task duration.",
+                "Confirm AQE coalesce/skew-join plans are shown in the query plan.",
+            ],
+            rollback_steps=[
+                "Revert spark.sql.adaptive.enabled if unexpected plan changes cause incorrect output.",
+            ],
+            patch_hint=PatchHint(
+                file="conf/spark-defaults.conf",
+                changes=[
+                    "spark.sql.adaptive.enabled=true",
+                    "spark.sql.adaptive.skewJoin.enabled=true",
+                    "spark.sql.shuffle.partitions=400",
+                ],
+            ),
+        ),
+        Recommendation(
+            recommendation_id=_rec_id(finding, 2),
+            type="CODE",
+            title="Review join keys, predicate pushdown, and pre-aggregation",
+            reason=(
+                "Long-running active stages are often caused by wide joins with no "
+                "predicate pushdown or by groupBy on high-cardinality columns. Adding "
+                "filters before joins or pre-aggregating upstream can dramatically "
+                "reduce the data each stage processes."
+                + note
+            ),
+            risk="medium",
+            pr_ready=True,
+            validation_steps=[
+                "Inspect the Spark query plan for missing filter pushdowns.",
+                "Add explain() to the job locally and confirm filters are applied before shuffles.",
+            ],
+            rollback_steps=[
+                "Revert code changes if output is incorrect.",
+            ],
+        ),
+    ]
+
+
+def _running_job_resource_delay(finding: Finding) -> list[Recommendation]:
+    note = _evidence_note(finding)
+    return [
+        Recommendation(
+            recommendation_id=_rec_id(finding, 1),
+            type="SPARK_CONFIG",
+            title="Tune executor sizing and dynamic allocation limits",
+            reason=(
+                "The job is delayed by pending YARN containers or resource pressure. "
+                "Reducing executor memory or enabling dynamic allocation can free "
+                "resources for pending containers to be scheduled."
+                + note
+            ),
+            risk="medium",
+            pr_ready=True,
+            validation_steps=[
+                "Monitor YARN pending containers in CloudWatch after the config change.",
+                "Verify total executor memory * executor count fits within cluster capacity.",
+            ],
+            rollback_steps=[
+                "Revert executor sizing and dynamic allocation settings if throughput drops.",
+            ],
+            patch_hint=PatchHint(
+                file="conf/spark-defaults.conf",
+                changes=[
+                    "spark.dynamicAllocation.enabled=true",
+                    "spark.dynamicAllocation.maxExecutors=20  # cap to cluster capacity",
+                    "spark.executor.memory=2g  # right-size to free container slots",
+                ],
+            ),
+        ),
+        Recommendation(
+            recommendation_id=_rec_id(finding, 2),
+            type="RUNBOOK",
+            title="Validate EMR cluster capacity before increasing workload concurrency",
+            reason=(
+                "Running multiple concurrent Spark steps on an undersized cluster can "
+                "saturate YARN memory. Review running step count and cluster node count "
+                "before scheduling additional workloads."
+                + note
+            ),
+            risk="medium",
+            pr_ready=False,
+            validation_steps=[
+                "Check EMR cluster Hardware tab for available core and task node count.",
+                "Review CloudWatch YARNMemoryAvailablePercentage to confirm resource headroom.",
+            ],
+            rollback_steps=[],
+        ),
+    ]
+
+
+def _running_job_db_delay(finding: Finding) -> list[Recommendation]:
+    note = _evidence_note(finding)
+    return [
+        Recommendation(
+            recommendation_id=_rec_id(finding, 1),
+            type="DB",
+            title="Review JDBC query plan and add an index or rewrite the query",
+            reason=(
+                "The job is delayed by a long-running database query or DB wait event "
+                "while a JDBC stage is active. Adding an index on the JDBC filter column "
+                "or rewriting the query to avoid a sequential scan can unblock the stage."
+                + note
+            ),
+            risk="medium",
+            pr_ready=True,
+            validation_steps=[
+                "Run EXPLAIN ANALYZE on the slow query in a read-only database session.",
+                "Confirm the query uses the new index and scan rows decrease.",
+                "Re-run the Spark job and verify the JDBC stage completes within expected time.",
+            ],
+            rollback_steps=[
+                "Prepare a reviewed rollback migration to remove the index if write performance degrades.",
+            ],
+        ),
+        Recommendation(
+            recommendation_id=_rec_id(finding, 2),
+            type="SPARK_CONFIG",
+            title="Fix JDBC partition column, bounds, and predicate pushdown",
+            reason=(
+                "A single JDBC partition or missing predicate pushdown forces Spark to "
+                "read the entire table from one executor, creating a DB-side bottleneck. "
+                "Setting numPartitions, lowerBound, upperBound, and partitionColumn "
+                "distributes the DB read across executors."
+                + note
+            ),
+            risk="low",
+            pr_ready=True,
+            validation_steps=[
+                "Re-run the job and verify multiple JDBC tasks appear in the Spark UI stage.",
+                "Check DB connection pool utilisation to confirm parallelism is being used.",
+            ],
+            rollback_steps=[
+                "Revert numPartitions to 1 if the parallel reads cause DB connection exhaustion.",
+            ],
+        ),
+    ]
+
+
+def _s3_access_denied(finding: Finding) -> list[Recommendation]:
+    note = _evidence_note(finding)
+    return [
+        Recommendation(
+            recommendation_id=_rec_id(finding, 1),
+            type="IAM",
+            title="Grant S3 read/write permission to the EMR EC2 instance profile",
+            reason=(
+                "The Spark job received an S3 AccessDenied error. The EMR EC2 instance "
+                "profile needs s3:GetObject, s3:PutObject, and s3:ListBucket on the "
+                "affected bucket and prefix."
+                + note
+            ),
+            risk="low",
+            pr_ready=True,
+            validation_steps=[
+                "Re-run the failing job step and confirm S3 access succeeds.",
+                "Run aws s3 ls <bucket>/<prefix> from the EMR primary node to verify permissions.",
+            ],
+            rollback_steps=[
+                "Remove the added S3 statement from the instance profile policy if it grants "
+                "unintended access to other resources.",
+            ],
+            patch_hint=PatchHint(
+                file="infra/terraform/iam.tf",
+                changes=[
+                    'Add s3:GetObject, s3:PutObject, s3:ListBucket for the affected bucket ARN',
+                    'Scope the Resource to the specific bucket and prefix, not "*"',
+                ],
+            ),
+        ),
+    ]
+
+
+def _kms_access_denied(finding: Finding) -> list[Recommendation]:
+    note = _evidence_note(finding)
+    return [
+        Recommendation(
+            recommendation_id=_rec_id(finding, 1),
+            type="KMS",
+            title="Grant kms:Decrypt and kms:GenerateDataKey to the EMR role",
+            reason=(
+                "The Spark job failed with a KMS AccessDenied error. The EMR EC2 instance "
+                "profile or EMR service role must be listed in the KMS key policy as an "
+                "allowed principal for kms:Decrypt and kms:GenerateDataKey."
+                + note
+            ),
+            risk="low",
+            pr_ready=True,
+            validation_steps=[
+                "Re-run the job and confirm encrypted S3 reads succeed.",
+                "Use aws kms describe-key to verify the key policy lists the EMR role ARN.",
+            ],
+            rollback_steps=[
+                "Remove the principal from the KMS key policy if the access was unintended.",
+            ],
+            patch_hint=PatchHint(
+                file="infra/terraform/kms.tf",
+                changes=[
+                    "Add kms:Decrypt and kms:GenerateDataKey to the key policy for the EMR role ARN",
+                ],
+            ),
+        ),
+    ]
+
+
+def _s3_path_missing(finding: Finding) -> list[Recommendation]:
+    note = _evidence_note(finding)
+    return [
+        Recommendation(
+            recommendation_id=_rec_id(finding, 1),
+            type="RUNBOOK",
+            title="Verify the S3 path and confirm upstream data is present",
+            reason=(
+                "The Spark job referenced an S3 key or prefix that does not exist. "
+                "This is often caused by a missing upstream pipeline run, a typo in the "
+                "path configuration, or a lifecycle rule that deleted the data."
+                + note
+            ),
+            risk="low",
+            pr_ready=False,
+            validation_steps=[
+                "Run aws s3 ls <path> to confirm the key or prefix exists.",
+                "Check whether the upstream job that produces this data completed successfully.",
+                "Review S3 lifecycle rules to confirm the object was not expired prematurely.",
+            ],
+            rollback_steps=[],
+        ),
+        Recommendation(
+            recommendation_id=_rec_id(finding, 2),
+            type="CODE",
+            title="Add an existence check before reading the S3 path",
+            reason=(
+                "Adding a boto3 or Hadoop FileSystem.exists() check before the Spark read "
+                "produces a clear error message instead of an obscure NoSuchKey exception."
+                + note
+            ),
+            risk="low",
+            pr_ready=True,
+            validation_steps=[
+                "Re-run with the check in place and confirm a descriptive error is raised "
+                "when the path is missing.",
+            ],
+            rollback_steps=[
+                "Remove the check if it introduces unacceptable latency for large path trees.",
+            ],
+        ),
+    ]
+
+
+def _dependency_missing(finding: Finding) -> list[Recommendation]:
+    note = _evidence_note(finding)
+    return [
+        Recommendation(
+            recommendation_id=_rec_id(finding, 1),
+            type="DEPENDENCY",
+            title="Add the missing Python or JVM dependency to the job packaging",
+            reason=(
+                "The Spark job raised a ModuleNotFoundError or ClassNotFoundException, "
+                "indicating a Python package or JVM jar is not installed on EMR nodes. "
+                "Add the dependency to the bootstrap action, requirements.txt, or --jars."
+                + note
+            ),
+            risk="low",
+            pr_ready=True,
+            validation_steps=[
+                "Re-run the job step and confirm the import or class loads without error.",
+                "Verify the dependency is present on all EMR node types (primary and core).",
+            ],
+            rollback_steps=[
+                "Remove the added dependency from bootstrap or requirements.txt if it introduces "
+                "a version conflict with existing packages.",
+            ],
+            patch_hint=PatchHint(
+                file="requirements.txt",
+                changes=[
+                    "Add the missing package name and pin to a known-good version",
+                ],
+            ),
+        ),
+    ]
+
+
+def _dependency_version_conflict(finding: Finding) -> list[Recommendation]:
+    note = _evidence_note(finding)
+    return [
+        Recommendation(
+            recommendation_id=_rec_id(finding, 1),
+            type="DEPENDENCY",
+            title="Pin conflicting dependency to a version compatible with the EMR runtime",
+            reason=(
+                "A NoSuchMethodError, AbstractMethodError, or binary incompatibility "
+                "indicates conflicting jar or Python package versions. Pin the dependency "
+                "to a version known to be compatible with the EMR release label and Spark version."
+                + note
+            ),
+            risk="medium",
+            pr_ready=True,
+            validation_steps=[
+                "Re-run the job and confirm the error no longer appears.",
+                "Run mvn dependency:tree or pip show to verify the resolved version.",
+            ],
+            rollback_steps=[
+                "Revert the version pin if the pinned version breaks other functionality.",
+            ],
+            patch_hint=PatchHint(
+                file="requirements.txt",
+                changes=[
+                    "Pin conflicting package to a version compatible with your EMR release label",
+                ],
+            ),
+        ),
+    ]
+
+
+def _bad_input_data(finding: Finding) -> list[Recommendation]:
+    note = _evidence_note(finding)
+    return [
+        Recommendation(
+            recommendation_id=_rec_id(finding, 1),
+            type="CODE",
+            title="Add input validation and schema enforcement before processing",
+            reason=(
+                "The Spark job encountered malformed records or schema mismatches in the "
+                "input data. Adding schema enforcement (StructType), bad-record handling "
+                "(PERMISSIVE or DROPMALFORMED mode), or an upstream data quality check "
+                "prevents the job from failing on corrupt input."
+                + note
+            ),
+            risk="low",
+            pr_ready=True,
+            validation_steps=[
+                "Re-run the job with a schema defined and PERMISSIVE mode enabled.",
+                "Inspect _corrupt_record output column to identify malformed rows.",
+                "Fix or quarantine the malformed input files before re-running in strict mode.",
+            ],
+            rollback_steps=[
+                "Revert schema enforcement if it breaks backward-compatible input reading.",
+            ],
+        ),
+        Recommendation(
+            recommendation_id=_rec_id(finding, 2),
+            type="RUNBOOK",
+            title="Identify and quarantine malformed input files",
+            reason=(
+                "Malformed records often originate from a producer sending unexpected "
+                "file formats or schema changes. Quarantine the bad files and fix the "
+                "upstream producer before re-running."
+                + note
+            ),
+            risk="low",
+            pr_ready=False,
+            validation_steps=[
+                "Run a small Spark job with PERMISSIVE mode to count _corrupt_record rows.",
+                "Move or rename malformed files to a quarantine prefix before re-running.",
+            ],
+            rollback_steps=[],
+        ),
+    ]
+
+
+def _hdfs_full(finding: Finding) -> list[Recommendation]:
+    note = _evidence_note(finding)
+    return [
+        Recommendation(
+            recommendation_id=_rec_id(finding, 1),
+            type="CLUSTER",
+            title="Free HDFS space or add core nodes before retrying",
+            reason=(
+                "HDFS or local node storage is full. The job cannot write intermediate "
+                "shuffle data or output. Remove stale data from HDFS, or add core nodes "
+                "to expand cluster storage before re-running."
+                + note
+            ),
+            risk="medium",
+            pr_ready=False,
+            validation_steps=[
+                "Run hdfs dfsadmin -report to check available HDFS capacity.",
+                "Confirm no stale output directories are consuming space.",
+                "Re-run the job and verify no 'no space left on device' errors.",
+            ],
+            rollback_steps=[
+                "Reduce the number of core nodes back to the original count if storage is "
+                "no longer needed after the job completes.",
+            ],
+        ),
+        Recommendation(
+            recommendation_id=_rec_id(finding, 2),
+            type="SPARK_CONFIG",
+            title="Enable aggressive shuffle cleanup to reduce HDFS pressure",
+            reason=(
+                "Spark retains shuffle files until the application completes by default. "
+                "Enabling external shuffle service and reducing shuffle file retention "
+                "can free HDFS space mid-job."
+                + note
+            ),
+            risk="low",
+            pr_ready=True,
+            validation_steps=[
+                "Confirm HDFS used space decreases after the job progresses past shuffle stages.",
+            ],
+            rollback_steps=[
+                "Revert external shuffle service settings if executors lose shuffle data "
+                "prematurely.",
+            ],
+        ),
+    ]
+
+
+def _db_connection_failure(finding: Finding) -> list[Recommendation]:
+    note = _evidence_note(finding)
+    return [
+        Recommendation(
+            recommendation_id=_rec_id(finding, 1),
+            type="RUNBOOK",
+            title="Verify database endpoint, VPC routing, and security group rules",
+            reason=(
+                "Spark cannot reach the database. This is often caused by an incorrect "
+                "JDBC URL, a security group blocking port 5432/3306, or the EMR cluster "
+                "being in a subnet without a route to the database."
+                + note
+            ),
+            risk="low",
+            pr_ready=False,
+            validation_steps=[
+                "Run nc -zv <db-host> <port> from the EMR primary node to test connectivity.",
+                "Review the database security group inbound rules for the EMR subnet CIDR.",
+                "Confirm the JDBC URL, database name, and credentials are correct.",
+            ],
+            rollback_steps=[],
+        ),
+        Recommendation(
+            recommendation_id=_rec_id(finding, 2),
+            type="SPARK_CONFIG",
+            title="Reduce JDBC connection concurrency to avoid database connection exhaustion",
+            reason=(
+                "A high numPartitions value opens one JDBC connection per Spark task. "
+                "Reducing numPartitions prevents exceeding the database max_connections limit."
+                + note
+            ),
+            risk="low",
+            pr_ready=True,
+            validation_steps=[
+                "Monitor pg_stat_activity or SHOW STATUS LIKE 'Threads_connected' during the job.",
+                "Confirm active connection count stays below max_connections.",
+            ],
+            rollback_steps=[
+                "Increase numPartitions if the job becomes too slow with fewer partitions.",
+            ],
+        ),
+    ]
+
+
+def _db_lock_timeout(finding: Finding) -> list[Recommendation]:
+    note = _evidence_note(finding)
+    return [
+        Recommendation(
+            recommendation_id=_rec_id(finding, 1),
+            type="DB",
+            title="Identify and reduce lock contention on the target table",
+            reason=(
+                "A lock timeout or deadlock indicates another transaction is holding a "
+                "lock that the Spark JDBC operation is waiting for. Review pg_stat_activity "
+                "or SHOW ENGINE INNODB STATUS to identify the blocking session."
+                + note
+            ),
+            risk="medium",
+            pr_ready=False,
+            validation_steps=[
+                "Run SELECT * FROM pg_stat_activity WHERE wait_event_type = 'Lock' "
+                "in a read-only session to identify blockers.",
+                "Re-run the Spark job during a period of low write activity.",
+            ],
+            rollback_steps=[],
+        ),
+        Recommendation(
+            recommendation_id=_rec_id(finding, 2),
+            type="SPARK_CONFIG",
+            title="Add JDBC retry logic and reduce write batch size",
+            reason=(
+                "Adding retry logic around the JDBC write and reducing spark.sql.sources.parallelPartitionDiscovery "
+                "or write batch sizes reduces lock pressure on the target table."
+                + note
+            ),
+            risk="low",
+            pr_ready=True,
+            validation_steps=[
+                "Re-run and confirm no lock timeout errors appear in executor logs.",
+            ],
+            rollback_steps=[
+                "Revert batch size changes if write throughput becomes unacceptably slow.",
+            ],
+        ),
+    ]
+
+
+def _db_partition_hotspot(finding: Finding) -> list[Recommendation]:
+    note = _evidence_note(finding)
+    return [
+        Recommendation(
+            recommendation_id=_rec_id(finding, 1),
+            type="SPARK_CONFIG",
+            title="Fix JDBC numPartitions, partitionColumn, lowerBound, and upperBound",
+            reason=(
+                "Poor JDBC partitioning forces a single executor to read the entire table "
+                "while others wait. Setting a numeric partitionColumn with evenly distributed "
+                "bounds and an appropriate numPartitions distributes reads across executors."
+                + note
+            ),
+            risk="low",
+            pr_ready=True,
+            validation_steps=[
+                "Re-run and verify the Spark UI shows multiple JDBC read tasks in the stage.",
+                "Check that each task processes a similar row count.",
+            ],
+            rollback_steps=[
+                "Revert numPartitions to 1 if the parallel reads exhaust DB connections.",
+            ],
+            patch_hint=PatchHint(
+                file="spark-jobs/",
+                changes=[
+                    '.option("partitionColumn", "<numeric_id_column>")',
+                    '.option("lowerBound", "1")',
+                    '.option("upperBound", "<max_id>")',
+                    '.option("numPartitions", "20")',
+                ],
+            ),
+        ),
+    ]
+
+
+def _db_large_join_spill(finding: Finding) -> list[Recommendation]:
+    note = _evidence_note(finding)
+    return [
+        Recommendation(
+            recommendation_id=_rec_id(finding, 1),
+            type="DB",
+            title="Add an index on join columns and increase work_mem for the session",
+            reason=(
+                "A large hash join is spilling to disk because the join does not fit in "
+                "work_mem or because the DB is using a sequential scan instead of an "
+                "index scan. Adding an index on the join column or increasing work_mem "
+                "for the JDBC session can eliminate the spill."
+                + note
+            ),
+            risk="medium",
+            pr_ready=True,
+            validation_steps=[
+                "Run EXPLAIN (ANALYZE, BUFFERS) on the join query and confirm index usage.",
+                "Check pg_stat_activity for reduced memory pressure after the index is added.",
+            ],
+            rollback_steps=[
+                "Prepare a reviewed rollback migration to remove the index if write performance degrades.",
+            ],
+        ),
+        Recommendation(
+            recommendation_id=_rec_id(finding, 2),
+            type="SPARK_CONFIG",
+            title="Push join filters into the JDBC query using a subquery or predicate",
+            reason=(
+                "Filtering rows before the join at the DB level reduces data transferred "
+                "to Spark and decreases the join input size."
+                + note
+            ),
+            risk="low",
+            pr_ready=True,
+            validation_steps=[
+                "Verify the Spark plan shows predicate pushdown (PushedFilters) for the JDBC source.",
+            ],
+            rollback_steps=[
+                "Revert filter pushdown if it changes join semantics or output correctness.",
+            ],
+        ),
+    ]
+
+
+def _db_bad_sql_plan(finding: Finding) -> list[Recommendation]:
+    note = _evidence_note(finding)
+    return [
+        Recommendation(
+            recommendation_id=_rec_id(finding, 1),
+            type="DB",
+            title="Plan a statistics refresh and query rewrite to avoid sequential scans",
+            reason=(
+                "SQL plan evidence shows sequential scans or a nested-loop join on a "
+                "large table, indicating stale statistics or a missing index. Prepare "
+                "a DBA-reviewed statistics refresh or query rewrite to get a better plan."
+                + note
+            ),
+            risk="medium",
+            pr_ready=True,
+            validation_steps=[
+                "Validate the revised query plan in staging or against a read replica.",
+                "Confirm EXPLAIN JSON no longer shows a full sequential scan for the target query.",
+            ],
+            rollback_steps=[
+                "Revert the query rewrite or migration if the optimizer chooses a worse plan.",
+            ],
+        ),
+    ]
+
+
+def _db_query_performance(finding: Finding) -> list[Recommendation]:
+    note = _evidence_note(finding)
+    return [
+        Recommendation(
+            recommendation_id=_rec_id(finding, 1),
+            type="DB",
+            title="Identify and optimise the long-running DB query delaying the Spark stage",
+            reason=(
+                "A slow or active database query is delaying the Spark JDBC stage. "
+                "Review pg_stat_activity for the blocking query and check the execution plan."
+                + note
+            ),
+            risk="medium",
+            pr_ready=False,
+            validation_steps=[
+                "Run SELECT pid, query, state, wait_event FROM pg_stat_activity "
+                "WHERE state = 'active' to find the slow query.",
+                "Run EXPLAIN (ANALYZE, BUFFERS) on the query in a read-only session.",
+            ],
+            rollback_steps=[],
+        ),
+    ]
+
+
+def _db_missing_index(finding: Finding) -> list[Recommendation]:
+    note = _evidence_note(finding)
+    return [
+        Recommendation(
+            recommendation_id=_rec_id(finding, 1),
+            type="DB",
+            title="Prepare an index migration for the JDBC filter or join column",
+            reason=(
+                "A sequential scan on a large table is the primary cause of JDBC read "
+                "delay. A reviewed index migration on the filter or join column can let "
+                "the database use an index scan instead."
+                + note
+            ),
+            risk="low",
+            pr_ready=True,
+            validation_steps=[
+                "Run EXPLAIN ANALYZE after index creation to confirm index usage.",
+                "Verify Spark JDBC stage duration decreases on re-run.",
+            ],
+            rollback_steps=[
+                "Prepare a reviewed rollback migration to remove the index if write performance degrades.",
+            ],
+            patch_hint=PatchHint(
+                file="db/migrations/",
+                changes=[
+                    "Add a reviewed concurrent-index migration scoped to the affected table and column",
+                ],
+            ),
+        ),
+    ]
+
+
+def _livy_session_failure(finding: Finding) -> list[Recommendation]:
+    note = _evidence_note(finding)
+    return [
+        Recommendation(
+            recommendation_id=_rec_id(finding, 1),
+            type="RUNBOOK",
+            title="Check Livy session logs and increase session timeout",
+            reason=(
+                "Livy failed to create or keep alive a Spark session. This is often "
+                "caused by a Spark startup failure, driver OOM, or session idle timeout."
+                + note
+            ),
+            risk="low",
+            pr_ready=False,
+            validation_steps=[
+                "Check /var/log/livy/livy-livy-server.out on the EMR primary node.",
+                "Review the Livy session state via the Livy REST API: GET /sessions/<id>.",
+                "Confirm the Spark driver is starting within the Livy session timeout.",
+            ],
+            rollback_steps=[],
+        ),
+        Recommendation(
+            recommendation_id=_rec_id(finding, 2),
+            type="CLUSTER",
+            title="Increase Livy session timeout and driver memory for the session",
+            reason=(
+                "A short livy.server.session.timeout can kill idle sessions before "
+                "the Spark driver finishes initialising on large clusters."
+                + note
+            ),
+            risk="low",
+            pr_ready=True,
+            validation_steps=[
+                "Re-create the Livy session and confirm it stays alive through driver start.",
+            ],
+            rollback_steps=[
+                "Revert livy.server.session.timeout to previous value if sessions linger too long.",
+            ],
+            patch_hint=PatchHint(
+                file="conf/livy.conf",
+                changes=[
+                    "livy.server.session.timeout=2h  # increase from default 1h",
+                ],
+            ),
+        ),
+    ]
+
+
+def _bootstrap_failure(finding: Finding) -> list[Recommendation]:
+    note = _evidence_note(finding)
+    return [
+        Recommendation(
+            recommendation_id=_rec_id(finding, 1),
+            type="RUNBOOK",
+            title="Fix the failing EMR bootstrap action script",
+            reason=(
+                "An EMR bootstrap action exited with a non-zero code before the cluster "
+                "was ready. No Spark job can run until all bootstrap actions succeed."
+                + note
+            ),
+            risk="low",
+            pr_ready=False,
+            validation_steps=[
+                "Check /var/log/bootstrap-actions/ on the failed node for the error.",
+                "Re-run the bootstrap script manually on a test instance to reproduce the error.",
+                "Fix the script and re-create the EMR cluster.",
+            ],
+            rollback_steps=[],
+        ),
+        Recommendation(
+            recommendation_id=_rec_id(finding, 2),
+            type="CODE",
+            title="Add error handling and idempotency to the bootstrap script",
+            reason=(
+                "Bootstrap scripts that fail silently or are not idempotent can leave "
+                "nodes in an inconsistent state. Adding set -e, set -o pipefail, and "
+                "guard conditions makes failures visible and repeatable."
+                + note
+            ),
+            risk="low",
+            pr_ready=True,
+            validation_steps=[
+                "Re-create the EMR cluster and confirm all bootstrap actions succeed.",
+                "Check /var/log/bootstrap-actions/ to verify no errors are logged.",
+            ],
+            rollback_steps=[
+                "Revert the bootstrap script if it breaks other cluster initialisation steps.",
+            ],
+        ),
+    ]
+
+
+def _cluster_capacity(finding: Finding) -> list[Recommendation]:
+    note = _evidence_note(finding)
+    return [
+        Recommendation(
+            recommendation_id=_rec_id(finding, 1),
+            type="CLUSTER",
+            title="Add task nodes or reduce concurrent step count to free YARN capacity",
+            reason=(
+                "YARN has pending containers or insufficient cluster capacity. Adding "
+                "task nodes (without HDFS) increases executor slots without expanding "
+                "storage, which is the fastest way to unblock pending workloads."
+                + note
+            ),
+            risk="medium",
+            pr_ready=False,
+            validation_steps=[
+                "Monitor YARNMemoryAvailablePercentage in CloudWatch after node addition.",
+                "Confirm pending container count drops to zero in the Spark UI.",
+            ],
+            rollback_steps=[
+                "Remove added task nodes after the workload completes to reduce cost.",
+            ],
+        ),
+        Recommendation(
+            recommendation_id=_rec_id(finding, 2),
+            type="SPARK_CONFIG",
+            title="Reduce executor memory or enable dynamic allocation to fit within capacity",
+            reason=(
+                "Right-sizing executor memory can free container slots without adding nodes. "
+                "Dynamic allocation lets Spark scale down when stages complete."
+                + note
+            ),
+            risk="low",
+            pr_ready=True,
+            validation_steps=[
+                "Confirm total executor memory * max executors fits within cluster YARN memory.",
+                "Re-run and verify no pending containers in YARN ResourceManager UI.",
+            ],
+            rollback_steps=[
+                "Revert executor memory if job becomes too slow due to GC pressure.",
+            ],
+            patch_hint=PatchHint(
+                file="conf/spark-defaults.conf",
+                changes=[
+                    "spark.dynamicAllocation.enabled=true",
+                    "spark.executor.memory=2g  # right-size to fit within cluster capacity",
+                ],
+            ),
+        ),
+    ]
+
+
+def _unknown(finding: Finding) -> list[Recommendation]:
+    note = _evidence_note(finding)
+    return [
+        Recommendation(
+            recommendation_id=_rec_id(finding, 1),
+            type="RUNBOOK",
+            title="Collect additional evidence before acting",
+            reason=(
+                "No known Harrier failure pattern matched the available evidence. "
+                "Gather driver logs, executor logs, CloudWatch metrics, and YARN application "
+                "state to narrow down the root cause before making any changes."
+                + note
+            ),
+            risk="low",
+            pr_ready=False,
+            validation_steps=[
+                "Export investigation context and run harrier_start_emr_investigation with "
+                "a step_id and time_window to collect structured evidence.",
+                "Check EMR step failure reason in the AWS console.",
+            ],
+            rollback_steps=[],
+        ),
+    ]
+
+
+# ---------------------------------------------------------------------------
+# Dispatch table
+# ---------------------------------------------------------------------------
+
+_FACTORIES: dict[str, object] = {
+    "EXECUTOR_OOM": _executor_oom,
+    "DRIVER_OOM": _driver_oom,
+    "MEMORY_OVERHEAD": _memory_overhead,
+    "EXECUTOR_LOST": _executor_lost,
+    "DATA_SKEW": _data_skew,
+    "SHUFFLE_SPILL": _shuffle_spill,
+    "RUNNING_JOB_DATA_DELAY": _running_job_data_delay,
+    "RUNNING_JOB_RESOURCE_DELAY": _running_job_resource_delay,
+    "RUNNING_JOB_DB_DELAY": _running_job_db_delay,
+    "S3_ACCESS_DENIED": _s3_access_denied,
+    "KMS_ACCESS_DENIED": _kms_access_denied,
+    "S3_PATH_MISSING": _s3_path_missing,
+    "DEPENDENCY_MISSING": _dependency_missing,
+    "DEPENDENCY_VERSION_CONFLICT": _dependency_version_conflict,
+    "BAD_INPUT_DATA": _bad_input_data,
+    "HDFS_FULL": _hdfs_full,
+    "DB_CONNECTION_FAILURE": _db_connection_failure,
+    "DB_LOCK_TIMEOUT": _db_lock_timeout,
+    "DB_PARTITION_HOTSPOT": _db_partition_hotspot,
+    "DB_LARGE_JOIN_SPILL": _db_large_join_spill,
+    "DB_BAD_SQL_PLAN": _db_bad_sql_plan,
+    "DB_QUERY_PERFORMANCE": _db_query_performance,
+    "DB_MISSING_INDEX": _db_missing_index,
+    "LIVY_SESSION_FAILURE": _livy_session_failure,
+    "BOOTSTRAP_FAILURE": _bootstrap_failure,
+    "CLUSTER_CAPACITY": _cluster_capacity,
+    "UNKNOWN": _unknown,
+}

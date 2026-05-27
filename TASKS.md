@@ -220,32 +220,32 @@ Done when:
 
 ## Slice 8: Recommendation Engine V1
 
-Status: Not started
+Status: Done
 
 Goal: generate rule-based recommendations before AI.
 
 Tasks:
 
-- [ ] Create `harrier_mcp/recommendations/engine.py`.
-- [ ] Map each finding category to one or more recommendations.
-- [ ] Add recommendation type.
-- [ ] Add reason.
-- [ ] Add evidence ID references.
-- [ ] Add risk level.
-- [ ] Add validation steps.
-- [ ] Add rollback steps.
-- [ ] Add PR readiness flag.
-- [ ] Add patch hint where safe.
-- [ ] Block recommendations that directly mutate production.
-- [ ] Add tests for each major finding category.
-- [ ] Add tests for validation and rollback presence.
+- [x] Create `harrier_mcp/recommendations/engine.py`.
+- [x] Map each finding category to one or more recommendations.
+- [x] Add recommendation type.
+- [x] Add reason.
+- [x] Add evidence ID references.
+- [x] Add risk level.
+- [x] Add validation steps.
+- [x] Add rollback steps.
+- [x] Add PR readiness flag.
+- [x] Add patch hint where safe.
+- [x] Block recommendations that directly mutate production.
+- [x] Add tests for each major finding category.
+- [x] Add tests for validation and rollback presence.
 
 Done when:
 
-- [ ] Every supported finding can produce a safe recommendation.
-- [ ] Long-running jobs get recommendations without requiring a terminal failure.
-- [ ] No recommendation applies changes directly.
-- [ ] Tests pass.
+- [x] Every supported finding can produce a safe recommendation.
+- [x] Long-running jobs get recommendations without requiring a terminal failure.
+- [x] No recommendation applies changes directly.
+- [x] Tests pass.
 
 ## Slice 9: End-To-End MCP Investigation, No PR
 
