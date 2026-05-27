@@ -30,6 +30,8 @@ Slice 8 adds a rule-based recommendation engine for all finding categories. Reco
 
 Slice 9 wires the first end-to-end investigation path. `harrier_start_emr_investigation` validates input, calls the EMR collector, S3 log collector, CloudWatch metrics collector, pattern classifier, and recommendation engine, then stores a local report that `harrier_get_investigation_report` and `harrier_get_evidence` can read.
 
+Slice 11 adds dry-run PR preview generation. `harrier_prepare_pr` loads a local investigation report, selects PR-ready recommendations, generates branch/file/diff/title/body preview metadata, includes evidence, validation, and rollback context, and redacts secrets before returning output. It still blocks real PR creation.
+
 Later drops will add EMR Serverless and EMR on EKS support.
 
 ## Repository Boundary

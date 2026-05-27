@@ -1,7 +1,13 @@
+from harrier_mcp.github.pr_generator import generate_pr_preview
 from harrier_mcp.models.tool_contracts import PreparePrRequest, PreparePrResponse
+from harrier_mcp.storage.local import InvestigationStore, get_default_store
 
 
-def prepare_pr(payload: PreparePrRequest | dict) -> PreparePrResponse:
+def prepare_pr(
+    payload: PreparePrRequest | dict,
+    *,
+    store: InvestigationStore | None = None,
+) -> PreparePrResponse:
     request = PreparePrRequest.model_validate(payload)
     if not request.dry_run:
         return PreparePrResponse(
@@ -9,11 +15,11 @@ def prepare_pr(payload: PreparePrRequest | dict) -> PreparePrResponse:
             reason="PR creation is disabled until an approved repository allowlist is configured.",
         )
 
-    return PreparePrResponse(
-        status="prepared",
-        branch=f"harrier/{request.investigation_id}",
-        files_to_change=[],
-        diff_summary=[],
-        pr_title=f"chore: add Harrier investigation report for {request.investigation_id}",
-        pr_body="Static placeholder PR preview.",
-    )
+    report = (store or get_default_store()).get_report(request.investigation_id)
+    if report is None:
+        return PreparePrResponse(
+            status="blocked",
+            reason="Investigation report was not found in local storage.",
+        )
+
+    return generate_pr_preview(report, request)

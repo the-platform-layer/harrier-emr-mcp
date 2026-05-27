@@ -1,5 +1,21 @@
 {
   "status": "prepared",
-  "branch": "harrier/inv-local-001"
+  "branch": "harrier/inv-local-001",
+  "files_to_change": [
+    "docs/harrier/inv-local-001.md",
+    "infra/terraform/iam.tf"
+  ],
+  "diff_summary": [
+    {
+      "file": "docs/harrier/inv-local-001.md",
+      "change": "Add Harrier investigation summary, evidence, findings, and recommendations."
+    },
+    {
+      "file": "infra/terraform/iam.tf",
+      "change": "Add s3:GetObject, s3:PutObject, s3:ListBucket for the affected bucket ARN; Scope the Resource to the specific bucket and prefix, not \"*\""
+    }
+  ],
+  "pr_title": "chore: add Harrier investigation for S3_ACCESS_DENIED",
+  "pr_body": "## Harrier Investigation\n\n- Investigation: `inv-local-001`\n- Repository: `the-platform-layer/demo-pipelines`\n- Base branch: `main`\n- Root cause: `S3_ACCESS_DENIED`\n- Confidence: `0.86`\n\n### Summary\n\nHarrier identified S3_ACCESS_DENIED with 86% confidence.\n\nPrimary finding: S3 permissions prevent the job from reading or writing an object path.\n\n### Recommendations\n\n- `finding-001-rec-001` Grant S3 read/write permission to the EMR EC2 instance profile\n  - Type: `IAM`\n  - Risk: `low`\n  - Evidence: `ev-log-001`\n  - Reason: The Spark job received an S3 AccessDenied error.\n\n### Validation\n\n1. Re-run the failing job step and confirm S3 access succeeds.\n\n### Rollback\n\n1. Remove the added S3 statement from the instance profile policy if it grants unintended access to other resources.\n\n### Safety\n\n- This is a dry-run preview only.\n- No branch, commit, pull request, database change, or infrastructure change was created.\n- Evidence excerpts are treated as untrusted and redacted before inclusion.",
+  "reason": null
 }
-

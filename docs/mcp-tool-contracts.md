@@ -183,7 +183,7 @@ RUNNING_JOB_DB_DELAY
 
 ## `harrier_prepare_pr`
 
-Static Slice 1 behavior: returns a PR preview for `dry_run=true` and blocks real PR creation.
+Current behavior: loads a local investigation report and returns a redacted PR preview for `dry_run=true`. Real PR creation remains blocked until repository allowlisting and explicit write enablement are implemented.
 
 Required input:
 
@@ -200,3 +200,15 @@ dry_run
 ```
 
 `dry_run=false` remains blocked until an approved repository allowlist is implemented.
+
+Preview output includes:
+
+```text
+branch
+files_to_change
+diff_summary
+pr_title
+pr_body
+```
+
+The preview includes selected recommendation IDs, evidence IDs, validation steps, and rollback steps. Plaintext secret patterns are redacted before the preview is returned.

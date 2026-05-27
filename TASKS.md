@@ -279,33 +279,33 @@ Done when:
 
 ## Slice 11: PR Preview Generator
 
-Status: Not started
+Status: Done
 
 Goal: generate patch plans without creating PRs.
 
 Tasks:
 
-- [ ] Implement PR preview generation in `harrier_mcp/github/pr_generator.py`.
-- [ ] Load investigation report.
-- [ ] Select recommendation IDs.
-- [ ] Generate branch name.
-- [ ] Generate files-to-change list.
-- [ ] Generate diff summary.
-- [ ] Generate PR title.
-- [ ] Generate PR body.
-- [ ] Include evidence IDs.
-- [ ] Include validation steps.
-- [ ] Include rollback steps.
-- [ ] Ensure plaintext secrets are never included.
-- [ ] Add tests for dry run output.
-- [ ] Add tests for secret redaction.
-- [ ] Update `examples/pr-preview-sample.json`.
+- [x] Implement PR preview generation in `harrier_mcp/github/pr_generator.py`.
+- [x] Load investigation report.
+- [x] Select recommendation IDs.
+- [x] Generate branch name.
+- [x] Generate files-to-change list.
+- [x] Generate diff summary.
+- [x] Generate PR title.
+- [x] Generate PR body.
+- [x] Include evidence IDs.
+- [x] Include validation steps.
+- [x] Include rollback steps.
+- [x] Ensure plaintext secrets are never included.
+- [x] Add tests for dry run output.
+- [x] Add tests for secret redaction.
+- [x] Update `examples/pr-preview-sample.json`.
 
 Done when:
 
-- [ ] `harrier_prepare_pr` with `dry_run=true` returns a complete preview.
-- [ ] No GitHub API calls are made for dry run.
-- [ ] Tests pass.
+- [x] `harrier_prepare_pr` with `dry_run=true` returns a complete preview.
+- [x] No GitHub API calls are made for dry run.
+- [x] Tests pass.
 
 ## Slice 12: GitHub PR Creator
 
