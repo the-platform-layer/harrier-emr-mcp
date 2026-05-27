@@ -6,7 +6,7 @@ Detailed implementation checklists live in [TASKS.md](TASKS.md).
 
 ## Current State
 
-Status: Slice 11 complete.
+Status: Slice 12 complete.
 
 Remote: https://github.com/the-platform-layer/harrier-emr-mcp
 
@@ -24,6 +24,7 @@ Last verified:
 - Recommendation engine is implemented with rule-based, advisory recommendations for all 27 finding categories. Every recommendation includes type, reason, risk, pr_ready flag, validation steps, rollback steps, and patch hints where applicable. No recommendation mutates production directly.
 - End-to-end investigation wiring is implemented: `harrier_start_emr_investigation` calls EMR, S3 logs, CloudWatch metrics, classifier, and recommendation engine, then stores a local report for `harrier_get_investigation_report` and `harrier_get_evidence`.
 - PR preview generation is implemented for `dry_run=true`, loading local reports and returning branch name, files-to-change, diff summary, PR title, PR body, evidence IDs, validation steps, rollback steps, and redacted patch hints without calling GitHub.
+- GitHub PR creation is implemented for `dry_run=false` behind explicit request approval, server configuration, and repository allowlisting.
 - Python package compiles.
 - Repo contains no demo infrastructure, scenario jobs, sample data, expected findings, or validation harness.
 
@@ -36,6 +37,7 @@ Last verified:
 - MCP deployment target is ECS Fargate behind an HTTP entry point for Streamable HTTP.
 - Same-account AWS access is assumed for Drop 1.
 - PR preview is default; real PR creation must be separately allowlisted.
+- Real PR creation creates a branch, commits generated `docs/harrier/` report and patch-plan files, opens a PR, returns the PR URL, and never merges.
 - Demo assets live only in `harrier-emr-demo-lab`.
 - Long-running jobs are first-class investigation targets; Harrier should explain delay causes before a job fails.
 
@@ -75,16 +77,16 @@ This repo does not own:
 | 8. Recommendation engine v1 | Done | harrier-emr-mcp | Rule-based, advisory recommendations for all 27 finding categories. |
 | 9. End-to-end investigation | Done | harrier-emr-mcp | Wires collectors, classifier, recommendations, local reports, and evidence reads. |
 | 11. PR preview generator | Done | harrier-emr-mcp | Generates redacted dry-run PR previews from local reports. |
+| 12. GitHub PR creator | Done | harrier-emr-mcp | Creates allowlisted GitHub PRs with generated Harrier report and patch plan; mocked API tests pass. |
 | 13. DevOps Agent docs | Started | harrier-emr-mcp | Placeholder docs exist. |
 
 ## Next Session Start Here
 
 Recommended next task:
 
-1. Implement Slice 12: GitHub PR creator.
-2. Add GitHub client abstraction and repository allowlist configuration.
-3. Require explicit `allow_pr_creation=true` and keep `dry_run=false` blocked otherwise.
-4. Create branches and PRs only for allowlisted repositories; never merge PRs.
+1. Implement Slice 13: DevOps Agent integration docs and skill.
+2. Document MCP registration flow, auth, ECS Fargate deployment shape, and write-capable tool allowlisting.
+3. Keep demo assets in `harrier-emr-demo-lab` and link to that repo for scenario walkthroughs.
 
 ## Open Questions
 

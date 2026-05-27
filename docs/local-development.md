@@ -25,3 +25,13 @@ Override that location with:
 ```bash
 export HARRIER_LOCAL_STORE_DIR=/path/to/harrier-investigations
 ```
+
+Enable real GitHub PR creation only for a local allowlisted target:
+
+```bash
+export HARRIER_ALLOW_PR_CREATION=true
+export HARRIER_PR_REPO_ALLOWLIST=owner/name
+export HARRIER_GITHUB_TOKEN=ghp_...
+```
+
+Then call `harrier_prepare_pr` with `dry_run=false` and `allow_pr_creation=true`. Dry-run preview remains the default.

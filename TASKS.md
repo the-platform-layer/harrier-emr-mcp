@@ -309,30 +309,30 @@ Done when:
 
 ## Slice 12: GitHub PR Creator
 
-Status: Not started
+Status: Implemented
 
 Goal: create a real PR in an approved target repository.
 
 Tasks:
 
-- [ ] Add GitHub client abstraction.
-- [ ] Add repository allowlist configuration.
-- [ ] Require `allow_pr_creation=true`.
-- [ ] Create branch from base branch.
-- [ ] Create or update generated report file under `docs/harrier/`.
-- [ ] Optionally update safe config/dependency files from patch hints.
-- [ ] Commit changes.
-- [ ] Create pull request.
-- [ ] Return PR URL.
-- [ ] Never merge PRs.
-- [ ] Never add plaintext secrets.
-- [ ] Add mocked GitHub API tests.
-- [ ] Add blocked repository tests.
+- [x] Add GitHub client abstraction.
+- [x] Add repository allowlist configuration.
+- [x] Require `allow_pr_creation=true`.
+- [x] Create branch from base branch.
+- [x] Create or update generated report file under `docs/harrier/`.
+- [x] Optionally update safe config/dependency files from patch hints.
+- [x] Commit changes.
+- [x] Create pull request.
+- [x] Return PR URL.
+- [x] Never merge PRs.
+- [x] Never add plaintext secrets.
+- [x] Add mocked GitHub API tests.
+- [x] Add blocked repository tests.
 
 Done when:
 
-- [ ] PR creation is blocked unless explicitly enabled and allowlisted.
-- [ ] Mocked GitHub tests pass.
+- [x] PR creation is blocked unless explicitly enabled and allowlisted.
+- [x] Mocked GitHub tests pass.
 
 ## Slice 13: DevOps Agent Integration Docs And Skill
 

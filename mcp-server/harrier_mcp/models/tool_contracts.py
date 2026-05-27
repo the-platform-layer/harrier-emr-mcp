@@ -103,6 +103,7 @@ class PreparePrRequest(StrictModel):
     repo: PreparePrRepoContext
     recommendation_ids: list[str] = Field(default_factory=list)
     dry_run: bool = True
+    allow_pr_creation: bool = False
 
 
 class DiffSummary(StrictModel):
@@ -111,12 +112,13 @@ class DiffSummary(StrictModel):
 
 
 class PreparePrResponse(StrictModel):
-    status: Literal["prepared", "blocked"]
+    status: Literal["prepared", "created", "blocked"]
     branch: str | None = None
     files_to_change: list[str] = Field(default_factory=list)
     diff_summary: list[DiffSummary] = Field(default_factory=list)
     pr_title: str | None = None
     pr_body: str | None = None
+    pr_url: str | None = None
     reason: str | None = None
 
 

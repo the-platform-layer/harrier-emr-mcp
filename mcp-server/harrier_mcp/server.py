@@ -137,8 +137,9 @@ def create_mcp_server(config: HarrierConfig | None = None) -> FastMCP:
         repo: PreparePrRepoContext,
         recommendation_ids: list[str] | None = None,
         dry_run: bool = True,
+        allow_pr_creation: bool = False,
     ) -> dict[str, Any]:
-        """Prepare a PR preview. Real PR creation remains blocked in Slice 1."""
+        """Prepare a PR preview or create an allowlisted GitHub PR."""
 
         response = prepare_pr(
             PreparePrRequest(
@@ -146,7 +147,9 @@ def create_mcp_server(config: HarrierConfig | None = None) -> FastMCP:
                 repo=repo,
                 recommendation_ids=recommendation_ids or [],
                 dry_run=dry_run,
-            )
+                allow_pr_creation=allow_pr_creation,
+            ),
+            config=config,
         )
         return response.model_dump(mode="json")
 
