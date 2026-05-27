@@ -382,6 +382,7 @@ Tasks:
 - [ ] Detect lock signals.
 - [ ] Detect JDBC partition hotspots where Spark reads/writes large DB chunks with poor partitioning.
 - [ ] Detect large join / spill / missing index indicators from read-only DB diagnostics.
+- [ ] Detect failed or inefficient SQL plans from read-only plan evidence.
 - [ ] Support safe `EXPLAIN` diagnostics for configured demo queries.
 - [ ] Inspect table and index metadata read-only.
 - [ ] Map DB diagnostics to finding categories:
@@ -389,6 +390,7 @@ Tasks:
   - [ ] `DB_LOCK_TIMEOUT`
   - [ ] `DB_PARTITION_HOTSPOT`
   - [ ] `DB_LARGE_JOIN_SPILL`
+  - [ ] `DB_BAD_SQL_PLAN`
   - [ ] `DB_QUERY_PERFORMANCE`
   - [ ] `DB_MISSING_INDEX`
 - [ ] Map JDBC errors to likely DB causes.
@@ -396,6 +398,7 @@ Tasks:
 - [ ] Block writes, schema changes, session kills, and data changes.
 - [ ] Generate PR-ready recommendation hints for SQL migrations.
 - [ ] Generate PR-ready recommendation hints for Spark JDBC partitioning changes.
+- [ ] Generate PR-ready recommendation hints for SQL query rewrites or statistics refresh guidance.
 - [ ] Include rollback SQL guidance where a SQL migration is suggested.
 - [ ] Add mocked DB connection tests.
 
