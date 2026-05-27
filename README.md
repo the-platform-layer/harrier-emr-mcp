@@ -35,8 +35,8 @@ Drop 1 deploys the MCP server to ECS Fargate behind an HTTP entry point suitable
 
 ```bash
 cd mcp-server
-python -m venv .venv
+python3 -m venv .venv
 source .venv/bin/activate
 pip install -e ".[dev]"
-pytest
+python3 -m pytest
 ```

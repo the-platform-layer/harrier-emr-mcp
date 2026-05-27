@@ -1,23 +1,153 @@
-"""MCP server entry point placeholder.
+"""MCP server entry point.
 
-Drop 1 will expose Streamable HTTP MCP tools for AWS DevOps Agent. The first
-implementation slice keeps tool behavior deterministic and typed before adding
-AWS collectors.
+Slice 1 registers the production Harrier tools with the Python MCP SDK while
+keeping responses deterministic until AWS collectors are added.
 """
 
+from typing import Any, Literal
+
+from mcp.server.fastmcp import FastMCP
+
+from harrier_mcp.config import HarrierConfig
+from harrier_mcp.models.investigation import RepoContext, TimeWindow
+from harrier_mcp.models.tool_contracts import (
+    GetEvidenceRequest,
+    GetInvestigationReportRequest,
+    PreparePrRepoContext,
+    PreparePrRequest,
+    StartInvestigationRequest,
+)
 from harrier_mcp.tools.get_evidence import get_evidence
 from harrier_mcp.tools.get_report import get_investigation_report
 from harrier_mcp.tools.prepare_pr import prepare_pr
 from harrier_mcp.tools.start_investigation import start_emr_investigation
 
-TOOLS = {
-    "harrier_start_emr_investigation": start_emr_investigation,
-    "harrier_get_investigation_report": get_investigation_report,
-    "harrier_get_evidence": get_evidence,
-    "harrier_prepare_pr": prepare_pr,
-}
+PRODUCTION_TOOL_NAMES = (
+    "harrier_start_emr_investigation",
+    "harrier_get_investigation_report",
+    "harrier_get_evidence",
+    "harrier_prepare_pr",
+)
 
 
 def list_tools() -> list[str]:
-    return sorted(TOOLS)
+    return sorted(PRODUCTION_TOOL_NAMES)
 
+
+def create_mcp_server(config: HarrierConfig | None = None) -> FastMCP:
+    config = config or HarrierConfig()
+    server = FastMCP(
+        "harrier-emr-mcp",
+        instructions=(
+            "Harrier is a headless EMR/Spark troubleshooting MCP server for "
+            "AWS DevOps Agent. Use its tools to collect structured evidence, "
+            "produce RCA summaries, and prepare safe PR previews."
+        ),
+        host=config.host,
+        port=config.port,
+        streamable_http_path=config.streamable_http_path,
+    )
+
+    @server.tool(name="harrier_start_emr_investigation")
+    def _start_emr_investigation(
+        account_id: str,
+        region: str,
+        cluster_id: str,
+        application_id: str | None = None,
+        step_id: str | None = None,
+        time_window: TimeWindow | None = None,
+        repo: RepoContext | None = None,
+        database_connection: str | None = None,
+        create_pr: bool = False,
+    ) -> dict[str, Any]:
+        """Start an EMR/Spark investigation and return a static Slice 1 result."""
+
+        response = start_emr_investigation(
+            StartInvestigationRequest(
+                account_id=account_id,
+                region=region,
+                cluster_id=cluster_id,
+                application_id=application_id,
+                step_id=step_id,
+                time_window=time_window,
+                repo=repo,
+                database_connection=database_connection,
+                create_pr=create_pr,
+            )
+        )
+        return response.model_dump(mode="json")
+
+    @server.tool(name="harrier_get_investigation_report")
+    def _get_investigation_report(
+        investigation_id: str,
+        format: Literal["json", "markdown"] = "json",
+    ) -> dict[str, Any]:
+        """Return the full report for an investigation."""
+
+        response = get_investigation_report(
+            GetInvestigationReportRequest(
+                investigation_id=investigation_id,
+                format=format,
+            )
+        )
+        return response.model_dump(mode="json")
+
+    @server.tool(name="harrier_get_evidence")
+    def _get_evidence(
+        investigation_id: str,
+        evidence_type: Literal[
+            "driver_logs",
+            "executor_logs",
+            "controller_logs",
+            "metrics",
+            "spark",
+            "iam",
+            "code",
+            "db",
+            "all",
+        ] = "all",
+        severity: Literal["low", "medium", "high", "critical"] | None = None,
+    ) -> dict[str, Any]:
+        """Return filtered evidence for an investigation."""
+
+        response = get_evidence(
+            GetEvidenceRequest(
+                investigation_id=investigation_id,
+                evidence_type=evidence_type,
+                severity=severity,
+            )
+        )
+        return response.model_dump(mode="json")
+
+    @server.tool(name="harrier_prepare_pr")
+    def _prepare_pr(
+        investigation_id: str,
+        repo: PreparePrRepoContext,
+        recommendation_ids: list[str] | None = None,
+        dry_run: bool = True,
+    ) -> dict[str, Any]:
+        """Prepare a PR preview. Real PR creation remains blocked in Slice 1."""
+
+        response = prepare_pr(
+            PreparePrRequest(
+                investigation_id=investigation_id,
+                repo=repo,
+                recommendation_ids=recommendation_ids or [],
+                dry_run=dry_run,
+            )
+        )
+        return response.model_dump(mode="json")
+
+    return server
+
+
+mcp = create_mcp_server()
+
+
+def main() -> None:
+    config = HarrierConfig.from_env()
+    create_mcp_server(config).run(transport=config.transport)
+
+
+if __name__ == "__main__":
+    main()

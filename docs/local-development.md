@@ -2,9 +2,14 @@
 
 ```bash
 cd mcp-server
-python -m venv .venv
+python3 -m venv .venv
 source .venv/bin/activate
 pip install -e ".[dev]"
-pytest
+python3 -m pytest
 ```
 
+Run the local MCP server:
+
+```bash
+../scripts/local-run.sh
+```

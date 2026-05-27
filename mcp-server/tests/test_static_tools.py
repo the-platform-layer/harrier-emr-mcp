@@ -1,4 +1,10 @@
-from harrier_mcp.server import list_tools
+import asyncio
+
+import pytest
+from pydantic import ValidationError
+
+from harrier_mcp.server import create_mcp_server, list_tools
+from harrier_mcp.tools.prepare_pr import prepare_pr
 from harrier_mcp.tools.start_investigation import start_emr_investigation
 
 
@@ -20,6 +26,86 @@ def test_start_investigation_static_response():
         }
     )
 
-    assert result["status"] == "completed"
-    assert result["root_cause"]["category"] == "UNKNOWN"
+    assert result.status == "completed"
+    assert result.root_cause.category == "UNKNOWN"
 
+
+def test_start_investigation_rejects_invalid_account_id():
+    with pytest.raises(ValidationError):
+        start_emr_investigation(
+            {
+                "account_id": "not-an-account",
+                "region": "ap-southeast-2",
+                "cluster_id": "j-XXXXXXXXXXXXX",
+            }
+        )
+
+
+def test_prepare_pr_static_dry_run_response():
+    result = prepare_pr(
+        {
+            "investigation_id": "inv-local-001",
+            "repo": {
+                "provider": "github",
+                "owner": "acme",
+                "name": "data-pipelines",
+                "base_branch": "main",
+            },
+            "dry_run": True,
+        }
+    )
+
+    assert result.status == "prepared"
+    assert result.branch == "harrier/inv-local-001"
+
+
+def test_prepare_pr_blocks_non_dry_run():
+    result = prepare_pr(
+        {
+            "investigation_id": "inv-local-001",
+            "repo": {
+                "provider": "github",
+                "owner": "acme",
+                "name": "data-pipelines",
+                "base_branch": "main",
+            },
+            "dry_run": False,
+        }
+    )
+
+    assert result.status == "blocked"
+
+
+def test_mcp_server_registers_only_production_tools():
+    async def run():
+        server = create_mcp_server()
+        tools = await server.list_tools()
+        return sorted(tool.name for tool in tools)
+
+    tools = asyncio.run(run())
+
+    assert tools == [
+        "harrier_get_evidence",
+        "harrier_get_investigation_report",
+        "harrier_prepare_pr",
+        "harrier_start_emr_investigation",
+    ]
+
+
+def test_mcp_server_static_tool_call_path():
+    async def run():
+        server = create_mcp_server()
+        result = await server.call_tool(
+            "harrier_start_emr_investigation",
+            {
+                "account_id": "111122223333",
+                "region": "ap-southeast-2",
+                "cluster_id": "j-XXXXXXXXXXXXX",
+            },
+        )
+        return result[1]
+
+    payload = asyncio.run(run())
+
+    assert payload["status"] == "completed"
+    assert payload["root_cause"]["category"] == "UNKNOWN"

@@ -6,13 +6,14 @@ Detailed implementation checklists live in [TASKS.md](TASKS.md).
 
 ## Current State
 
-Status: Slice 0 scaffold complete.
+Status: Slice 1 complete.
 
 Remote: https://github.com/the-platform-layer/harrier-emr-mcp
 
 Last verified:
 
-- Static MCP tool tests pass.
+- Streamable HTTP MCP server skeleton exists using the Python MCP SDK `FastMCP`.
+- Static MCP tool tests pass through direct handlers and the MCP server call path.
 - Python package compiles.
 - Repo contains no demo infrastructure, scenario jobs, sample data, expected findings, or validation harness.
 
@@ -54,7 +55,7 @@ This repo does not own:
 | Slice | Status | Owner Repo | Notes |
 | --- | --- | --- | --- |
 | 0. Bootstrap repos | Done | both | Initial private repos created under `the-platform-layer`. |
-| 1. MCP server with static tools | Started | harrier-emr-mcp | Static Python functions exist; real MCP transport still pending. |
+| 1. MCP server with static tools | Done | harrier-emr-mcp | FastMCP registration exists for the four production tools only. |
 | 4. EMR collector | Not started | harrier-emr-mcp | Use boto3 EMR client and botocore Stubber tests. |
 | 5. S3 log collector | Not started | harrier-emr-mcp | Must stream bounded excerpts and redact before storage. |
 | 6. Pattern classifier | Not started | harrier-emr-mcp | Rule-based categories first. |
@@ -68,14 +69,10 @@ This repo does not own:
 
 Recommended next task:
 
-1. Replace the static tool functions with a real Streamable HTTP MCP server skeleton.
-2. Keep the four production tools only:
-   - `harrier_start_emr_investigation`
-   - `harrier_get_investigation_report`
-   - `harrier_get_evidence`
-   - `harrier_prepare_pr`
-3. Add typed request/response models and tests for validation.
-4. Do not add demo scenario tools to this repo.
+1. Implement Slice 4: `EMRCollector`.
+2. Use boto3 EMR client and botocore Stubber tests.
+3. Return typed cluster and step metadata.
+4. Keep collector failures isolated as warnings where possible.
 
 ## Open Questions
 
@@ -89,4 +86,5 @@ Recommended next task:
 cd /Users/pinakimukherjee/Documents/Workspace/harrier-emr-mcp/mcp-server
 python3 -m pytest
 python3 -m compileall harrier_mcp
+../scripts/local-run.sh
 ```

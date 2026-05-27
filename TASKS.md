@@ -25,34 +25,34 @@ Done when:
 
 ## Slice 1: MCP Server With Static Tools
 
-Status: Started
+Status: Done
 
 Goal: expose production MCP tools with typed validation and static responses.
 
 Tasks:
 
-- [ ] Choose Python MCP framework/server package for Streamable HTTP.
-- [ ] Replace direct placeholder function registry with real MCP server registration.
-- [ ] Expose only production tools:
-  - [ ] `harrier_start_emr_investigation`
-  - [ ] `harrier_get_investigation_report`
-  - [ ] `harrier_get_evidence`
-  - [ ] `harrier_prepare_pr`
-- [ ] Keep demo scenario commands out of the MCP tool list.
-- [ ] Add Pydantic request/response models for each tool.
-- [ ] Add static/mock response fixtures.
-- [ ] Add tests for successful validation.
-- [ ] Add tests for invalid payloads.
-- [ ] Add tests proving demo tools are absent.
-- [ ] Update `docs/mcp-tool-contracts.md`.
-- [ ] Update `scripts/local-run.sh` to run the actual MCP server.
+- [x] Choose Python MCP framework/server package for Streamable HTTP.
+- [x] Replace direct placeholder function registry with real MCP server registration.
+- [x] Expose only production tools:
+  - [x] `harrier_start_emr_investigation`
+  - [x] `harrier_get_investigation_report`
+  - [x] `harrier_get_evidence`
+  - [x] `harrier_prepare_pr`
+- [x] Keep demo scenario commands out of the MCP tool list.
+- [x] Add Pydantic request/response models for each tool.
+- [x] Add static/mock response fixtures.
+- [x] Add tests for successful validation.
+- [x] Add tests for invalid payloads.
+- [x] Add tests proving demo tools are absent.
+- [x] Update `docs/mcp-tool-contracts.md`.
+- [x] Update `scripts/local-run.sh` to run the actual MCP server.
 
 Done when:
 
-- [ ] MCP server runs locally.
-- [ ] Static tool responses are returned through the MCP server path.
-- [ ] Tests pass with `python3 -m pytest`.
-- [ ] `PROGRESS.md` is updated.
+- [x] MCP server runs locally.
+- [x] Static tool responses are returned through the MCP server path.
+- [x] Tests pass with `python3 -m pytest`.
+- [x] `PROGRESS.md` is updated.
 
 ## Slice 4: EMR Collector
 
@@ -418,4 +418,3 @@ Done when:
 - [ ] Bedrock can improve wording without changing facts unsafely.
 - [ ] Invalid or unsafe Bedrock output is ignored.
 - [ ] Tests pass.
-

@@ -2,5 +2,4 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/../mcp-server"
-pytest
-
+python3 -m pytest
