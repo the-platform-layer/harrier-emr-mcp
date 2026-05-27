@@ -6,7 +6,7 @@ Detailed implementation checklists live in [TASKS.md](TASKS.md).
 
 ## Current State
 
-Status: Slice 12 complete.
+Status: Slice 13 complete.
 
 Remote: https://github.com/the-platform-layer/harrier-emr-mcp
 
@@ -25,6 +25,7 @@ Last verified:
 - End-to-end investigation wiring is implemented: `harrier_start_emr_investigation` calls EMR, S3 logs, CloudWatch metrics, classifier, and recommendation engine, then stores a local report for `harrier_get_investigation_report` and `harrier_get_evidence`.
 - PR preview generation is implemented for `dry_run=true`, loading local reports and returning branch name, files-to-change, diff summary, PR title, PR body, evidence IDs, validation steps, rollback steps, and redacted patch hints without calling GitHub.
 - GitHub PR creation is implemented for `dry_run=false` behind explicit request approval, server configuration, and repository allowlisting.
+- AWS DevOps Agent integration docs and Harrier troubleshooting skill are complete, including Streamable HTTP, auth options, Agent Space setup, tool allowlisting, example prompts, demo repo boundary, and prompt/secret safety guidance.
 - Python package compiles.
 - Repo contains no demo infrastructure, scenario jobs, sample data, expected findings, or validation harness.
 
@@ -78,15 +79,15 @@ This repo does not own:
 | 9. End-to-end investigation | Done | harrier-emr-mcp | Wires collectors, classifier, recommendations, local reports, and evidence reads. |
 | 11. PR preview generator | Done | harrier-emr-mcp | Generates redacted dry-run PR previews from local reports. |
 | 12. GitHub PR creator | Done | harrier-emr-mcp | Creates allowlisted GitHub PRs with generated Harrier report and patch plan; mocked API tests pass. |
-| 13. DevOps Agent docs | Started | harrier-emr-mcp | Placeholder docs exist. |
+| 13. DevOps Agent docs | Done | harrier-emr-mcp | Integration doc and troubleshooting skill cover registration, Agent Space setup, tool allowlisting, examples, and safety. |
 
 ## Next Session Start Here
 
 Recommended next task:
 
-1. Implement Slice 13: DevOps Agent integration docs and skill.
-2. Document MCP registration flow, auth, ECS Fargate deployment shape, and write-capable tool allowlisting.
-3. Keep demo assets in `harrier-emr-demo-lab` and link to that repo for scenario walkthroughs.
+1. Implement Slice 15: Code Analyzer.
+2. Use the GitHub client abstraction to fetch Spark job and dependency files.
+3. Detect code patterns that explain Spark memory, dependency, partitioning, join, JDBC, and running-delay findings.
 
 ## Open Questions
 
