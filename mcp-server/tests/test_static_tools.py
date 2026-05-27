@@ -69,7 +69,7 @@ def test_start_investigation_rejects_invalid_job_state():
         )
 
 
-def test_prepare_pr_static_dry_run_response():
+def test_prepare_pr_blocks_missing_report():
     result = prepare_pr(
         {
             "investigation_id": "inv-local-001",
@@ -83,8 +83,8 @@ def test_prepare_pr_static_dry_run_response():
         }
     )
 
-    assert result.status == "prepared"
-    assert result.branch == "harrier/inv-local-001"
+    assert result.status == "blocked"
+    assert result.reason == "Investigation report was not found in local storage."
 
 
 def test_prepare_pr_blocks_non_dry_run():
