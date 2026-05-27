@@ -23,6 +23,8 @@ This repo contains only the production MCP server, deployment infrastructure for
 
 Demo infrastructure, Spark jobs, sample data, scenario runners, expected findings, and validation harnesses live in `harrier-emr-demo-lab`.
 
+Track current build state in [PROGRESS.md](PROGRESS.md).
+
 ## Deployment Target
 
 Drop 1 deploys the MCP server to ECS Fargate behind an HTTP entry point suitable for AWS DevOps Agent custom MCP server registration.
@@ -36,4 +38,3 @@ source .venv/bin/activate
 pip install -e ".[dev]"
 pytest
 ```
-
