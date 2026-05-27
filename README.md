@@ -22,6 +22,8 @@ Slice 4 adds a boto3 EMR collector for cluster metadata, step metadata, recent s
 
 Slice 5 adds a bounded S3 EMR log collector. It discovers step, controller, driver, and executor/container logs, chooses driver-log layout from Spark deploy mode, samples byte ranges only, supports `.gz`, redacts secrets, flags prompt-injection text, and emits structured pattern evidence.
 
+Slice 6 adds a deterministic pattern classifier for structured evidence. It covers S3/KMS access problems, missing S3 paths, driver and executor memory failures, executor loss, dependency errors, HDFS/storage pressure, Livy failures, bad input data, DB connectivity and lock issues, JDBC partition hotspots, large join spill, bad SQL plans, missing indexes, and long-running data/resource/DB delays.
+
 Later drops will add EMR Serverless and EMR on EKS support.
 
 ## Repository Boundary

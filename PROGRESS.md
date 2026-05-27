@@ -6,7 +6,7 @@ Detailed implementation checklists live in [TASKS.md](TASKS.md).
 
 ## Current State
 
-Status: Slice 5 complete.
+Status: Slice 6 complete.
 
 Remote: https://github.com/the-platform-layer/harrier-emr-mcp
 
@@ -19,6 +19,7 @@ Last verified:
 - Running-job delay classifier is implemented for normalized diagnostic signals.
 - EMR collector is implemented with typed cluster, step, recent-step, deploy-mode, job-state, and warning outputs.
 - S3 log collector is implemented with bounded reads, gzip support, deploy-mode-aware driver log selection, redaction, prompt-injection flagging, and pattern evidence.
+- Pattern classifier is implemented with deterministic categories for Spark/YARN, S3/KMS, dependency, HDFS, Livy, DB, SQL plan, and long-running delay evidence.
 - Python package compiles.
 - Repo contains no demo infrastructure, scenario jobs, sample data, expected findings, or validation harness.
 
@@ -65,7 +66,7 @@ This repo does not own:
 | 4. EMR collector | Done | harrier-emr-mcp | Reads cluster/step metadata, infers deploy mode and job state, returns recoverable warnings. |
 | 4A. Running job delay classifier | Done | harrier-emr-mcp | Classifies running data/resource/DB delay from normalized signals. |
 | 5. S3 log collector | Done | harrier-emr-mcp | Discovers EMR S3 logs, reads bounded excerpts, redacts and flags suspicious text. |
-| 6. Pattern classifier | Not started | harrier-emr-mcp | Rule-based categories first. |
+| 6. Pattern classifier | Done | harrier-emr-mcp | Classifies structured evidence into canonical finding categories with confidence and severity. |
 | 7. CloudWatch metrics collector | Not started | harrier-emr-mcp | Honor five-minute EMR metric resolution. |
 | 8. Recommendation engine v1 | Not started | harrier-emr-mcp | No direct production actions. |
 | 9. End-to-end investigation | Not started | harrier-emr-mcp | Store local reports first, then DynamoDB/S3. |
@@ -76,10 +77,10 @@ This repo does not own:
 
 Recommended next task:
 
-1. Implement Slice 6: pattern classifier.
-2. Use S3 log evidence signals and EMR step state as classifier inputs.
-3. Return canonical finding categories with severity, confidence, and evidence IDs.
-4. Keep `UNKNOWN` fallback for incomplete evidence.
+1. Implement Slice 7: CloudWatch metrics collector.
+2. Query EMR metrics around the investigation time window.
+3. Summarize five-minute datapoints into typed metric evidence.
+4. Emit resource/data-delay flags that the classifier and recommendation engine can consume.
 
 ## Open Questions
 

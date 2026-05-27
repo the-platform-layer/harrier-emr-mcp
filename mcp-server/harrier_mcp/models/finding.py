@@ -7,6 +7,7 @@ FindingCategory = Literal[
     "EXECUTOR_OOM",
     "DRIVER_OOM",
     "MEMORY_OVERHEAD",
+    "EXECUTOR_LOST",
     "DATA_SKEW",
     "SHUFFLE_SPILL",
     "RUNNING_JOB_DATA_DELAY",

@@ -103,6 +103,14 @@ Running job delay handling:
 
 Current Slice behavior: when `job_state=running` and `diagnostic_signals` are present, Harrier applies deterministic rules and can return one of the running-job delay categories immediately. Without enough signals it returns `UNKNOWN` with an evidence-gap recommendation.
 
+Pattern classifier behavior:
+
+- `harrier_mcp.analyzers.log_classifier.classify_evidence` accepts structured `EvidenceItem` records from collectors.
+- It returns one or more canonical findings with category, severity, confidence, summary, affected component, and evidence IDs.
+- It keeps an `UNKNOWN` fallback when evidence is present but no known pattern matches.
+- First-class DB patterns include connectivity failures, lock waits, JDBC partition hotspots, large join spill, bad SQL plans, slow queries, and missing indexes.
+- First-class long-running patterns include data-shape delay, cluster resource delay, and DB-side delay even when no terminal Spark failure exists yet.
+
 ## `harrier_get_investigation_report`
 
 Static Slice 1 behavior: returns a placeholder report.

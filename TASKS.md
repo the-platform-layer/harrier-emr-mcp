@@ -149,39 +149,44 @@ Done when:
 
 ## Slice 6: Pattern Classifier
 
-Status: Not started
+Status: Done
 
 Goal: classify common EMR/Spark failures from structured evidence.
 
 Tasks:
 
-- [ ] Create `harrier_mcp/analyzers/log_classifier.py`.
-- [ ] Define canonical finding categories.
-- [ ] Add rules for S3 AccessDenied.
-- [ ] Add rules for KMS AccessDenied.
-- [ ] Add rules for S3 path missing.
-- [ ] Add rules for driver OOM.
-- [ ] Add rules for executor OOM.
-- [ ] Add rules for YARN memory overhead.
-- [ ] Add rules for executor lost.
-- [ ] Add rules for dependency missing.
-- [ ] Add rules for dependency version conflict.
-- [ ] Add rules for HDFS full.
-- [ ] Add rules for JDBC failure.
-- [ ] Add rules for Livy failure.
-- [ ] Add rules for bad input data.
-- [ ] Add rules for long-running data delay.
-- [ ] Add rules for long-running resource delay.
-- [ ] Add rules for long-running DB delay.
-- [ ] Add `UNKNOWN` fallback.
-- [ ] Add fixture tests for every category.
-- [ ] Add confidence scoring tests.
+- [x] Create `harrier_mcp/analyzers/log_classifier.py`.
+- [x] Define canonical finding categories.
+- [x] Add rules for S3 AccessDenied.
+- [x] Add rules for KMS AccessDenied.
+- [x] Add rules for S3 path missing.
+- [x] Add rules for driver OOM.
+- [x] Add rules for executor OOM.
+- [x] Add rules for YARN memory overhead.
+- [x] Add rules for executor lost.
+- [x] Add rules for dependency missing.
+- [x] Add rules for dependency version conflict.
+- [x] Add rules for HDFS full.
+- [x] Add rules for JDBC failure.
+- [x] Add rules for database lock timeout.
+- [x] Add rules for JDBC partition hotspot.
+- [x] Add rules for large join spill.
+- [x] Add rules for bad SQL plan.
+- [x] Add rules for missing index.
+- [x] Add rules for Livy failure.
+- [x] Add rules for bad input data.
+- [x] Add rules for long-running data delay.
+- [x] Add rules for long-running resource delay.
+- [x] Add rules for long-running DB delay.
+- [x] Add `UNKNOWN` fallback.
+- [x] Add fixture tests for every category.
+- [x] Add confidence scoring tests.
 
 Done when:
 
-- [ ] Each fixture produces the expected finding category.
-- [ ] Findings include severity, confidence, summary, evidence IDs, and affected component where known.
-- [ ] Tests pass.
+- [x] Each fixture produces the expected finding category.
+- [x] Findings include severity, confidence, summary, evidence IDs, and affected component where known.
+- [x] Tests pass.
 
 ## Slice 7: CloudWatch Metrics Collector
 
