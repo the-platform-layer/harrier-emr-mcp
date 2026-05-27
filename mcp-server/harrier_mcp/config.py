@@ -3,7 +3,7 @@
 import os
 from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class HarrierConfig(BaseModel):
@@ -15,6 +15,9 @@ class HarrierConfig(BaseModel):
     storage_backend: str = "local"
     enable_bedrock_reasoning: bool = False
     allow_pr_creation: bool = False
+    pr_repo_allowlist: list[str] = Field(default_factory=list)
+    github_token: str | None = None
+    github_api_url: str = "https://api.github.com"
 
     @classmethod
     def from_env(cls) -> "HarrierConfig":
@@ -27,6 +30,9 @@ class HarrierConfig(BaseModel):
             storage_backend=os.getenv("HARRIER_STORAGE_BACKEND", "local"),
             enable_bedrock_reasoning=_env_bool("HARRIER_ENABLE_BEDROCK_REASONING", False),
             allow_pr_creation=_env_bool("HARRIER_ALLOW_PR_CREATION", False),
+            pr_repo_allowlist=_env_list("HARRIER_PR_REPO_ALLOWLIST"),
+            github_token=os.getenv("HARRIER_GITHUB_TOKEN") or os.getenv("GITHUB_TOKEN"),
+            github_api_url=os.getenv("HARRIER_GITHUB_API_URL", "https://api.github.com"),
         )
 
 
@@ -35,3 +41,8 @@ def _env_bool(name: str, default: bool) -> bool:
     if value is None:
         return default
     return value.lower() in {"1", "true", "yes", "on"}
+
+
+def _env_list(name: str) -> list[str]:
+    value = os.getenv(name, "")
+    return [item.strip() for item in value.split(",") if item.strip()]

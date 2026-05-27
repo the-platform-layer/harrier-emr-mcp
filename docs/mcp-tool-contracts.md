@@ -183,7 +183,10 @@ RUNNING_JOB_DB_DELAY
 
 ## `harrier_prepare_pr`
 
-Current behavior: loads a local investigation report and returns a redacted PR preview for `dry_run=true`. Real PR creation remains blocked until repository allowlisting and explicit write enablement are implemented.
+Current behavior:
+
+- `dry_run=true`: loads a local investigation report and returns a redacted PR preview without calling GitHub.
+- `dry_run=false`: creates an allowlisted GitHub PR only when explicit request approval and server-side write gates are enabled.
 
 Required input:
 
@@ -197,11 +200,21 @@ Optional input:
 ```text
 recommendation_ids
 dry_run
+allow_pr_creation
 ```
 
-`dry_run=false` remains blocked until an approved repository allowlist is implemented.
+`dry_run=false` requires:
 
-Preview output includes:
+```text
+allow_pr_creation=true
+HARRIER_ALLOW_PR_CREATION=true
+HARRIER_PR_REPO_ALLOWLIST=owner/name[,owner/name]
+HARRIER_GITHUB_TOKEN or GITHUB_TOKEN
+```
+
+When enabled, Harrier creates a branch from the base branch, creates or updates `docs/harrier/<investigation_id>.md`, creates `docs/harrier/<investigation_id>-patch-plan.md` when selected recommendations include patch hints, opens a pull request, and returns `pr_url`. It does not merge PRs.
+
+Output includes:
 
 ```text
 branch
@@ -209,6 +222,7 @@ files_to_change
 diff_summary
 pr_title
 pr_body
+pr_url
 ```
 
-The preview includes selected recommendation IDs, evidence IDs, validation steps, and rollback steps. Plaintext secret patterns are redacted before the preview is returned.
+Responses include selected recommendation IDs, evidence IDs, validation steps, and rollback steps. Plaintext secret patterns are redacted before content is returned or committed.

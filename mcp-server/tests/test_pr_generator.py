@@ -1,3 +1,4 @@
+from harrier_mcp.config import HarrierConfig
 from harrier_mcp.models.evidence import EvidenceItem
 from harrier_mcp.models.finding import Finding
 from harrier_mcp.models.recommendation import PatchHint, Recommendation
@@ -151,17 +152,201 @@ def test_prepare_pr_blocks_missing_report():
 
 
 def test_prepare_pr_blocks_non_dry_run_without_github_api_call():
+    store = MemoryInvestigationStore()
+    store.save_report(report())
+
     result = prepare_pr(
         {
             "investigation_id": "inv-preview-001",
             "repo": {"owner": "acme", "name": "jobs"},
             "dry_run": False,
         },
-        store=MemoryInvestigationStore(),
+        store=store,
     )
 
     assert result.status == "blocked"
-    assert "disabled" in result.reason
+    assert "allow_pr_creation=true" in result.reason
+
+
+def test_prepare_pr_blocks_non_dry_run_when_server_config_disables_creation():
+    store = MemoryInvestigationStore()
+    store.save_report(report())
+
+    result = prepare_pr(
+        {
+            "investigation_id": "inv-preview-001",
+            "repo": {"owner": "acme", "name": "jobs"},
+            "dry_run": False,
+            "allow_pr_creation": True,
+        },
+        store=store,
+        config=HarrierConfig(
+            allow_pr_creation=False,
+            pr_repo_allowlist=["acme/jobs"],
+        ),
+    )
+
+    assert result.status == "blocked"
+    assert "disabled by server configuration" in result.reason
+
+
+def test_prepare_pr_blocks_non_allowlisted_repository():
+    store = MemoryInvestigationStore()
+    store.save_report(report())
+
+    result = prepare_pr(
+        {
+            "investigation_id": "inv-preview-001",
+            "repo": {"owner": "evil", "name": "jobs"},
+            "dry_run": False,
+            "allow_pr_creation": True,
+        },
+        store=store,
+        config=HarrierConfig(
+            allow_pr_creation=True,
+            pr_repo_allowlist=["acme/jobs"],
+        ),
+    )
+
+    assert result.status == "blocked"
+    assert "not in HARRIER_PR_REPO_ALLOWLIST" in result.reason
+
+
+def test_prepare_pr_creates_github_pr_with_mocked_client():
+    store = MemoryInvestigationStore()
+    store.save_report(report())
+    client = MockGitHubClient()
+
+    result = prepare_pr(
+        {
+            "investigation_id": "inv-preview-001",
+            "repo": {
+                "provider": "github",
+                "owner": "acme",
+                "name": "jobs",
+                "base_branch": "main",
+            },
+            "dry_run": False,
+            "allow_pr_creation": True,
+        },
+        store=store,
+        config=HarrierConfig(
+            allow_pr_creation=True,
+            pr_repo_allowlist=["acme/jobs"],
+        ),
+        github_client=client,
+    )
+
+    assert result.status == "created"
+    assert result.pr_url == "https://github.com/acme/jobs/pull/42"
+    assert result.branch == "harrier/inv-preview-001"
+    assert result.files_to_change == [
+        "docs/harrier/inv-preview-001.md",
+        "docs/harrier/inv-preview-001-patch-plan.md",
+    ]
+    assert client.calls[0] == ("get_branch_sha", "acme/jobs", "main")
+    assert client.calls[1] == ("create_branch", "acme/jobs", "harrier/inv-preview-001", "base-sha")
+    assert client.calls[-1] == (
+        "create_pull_request",
+        "acme/jobs",
+        "chore: add Harrier investigation for S3_ACCESS_DENIED",
+        "harrier/inv-preview-001",
+        "main",
+    )
+    assert all(call[0] != "merge_pull_request" for call in client.calls)
+    assert "does not merge PRs" in result.pr_body
+
+    put_calls = [call for call in client.calls if call[0] == "put_file"]
+    assert [call[2] for call in put_calls] == [
+        "docs/harrier/inv-preview-001.md",
+        "docs/harrier/inv-preview-001-patch-plan.md",
+    ]
+    assert all("hunter2" not in call[3] for call in put_calls)
+
+
+def test_prepare_pr_updates_existing_report_file_when_present():
+    store = MemoryInvestigationStore()
+    store.save_report(report())
+    client = MockGitHubClient(existing_files={"docs/harrier/inv-preview-001.md": "existing-sha"})
+
+    result = prepare_pr(
+        {
+            "investigation_id": "inv-preview-001",
+            "repo": {"owner": "acme", "name": "jobs"},
+            "dry_run": False,
+            "allow_pr_creation": True,
+            "recommendation_ids": [],
+        },
+        store=store,
+        config=HarrierConfig(
+            allow_pr_creation=True,
+            pr_repo_allowlist=["ACME/JOBS"],
+        ),
+        github_client=client,
+    )
+
+    assert result.status == "created"
+    report_put = [call for call in client.calls if call[0] == "put_file"][0]
+    assert report_put[-1] == "existing-sha"
+
+
+def test_prepare_pr_created_files_redact_plaintext_secrets():
+    store = MemoryInvestigationStore()
+    store.save_report(
+        report(
+            evidence=[
+                EvidenceItem(
+                    id="ev-secret-001",
+                    source="driver_logs",
+                    severity="high",
+                    signal="password=hunter2 token=abc123 AKIA1234567890ABCDEF",
+                    excerpt="password=hunter2 token=abc123 AKIA1234567890ABCDEF",
+                    redacted=False,
+                    linked_finding="finding-001",
+                )
+            ],
+            recommendations=[
+                Recommendation(
+                    recommendation_id="finding-001-rec-001",
+                    type="CODE",
+                    title="Move secret to Secrets Manager",
+                    reason="Config includes password=hunter2 and token=abc123.",
+                    risk="low",
+                    pr_ready=True,
+                    validation_steps=["Confirm token=abc123 is not committed."],
+                    rollback_steps=["Revert the generated report if needed."],
+                    patch_hint=PatchHint(
+                        file="jobs/config.py",
+                        changes=["Remove password=hunter2 from the code path."],
+                    ),
+                )
+            ],
+        )
+    )
+    client = MockGitHubClient()
+
+    result = prepare_pr(
+        {
+            "investigation_id": "inv-preview-001",
+            "repo": {"owner": "acme", "name": "jobs"},
+            "dry_run": False,
+            "allow_pr_creation": True,
+        },
+        store=store,
+        config=HarrierConfig(
+            allow_pr_creation=True,
+            pr_repo_allowlist=["acme/jobs"],
+        ),
+        github_client=client,
+    )
+
+    rendered = "\n".join(
+        [result.pr_body or "", *[call[3] for call in client.calls if call[0] == "put_file"]]
+    )
+    assert "hunter2" not in rendered
+    assert "abc123" not in rendered
+    assert "AKIA1234567890ABCDEF" not in rendered
+    assert "[REDACTED]" in rendered
 
 
 def report(
@@ -222,3 +407,27 @@ def recommendation(recommendation_id: str, file: str) -> Recommendation:
             changes=["Add a scoped, least-privilege change for the selected recommendation."],
         ),
     )
+
+
+class MockGitHubClient:
+    def __init__(self, existing_files: dict[str, str] | None = None):
+        self.existing_files = existing_files or {}
+        self.calls = []
+
+    def get_branch_sha(self, repo, branch):
+        self.calls.append(("get_branch_sha", f"{repo.owner}/{repo.name}", branch))
+        return "base-sha"
+
+    def create_branch(self, repo, branch, sha):
+        self.calls.append(("create_branch", f"{repo.owner}/{repo.name}", branch, sha))
+
+    def get_file_sha(self, repo, path, branch):
+        self.calls.append(("get_file_sha", f"{repo.owner}/{repo.name}", path, branch))
+        return self.existing_files.get(path)
+
+    def put_file(self, repo, path, content, message, branch, sha=None):
+        self.calls.append(("put_file", f"{repo.owner}/{repo.name}", path, content, branch, sha))
+
+    def create_pull_request(self, repo, title, body, head, base):
+        self.calls.append(("create_pull_request", f"{repo.owner}/{repo.name}", title, head, base))
+        return f"https://github.com/{repo.owner}/{repo.name}/pull/42"

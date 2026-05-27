@@ -6,6 +6,16 @@ Harrier must not directly change IAM policies, DB schemas, EMR clusters, data, o
 
 Write-capable tools must be separately allowlisted. PR preview is the default behavior.
 
+`harrier_prepare_pr` can create a GitHub PR only when all write gates pass:
+
+- request includes `dry_run=false`
+- request includes `allow_pr_creation=true`
+- server config has `HARRIER_ALLOW_PR_CREATION=true`
+- target repo appears in `HARRIER_PR_REPO_ALLOWLIST`
+- GitHub token is available through `HARRIER_GITHUB_TOKEN` or `GITHUB_TOKEN`
+
+PR creation creates a branch and commits generated files under `docs/harrier/`. Patch hints are committed as a generated patch-plan document unless a future hint format supports a machine-applicable, allowlisted edit. Harrier does not merge PRs.
+
 For DB scenarios, Harrier may run read-only diagnostics and suggest PR-ready SQL migrations or Spark JDBC code/config changes. It must not execute schema changes, write data, kill sessions, or apply migrations directly.
 
 For SQL plan scenarios, Harrier should prefer bounded read-only diagnostics such as `EXPLAIN (FORMAT JSON)` over `EXPLAIN ANALYZE` unless a query is known to be safe and bounded.
