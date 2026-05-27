@@ -20,6 +20,8 @@ The first running-job implementation uses normalized diagnostic signals and dete
 
 Slice 4 adds a boto3 EMR collector for cluster metadata, step metadata, recent steps, Spark deploy-mode inference, running job-state normalization, and recoverable AWS warning handling.
 
+Slice 5 adds a bounded S3 EMR log collector. It discovers step, controller, driver, and executor/container logs, chooses driver-log layout from Spark deploy mode, samples byte ranges only, supports `.gz`, redacts secrets, flags prompt-injection text, and emits structured pattern evidence.
+
 Later drops will add EMR Serverless and EMR on EKS support.
 
 ## Repository Boundary

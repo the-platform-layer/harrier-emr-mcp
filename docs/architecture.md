@@ -37,3 +37,20 @@ The EMR collector reads same-account EMR metadata through boto3:
 The collector normalizes recoverable AWS errors into warnings. Permission failures, missing cluster/step records, and missing step IDs should not crash the rest of an investigation.
 
 Spark deploy mode is inferred from `spark-submit --deploy-mode` and `spark.submit.deployMode` where possible. Active YARN application IDs are extracted only when visible in EMR step metadata; otherwise S3/YARN log collection is responsible for correlation.
+
+## S3 Log Collection
+
+The S3 log collector samples archived EMR logs without loading whole objects:
+
+- Parses EMR `s3://bucket/prefix` log URIs.
+- Lists objects under the cluster log prefix with pagination.
+- Identifies step logs, controller logs, and YARN/container logs.
+- Uses Spark deploy mode to choose driver log layout:
+  - client mode: step/controller logs are searched first for driver evidence.
+  - cluster mode: YARN/container logs are searched first for driver evidence.
+- Infers deploy mode from log layout only when the input and EMR step metadata are inconclusive, and warns when layout is ambiguous.
+- Reads bounded byte ranges from each selected log object.
+- Supports gzip-compressed log excerpts.
+- Searches for classifier-relevant signals such as OOM, AccessDenied, dependency errors, shuffle spill, executor loss, HDFS pressure, and DB/JDBC errors.
+- Redacts likely secrets before storing excerpts as evidence.
+- Flags suspicious prompt-like text found inside logs so downstream reasoning can treat it as untrusted evidence.

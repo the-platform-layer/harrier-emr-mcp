@@ -6,7 +6,7 @@ Detailed implementation checklists live in [TASKS.md](TASKS.md).
 
 ## Current State
 
-Status: Slice 4 complete.
+Status: Slice 5 complete.
 
 Remote: https://github.com/the-platform-layer/harrier-emr-mcp
 
@@ -18,6 +18,7 @@ Last verified:
 - Finding categories include running-job data, resource, and DB delay.
 - Running-job delay classifier is implemented for normalized diagnostic signals.
 - EMR collector is implemented with typed cluster, step, recent-step, deploy-mode, job-state, and warning outputs.
+- S3 log collector is implemented with bounded reads, gzip support, deploy-mode-aware driver log selection, redaction, prompt-injection flagging, and pattern evidence.
 - Python package compiles.
 - Repo contains no demo infrastructure, scenario jobs, sample data, expected findings, or validation harness.
 
@@ -63,7 +64,7 @@ This repo does not own:
 | 1. MCP server with static tools | Done | harrier-emr-mcp | FastMCP registration exists for the four production tools only. |
 | 4. EMR collector | Done | harrier-emr-mcp | Reads cluster/step metadata, infers deploy mode and job state, returns recoverable warnings. |
 | 4A. Running job delay classifier | Done | harrier-emr-mcp | Classifies running data/resource/DB delay from normalized signals. |
-| 5. S3 log collector | Not started | harrier-emr-mcp | Must stream bounded excerpts and redact before storage. |
+| 5. S3 log collector | Done | harrier-emr-mcp | Discovers EMR S3 logs, reads bounded excerpts, redacts and flags suspicious text. |
 | 6. Pattern classifier | Not started | harrier-emr-mcp | Rule-based categories first. |
 | 7. CloudWatch metrics collector | Not started | harrier-emr-mcp | Honor five-minute EMR metric resolution. |
 | 8. Recommendation engine v1 | Not started | harrier-emr-mcp | No direct production actions. |
@@ -75,10 +76,10 @@ This repo does not own:
 
 Recommended next task:
 
-1. Implement Slice 5: S3 log collector.
-2. Parse EMR `s3://` log URIs and discover step/controller/YARN logs.
-3. Support client-mode and cluster-mode driver log layout.
-4. Keep log reads bounded and redact before storing evidence.
+1. Implement Slice 6: pattern classifier.
+2. Use S3 log evidence signals and EMR step state as classifier inputs.
+3. Return canonical finding categories with severity, confidence, and evidence IDs.
+4. Keep `UNKNOWN` fallback for incomplete evidence.
 
 ## Open Questions
 

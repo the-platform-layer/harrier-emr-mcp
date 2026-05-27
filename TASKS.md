@@ -111,41 +111,41 @@ Done when:
 
 ## Slice 5: S3 Log Collector
 
-Status: Not started
+Status: Done
 
 Goal: locate and sample EMR logs from S3 safely.
 
 Tasks:
 
-- [ ] Create `harrier_mcp/analyzers/s3_log_collector.py`.
-- [ ] Parse `s3://bucket/prefix` log URIs.
-- [ ] List objects under cluster log prefix with pagination.
-- [ ] Identify step logs.
-- [ ] Identify controller logs.
-- [ ] Identify driver logs in Spark cluster deploy mode.
-- [ ] Identify driver logs in Spark client deploy mode.
-- [ ] Identify executor/container logs where possible.
-- [ ] Use deploy mode to choose driver log search order.
-- [ ] Infer deploy mode from log layout when input and step metadata are inconclusive.
-- [ ] Emit warning when deploy mode is unknown or ambiguous.
-- [ ] Support `.gz` log excerpts.
-- [ ] Read bounded byte ranges only.
-- [ ] Search for classifier-relevant patterns.
-- [ ] Redact secrets before evidence is stored.
-- [ ] Flag suspected prompt-injection text.
-- [ ] Add tests for normal log discovery.
-- [ ] Add tests for missing logs.
-- [ ] Add tests for client-mode driver log discovery.
-- [ ] Add tests for cluster-mode driver log discovery.
-- [ ] Add tests proving large logs are not fully loaded.
-- [ ] Add tests for redaction.
-- [ ] Add tests for prompt-injection flagging.
+- [x] Create `harrier_mcp/analyzers/s3_log_collector.py`.
+- [x] Parse `s3://bucket/prefix` log URIs.
+- [x] List objects under cluster log prefix with pagination.
+- [x] Identify step logs.
+- [x] Identify controller logs.
+- [x] Identify driver logs in Spark cluster deploy mode.
+- [x] Identify driver logs in Spark client deploy mode.
+- [x] Identify executor/container logs where possible.
+- [x] Use deploy mode to choose driver log search order.
+- [x] Infer deploy mode from log layout when input and step metadata are inconclusive.
+- [x] Emit warning when deploy mode is unknown or ambiguous.
+- [x] Support `.gz` log excerpts.
+- [x] Read bounded byte ranges only.
+- [x] Search for classifier-relevant patterns.
+- [x] Redact secrets before evidence is stored.
+- [x] Flag suspected prompt-injection text.
+- [x] Add tests for normal log discovery.
+- [x] Add tests for missing logs.
+- [x] Add tests for client-mode driver log discovery.
+- [x] Add tests for cluster-mode driver log discovery.
+- [x] Add tests proving large logs are not fully loaded.
+- [x] Add tests for redaction.
+- [x] Add tests for prompt-injection flagging.
 
 Done when:
 
-- [ ] Structured log evidence is returned with bounded excerpts.
-- [ ] No raw unbounded logs are stored or sent downstream.
-- [ ] Tests pass.
+- [x] Structured log evidence is returned with bounded excerpts.
+- [x] No raw unbounded logs are stored or sent downstream.
+- [x] Tests pass.
 
 ## Slice 6: Pattern Classifier
 
