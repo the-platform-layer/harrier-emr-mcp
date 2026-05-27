@@ -16,6 +16,7 @@ Last verified:
 - Static MCP tool tests pass through direct handlers and the MCP server call path.
 - Investigation input includes `job_state` for running/completed/failed/unknown jobs.
 - Finding categories include running-job data, resource, and DB delay.
+- Running-job delay classifier is implemented for normalized diagnostic signals.
 - Python package compiles.
 - Repo contains no demo infrastructure, scenario jobs, sample data, expected findings, or validation harness.
 
@@ -60,6 +61,7 @@ This repo does not own:
 | 0. Bootstrap repos | Done | both | Initial private repos created under `the-platform-layer`. |
 | 1. MCP server with static tools | Done | harrier-emr-mcp | FastMCP registration exists for the four production tools only. |
 | 4. EMR collector | Not started | harrier-emr-mcp | Use boto3 EMR client and botocore Stubber tests. |
+| 4A. Running job delay classifier | Done | harrier-emr-mcp | Classifies running data/resource/DB delay from normalized signals. |
 | 5. S3 log collector | Not started | harrier-emr-mcp | Must stream bounded excerpts and redact before storage. |
 | 6. Pattern classifier | Not started | harrier-emr-mcp | Rule-based categories first. |
 | 7. CloudWatch metrics collector | Not started | harrier-emr-mcp | Honor five-minute EMR metric resolution. |

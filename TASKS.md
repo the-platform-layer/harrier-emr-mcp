@@ -86,6 +86,29 @@ Done when:
 - [ ] Collector failure does not crash unrelated investigation flow.
 - [ ] Tests pass.
 
+## Slice 4A: Running Job Delay Classifier
+
+Status: Done
+
+Goal: classify still-running jobs before they fail.
+
+Tasks:
+
+- [x] Add normalized running-job diagnostic signal model.
+- [x] Add `job_state` aware analysis path.
+- [x] Detect data-delay signals such as skew, spill, long-tail tasks, and oversized partitions.
+- [x] Detect resource-delay signals such as pending containers, low YARN memory, executor churn, and unhealthy nodes.
+- [x] Detect DB-delay signals such as active JDBC stage, long-running DB query, wait event, and bad plan summary.
+- [x] Return evidence summaries and recommendations without requiring a terminal failure.
+- [x] Add unit tests for data, resource, DB, evidence-gap, and validation paths.
+
+Done when:
+
+- [x] `harrier_start_emr_investigation` can return `RUNNING_JOB_DATA_DELAY`.
+- [x] `harrier_start_emr_investigation` can return `RUNNING_JOB_RESOURCE_DELAY`.
+- [x] `harrier_start_emr_investigation` can return `RUNNING_JOB_DB_DELAY`.
+- [x] Tests pass.
+
 ## Slice 5: S3 Log Collector
 
 Status: Not started

@@ -141,3 +141,27 @@ def test_mcp_server_static_tool_call_path():
     assert payload["root_cause"]["category"] == "UNKNOWN"
     assert payload["request"]["deploy_mode"] == "client"
     assert payload["request"]["job_state"] == "running"
+
+
+def test_mcp_server_running_delay_tool_call_path():
+    async def run():
+        server = create_mcp_server()
+        result = await server.call_tool(
+            "harrier_start_emr_investigation",
+            {
+                "account_id": "111122223333",
+                "region": "ap-southeast-2",
+                "cluster_id": "j-XXXXXXXXXXXXX",
+                "job_state": "running",
+                "diagnostic_signals": {
+                    "pending_containers": 3,
+                    "yarn_memory_available_percent": 8,
+                },
+            },
+        )
+        return result[1]
+
+    payload = asyncio.run(run())
+
+    assert payload["root_cause"]["category"] == "RUNNING_JOB_RESOURCE_DELAY"
+    assert payload["evidence_summary"]

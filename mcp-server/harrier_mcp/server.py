@@ -9,7 +9,13 @@ from typing import Any, Literal
 from mcp.server.fastmcp import FastMCP
 
 from harrier_mcp.config import HarrierConfig
-from harrier_mcp.models.investigation import RepoContext, SparkDeployMode, SparkJobState, TimeWindow
+from harrier_mcp.models.investigation import (
+    RepoContext,
+    RunningJobDiagnosticSignals,
+    SparkDeployMode,
+    SparkJobState,
+    TimeWindow,
+)
 from harrier_mcp.models.tool_contracts import (
     GetEvidenceRequest,
     GetInvestigationReportRequest,
@@ -60,9 +66,10 @@ def create_mcp_server(config: HarrierConfig | None = None) -> FastMCP:
         time_window: TimeWindow | None = None,
         repo: RepoContext | None = None,
         database_connection: str | None = None,
+        diagnostic_signals: RunningJobDiagnosticSignals | None = None,
         create_pr: bool = False,
     ) -> dict[str, Any]:
-        """Start an EMR/Spark investigation and return a static Slice 1 result."""
+        """Start an EMR/Spark investigation and return the current best diagnosis."""
 
         response = start_emr_investigation(
             StartInvestigationRequest(
@@ -76,6 +83,7 @@ def create_mcp_server(config: HarrierConfig | None = None) -> FastMCP:
                 time_window=time_window,
                 repo=repo,
                 database_connection=database_connection,
+                diagnostic_signals=diagnostic_signals,
                 create_pr=create_pr,
             )
         )

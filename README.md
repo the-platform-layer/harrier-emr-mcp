@@ -16,6 +16,8 @@ Drop 1 focuses on Amazon EMR on EC2:
 - Long-running Spark job delay diagnosis while a step/application is still running
 - Evidence-backed RCA and PR-ready recommendations
 
+The first running-job implementation uses normalized diagnostic signals and deterministic rules to distinguish data delay, resource delay, and DB-side delay. Later collector slices populate those signals directly from AWS and Spark evidence.
+
 Later drops will add EMR Serverless and EMR on EKS support.
 
 ## Repository Boundary

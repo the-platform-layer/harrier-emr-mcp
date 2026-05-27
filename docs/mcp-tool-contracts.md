@@ -36,7 +36,7 @@ HARRIER_MCP_PATH
 
 ## `harrier_start_emr_investigation`
 
-Static Slice 1 behavior: validates input and returns a placeholder investigation with `UNKNOWN` root cause.
+Current behavior: validates input, classifies running-job delay when normalized signals are available, and otherwise returns a placeholder `UNKNOWN` root cause until AWS collectors are wired in.
 
 Required input:
 
@@ -56,6 +56,7 @@ step_id
 time_window
 repo
 database_connection
+diagnostic_signals
 create_pr
 ```
 
@@ -82,6 +83,8 @@ unknown
 
 `job_state` defaults to `unknown`. Harrier should infer whether the target step/application is still running from EMR step status, YARN application state, and available Spark evidence when the caller does not provide it.
 
+`diagnostic_signals` is Harrier's normalized delay-evidence shape. Production collectors populate this internally from Spark/YARN/CloudWatch/S3-log/DB evidence; callers normally omit it. It may be supplied by tests or controlled demos while collector slices are being built.
+
 Logging implications:
 
 - In cluster mode, the Spark driver runs inside the YARN application container. Driver evidence is usually under YARN/container logs in the EMR S3 log archive.
@@ -97,6 +100,8 @@ Running job delay handling:
 - Data-delay findings include `RUNNING_JOB_DATA_DELAY`, `RUNNING_JOB_DB_DELAY`, `DATA_SKEW`, and `SHUFFLE_SPILL`.
 - Resource-delay findings include `RUNNING_JOB_RESOURCE_DELAY`, `CLUSTER_CAPACITY`, `MEMORY_OVERHEAD`, and `HDFS_FULL`.
 - Recommendations can include Spark partitioning, join strategy, input filtering, JDBC bounds, SQL/index PR suggestions, executor sizing, shuffle tuning, or cluster capacity runbook steps.
+
+Current Slice behavior: when `job_state=running` and `diagnostic_signals` are present, Harrier applies deterministic rules and can return one of the running-job delay categories immediately. Without enough signals it returns `UNKNOWN` with an evidence-gap recommendation.
 
 ## `harrier_get_investigation_report`
 

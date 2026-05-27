@@ -19,6 +19,25 @@ class RepoContext(BaseModel):
     branch: str = "main"
 
 
+class RunningJobDiagnosticSignals(BaseModel):
+    elapsed_minutes: float | None = Field(default=None, ge=0)
+    active_stage_count: int | None = Field(default=None, ge=0)
+    active_task_count: int | None = Field(default=None, ge=0)
+    max_task_runtime_minutes: float | None = Field(default=None, ge=0)
+    median_task_runtime_minutes: float | None = Field(default=None, ge=0)
+    skew_ratio: float | None = Field(default=None, ge=0)
+    shuffle_spill_mb: float | None = Field(default=None, ge=0)
+    input_gb: float | None = Field(default=None, ge=0)
+    pending_containers: int | None = Field(default=None, ge=0)
+    yarn_memory_available_percent: float | None = Field(default=None, ge=0, le=100)
+    executor_failures: int | None = Field(default=None, ge=0)
+    node_unhealthy_count: int | None = Field(default=None, ge=0)
+    jdbc_stage_active: bool | None = None
+    active_db_query_seconds: float | None = Field(default=None, ge=0)
+    db_wait_event: str | None = None
+    db_plan_summary: str | None = None
+
+
 class InvestigationInput(BaseModel):
     account_id: str = Field(pattern=r"^\d{12}$")
     region: str
@@ -30,6 +49,7 @@ class InvestigationInput(BaseModel):
     time_window: TimeWindow | None = None
     repo: RepoContext | None = None
     database_connection: str | None = None
+    diagnostic_signals: RunningJobDiagnosticSignals | None = None
     create_pr: bool = False
 
 
