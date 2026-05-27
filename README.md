@@ -34,6 +34,8 @@ Slice 11 adds dry-run PR preview generation. `harrier_prepare_pr` loads a local 
 
 Slice 12 adds GitHub PR creation for `dry_run=false`. The tool requires `allow_pr_creation=true`, `HARRIER_ALLOW_PR_CREATION=true`, an allowlisted `owner/repo` in `HARRIER_PR_REPO_ALLOWLIST`, and a GitHub token. It creates a branch, commits generated `docs/harrier/` report and patch-plan files, opens a PR, returns the PR URL, and never merges.
 
+Slice 13 completes AWS DevOps Agent integration documentation and the Harrier troubleshooting skill. The docs cover Streamable HTTP registration, auth options, Agent Space setup, tool allowlisting, example prompts, PR flow, repo boundaries, prompt-injection handling, and secret safety.
+
 Later drops will add EMR Serverless and EMR on EKS support.
 
 ## Repository Boundary

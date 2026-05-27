@@ -336,29 +336,29 @@ Done when:
 
 ## Slice 13: DevOps Agent Integration Docs And Skill
 
-Status: Started
+Status: Implemented
 
 Goal: document how to register and use Harrier MCP with AWS DevOps Agent.
 
 Tasks:
 
-- [ ] Complete `skills/harrier-emr-troubleshooting.md`.
-- [ ] Complete `docs/devops-agent-integration.md`.
-- [ ] Document Streamable HTTP requirement.
-- [ ] Document auth options: SigV4, API key/token, OAuth 2.0.
-- [ ] Document ECS Fargate deployment shape.
-- [ ] Document Agent Space setup.
-- [ ] Document tool enablement.
-- [ ] Document read-only vs write-capable tool allowlisting.
-- [ ] Document no standalone Harrier UI.
-- [ ] Link to demo repo for demo flow.
-- [ ] Document prompt-injection handling.
-- [ ] Document secret redaction and secret-injection prevention.
+- [x] Complete `skills/harrier-emr-troubleshooting.md`.
+- [x] Complete `docs/devops-agent-integration.md`.
+- [x] Document Streamable HTTP requirement.
+- [x] Document auth options: SigV4, API key/token, OAuth 2.0.
+- [x] Document ECS Fargate deployment shape.
+- [x] Document Agent Space setup.
+- [x] Document tool enablement.
+- [x] Document read-only vs write-capable tool allowlisting.
+- [x] Document no standalone Harrier UI.
+- [x] Link to demo repo for demo flow.
+- [x] Document prompt-injection handling.
+- [x] Document secret redaction and secret-injection prevention.
 
 Done when:
 
-- [ ] A new engineer can register the deployed MCP server from docs alone.
-- [ ] Docs do not embed demo assets.
+- [x] A new engineer can register the deployed MCP server from docs alone.
+- [x] Docs do not embed demo assets.
 
 ## Slice 15: Code Analyzer
 
