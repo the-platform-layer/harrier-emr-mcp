@@ -6,7 +6,7 @@ Detailed implementation checklists live in [TASKS.md](TASKS.md).
 
 ## Current State
 
-Status: Slice 1 complete; running-job delay contract added.
+Status: Slice 4 complete.
 
 Remote: https://github.com/the-platform-layer/harrier-emr-mcp
 
@@ -17,6 +17,7 @@ Last verified:
 - Investigation input includes `job_state` for running/completed/failed/unknown jobs.
 - Finding categories include running-job data, resource, and DB delay.
 - Running-job delay classifier is implemented for normalized diagnostic signals.
+- EMR collector is implemented with typed cluster, step, recent-step, deploy-mode, job-state, and warning outputs.
 - Python package compiles.
 - Repo contains no demo infrastructure, scenario jobs, sample data, expected findings, or validation harness.
 
@@ -60,7 +61,7 @@ This repo does not own:
 | --- | --- | --- | --- |
 | 0. Bootstrap repos | Done | both | Initial private repos created under `the-platform-layer`. |
 | 1. MCP server with static tools | Done | harrier-emr-mcp | FastMCP registration exists for the four production tools only. |
-| 4. EMR collector | Not started | harrier-emr-mcp | Use boto3 EMR client and botocore Stubber tests. |
+| 4. EMR collector | Done | harrier-emr-mcp | Reads cluster/step metadata, infers deploy mode and job state, returns recoverable warnings. |
 | 4A. Running job delay classifier | Done | harrier-emr-mcp | Classifies running data/resource/DB delay from normalized signals. |
 | 5. S3 log collector | Not started | harrier-emr-mcp | Must stream bounded excerpts and redact before storage. |
 | 6. Pattern classifier | Not started | harrier-emr-mcp | Rule-based categories first. |
@@ -74,10 +75,10 @@ This repo does not own:
 
 Recommended next task:
 
-1. Implement Slice 4: `EMRCollector`.
-2. Use boto3 EMR client and botocore Stubber tests.
-3. Return typed cluster and step metadata.
-4. Keep collector failures isolated as warnings where possible.
+1. Implement Slice 5: S3 log collector.
+2. Parse EMR `s3://` log URIs and discover step/controller/YARN logs.
+3. Support client-mode and cluster-mode driver log layout.
+4. Keep log reads bounded and redact before storing evidence.
 
 ## Open Questions
 

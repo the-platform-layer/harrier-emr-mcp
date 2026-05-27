@@ -24,3 +24,16 @@ Data-delay signals include skewed stages, a small number of long-running tasks, 
 Resource-delay signals include pending YARN containers, saturated cluster memory or vCPU, executor loss/retry churn, insufficient capacity, and HDFS or node health pressure.
 
 When evidence is incomplete, Harrier should return a confidence-scored explanation and the missing evidence needed to confirm it rather than waiting for the job to fail.
+
+## EMR Metadata Collection
+
+The EMR collector reads same-account EMR metadata through boto3:
+
+- `DescribeCluster` for cluster name, status, release label, applications, log URI, and instance collection type
+- `ListInstanceGroups` for requested/running instance counts and group shape
+- `DescribeStep` for step state, action on failure, timeline, failure details, and Spark submit arguments
+- `ListSteps` for recent step context when the caller does not provide a step id
+
+The collector normalizes recoverable AWS errors into warnings. Permission failures, missing cluster/step records, and missing step IDs should not crash the rest of an investigation.
+
+Spark deploy mode is inferred from `spark-submit --deploy-mode` and `spark.submit.deployMode` where possible. Active YARN application IDs are extracted only when visible in EMR step metadata; otherwise S3/YARN log collection is responsible for correlation.

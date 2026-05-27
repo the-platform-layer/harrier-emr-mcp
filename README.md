@@ -18,6 +18,8 @@ Drop 1 focuses on Amazon EMR on EC2:
 
 The first running-job implementation uses normalized diagnostic signals and deterministic rules to distinguish data delay, resource delay, and DB-side delay. Later collector slices populate those signals directly from AWS and Spark evidence.
 
+Slice 4 adds a boto3 EMR collector for cluster metadata, step metadata, recent steps, Spark deploy-mode inference, running job-state normalization, and recoverable AWS warning handling.
+
 Later drops will add EMR Serverless and EMR on EKS support.
 
 ## Repository Boundary

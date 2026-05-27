@@ -56,35 +56,35 @@ Done when:
 
 ## Slice 4: EMR Collector
 
-Status: Not started
+Status: Done
 
 Goal: collect EMR cluster and step metadata.
 
 Tasks:
 
-- [ ] Create `harrier_mcp/analyzers/emr_collector.py`.
-- [ ] Add boto3 EMR client factory that accepts region.
-- [ ] Implement `get_cluster_details(account_id, region, cluster_id)`.
-- [ ] Implement `get_step_details(account_id, region, cluster_id, step_id)`.
-- [ ] Implement `list_recent_steps(account_id, region, cluster_id)`.
-- [ ] Extract cluster ID, name, status, release label, applications, log URI, and instance summary.
-- [ ] Extract step status, action on failure, timestamps, and failure details.
-- [ ] Extract running step/application state for jobs that have not failed yet.
-- [ ] Identify the active Spark application for a running EMR step where possible.
-- [ ] Extract or infer Spark deploy mode from EMR step args and Spark submit configuration.
-- [ ] Preserve deploy mode as `client`, `cluster`, or `unknown` in investigation metadata.
-- [ ] Add warning model for missing step ID.
-- [ ] Add permission warning handling.
-- [ ] Add not-found handling for missing cluster.
-- [ ] Add botocore Stubber tests for success path.
-- [ ] Add tests for missing step.
-- [ ] Add tests for permission failure.
+- [x] Create `harrier_mcp/analyzers/emr_collector.py`.
+- [x] Add boto3 EMR client factory that accepts region.
+- [x] Implement `get_cluster_details(account_id, region, cluster_id)`.
+- [x] Implement `get_step_details(account_id, region, cluster_id, step_id)`.
+- [x] Implement `list_recent_steps(account_id, region, cluster_id)`.
+- [x] Extract cluster ID, name, status, release label, applications, log URI, and instance summary.
+- [x] Extract step status, action on failure, timestamps, and failure details.
+- [x] Extract running step/application state for jobs that have not failed yet.
+- [x] Identify the active Spark application for a running EMR step where possible.
+- [x] Extract or infer Spark deploy mode from EMR step args and Spark submit configuration.
+- [x] Preserve deploy mode as `client`, `cluster`, or `unknown` in investigation metadata.
+- [x] Add warning model for missing step ID.
+- [x] Add permission warning handling.
+- [x] Add not-found handling for missing cluster.
+- [x] Add botocore Stubber tests for success path.
+- [x] Add tests for missing step.
+- [x] Add tests for permission failure.
 
 Done when:
 
-- [ ] Collector returns typed evidence/metadata.
-- [ ] Collector failure does not crash unrelated investigation flow.
-- [ ] Tests pass.
+- [x] Collector returns typed evidence/metadata.
+- [x] Collector failure does not crash unrelated investigation flow.
+- [x] Tests pass.
 
 ## Slice 4A: Running Job Delay Classifier
 
