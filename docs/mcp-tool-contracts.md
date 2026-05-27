@@ -115,6 +115,19 @@ db
 all
 ```
 
+DB-related findings include:
+
+```text
+DB_CONNECTION_FAILURE
+DB_LOCK_TIMEOUT
+DB_PARTITION_HOTSPOT
+DB_LARGE_JOIN_SPILL
+DB_QUERY_PERFORMANCE
+DB_MISSING_INDEX
+```
+
+Harrier may suggest PR-ready SQL or Spark JDBC changes for DB findings, but it must never apply DB changes directly.
+
 ## `harrier_prepare_pr`
 
 Static Slice 1 behavior: returns a PR preview for `dry_run=true` and blocks real PR creation.

@@ -380,14 +380,29 @@ Tasks:
 - [ ] Query `pg_stat_activity`.
 - [ ] Detect waiting queries.
 - [ ] Detect lock signals.
+- [ ] Detect JDBC partition hotspots where Spark reads/writes large DB chunks with poor partitioning.
+- [ ] Detect large join / spill / missing index indicators from read-only DB diagnostics.
+- [ ] Support safe `EXPLAIN` diagnostics for configured demo queries.
+- [ ] Inspect table and index metadata read-only.
+- [ ] Map DB diagnostics to finding categories:
+  - [ ] `DB_CONNECTION_FAILURE`
+  - [ ] `DB_LOCK_TIMEOUT`
+  - [ ] `DB_PARTITION_HOTSPOT`
+  - [ ] `DB_LARGE_JOIN_SPILL`
+  - [ ] `DB_QUERY_PERFORMANCE`
+  - [ ] `DB_MISSING_INDEX`
 - [ ] Map JDBC errors to likely DB causes.
 - [ ] Redact credential material.
 - [ ] Block writes, schema changes, session kills, and data changes.
+- [ ] Generate PR-ready recommendation hints for SQL migrations.
+- [ ] Generate PR-ready recommendation hints for Spark JDBC partitioning changes.
+- [ ] Include rollback SQL guidance where a SQL migration is suggested.
 - [ ] Add mocked DB connection tests.
 
 Done when:
 
 - [ ] DB analyzer performs read-only diagnostics only.
+- [ ] DB partition and large-join scenarios can produce DB recommendations.
 - [ ] Tests pass.
 
 ## Slice 18: Bedrock Reasoning Layer

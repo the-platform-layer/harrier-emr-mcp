@@ -18,6 +18,10 @@ FindingCategory = Literal[
     "HDFS_FULL",
     "DB_CONNECTION_FAILURE",
     "DB_LOCK_TIMEOUT",
+    "DB_PARTITION_HOTSPOT",
+    "DB_LARGE_JOIN_SPILL",
+    "DB_QUERY_PERFORMANCE",
+    "DB_MISSING_INDEX",
     "LIVY_SESSION_FAILURE",
     "BOOTSTRAP_FAILURE",
     "CLUSTER_CAPACITY",
@@ -33,4 +37,3 @@ class Finding(BaseModel):
     summary: str
     evidence_ids: list[str] = Field(default_factory=list)
     affected_component: str | None = None
-

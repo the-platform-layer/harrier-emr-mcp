@@ -6,3 +6,4 @@ Harrier must not directly change IAM policies, DB schemas, EMR clusters, data, o
 
 Write-capable tools must be separately allowlisted. PR preview is the default behavior.
 
+For DB scenarios, Harrier may run read-only diagnostics and suggest PR-ready SQL migrations or Spark JDBC code/config changes. It must not execute schema changes, write data, kill sessions, or apply migrations directly.
