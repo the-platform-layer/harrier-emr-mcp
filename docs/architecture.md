@@ -54,3 +54,15 @@ The S3 log collector samples archived EMR logs without loading whole objects:
 - Searches for classifier-relevant signals such as OOM, AccessDenied, dependency errors, shuffle spill, executor loss, HDFS pressure, and DB/JDBC errors.
 - Redacts likely secrets before storing excerpts as evidence.
 - Flags suspicious prompt-like text found inside logs so downstream reasoning can treat it as untrusted evidence.
+
+## CloudWatch Metric Collection
+
+The CloudWatch metrics collector reads EMR cluster metrics from `AWS/ElasticMapReduce`:
+
+- Queries the caller's time window with a fixed 300-second period to match standard EMR metric resolution.
+- Uses `JobFlowId` as the cluster dimension.
+- Summarizes each metric into bounded datapoints, latest/min/max/average values, and a coarse trend.
+- Treats missing metrics and CloudWatch permission failures as recoverable warnings.
+- Derives resource-pressure flags from pending YARN apps/containers, low YARN available memory, HDFS utilization, and unhealthy/lost node metrics.
+- Derives `running_job_data_delay_possible` when the cluster is active but CloudWatch does not show obvious resource pressure.
+- Correlates supplied log timestamps that fall inside the metric window so later end-to-end investigation can align metrics with log evidence.

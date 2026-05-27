@@ -190,33 +190,33 @@ Done when:
 
 ## Slice 7: CloudWatch Metrics Collector
 
-Status: Not started
+Status: Done
 
 Goal: collect EMR metrics around the failure window.
 
 Tasks:
 
-- [ ] Create `harrier_mcp/analyzers/cloudwatch_metrics.py`.
-- [ ] Query CloudWatch metrics for the requested time window.
-- [ ] Honor five-minute EMR metric datapoint resolution.
-- [ ] Summarize metric trends.
-- [ ] Detect missing metrics.
-- [ ] Add derived flag `cluster_idle`.
-- [ ] Add derived flag `high_yarn_memory_possible`.
-- [ ] Add derived flag `hdfs_pressure_possible`.
-- [ ] Add derived flag `node_health_issue_possible`.
-- [ ] Add derived flag `pending_containers_possible`.
-- [ ] Add derived flag `running_job_resource_pressure_possible`.
-- [ ] Add derived flag `running_job_data_delay_possible`.
-- [ ] Correlate metrics windows with log timestamps where possible.
-- [ ] Add botocore Stubber tests.
-- [ ] Add missing metrics tests.
+- [x] Create `harrier_mcp/analyzers/cloudwatch_metrics.py`.
+- [x] Query CloudWatch metrics for the requested time window.
+- [x] Honor five-minute EMR metric datapoint resolution.
+- [x] Summarize metric trends.
+- [x] Detect missing metrics.
+- [x] Add derived flag `cluster_idle`.
+- [x] Add derived flag `high_yarn_memory_possible`.
+- [x] Add derived flag `hdfs_pressure_possible`.
+- [x] Add derived flag `node_health_issue_possible`.
+- [x] Add derived flag `pending_containers_possible`.
+- [x] Add derived flag `running_job_resource_pressure_possible`.
+- [x] Add derived flag `running_job_data_delay_possible`.
+- [x] Correlate metrics windows with log timestamps where possible.
+- [x] Add botocore Stubber tests.
+- [x] Add missing metrics tests.
 
 Done when:
 
-- [ ] Missing metrics produce warnings, not investigation failure.
-- [ ] Metric evidence is typed and bounded.
-- [ ] Tests pass.
+- [x] Missing metrics produce warnings, not investigation failure.
+- [x] Metric evidence is typed and bounded.
+- [x] Tests pass.
 
 ## Slice 8: Recommendation Engine V1
 

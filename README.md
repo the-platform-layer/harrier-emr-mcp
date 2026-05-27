@@ -24,6 +24,8 @@ Slice 5 adds a bounded S3 EMR log collector. It discovers step, controller, driv
 
 Slice 6 adds a deterministic pattern classifier for structured evidence. It covers S3/KMS access problems, missing S3 paths, driver and executor memory failures, executor loss, dependency errors, HDFS/storage pressure, Livy failures, bad input data, DB connectivity and lock issues, JDBC partition hotspots, large join spill, bad SQL plans, missing indexes, and long-running data/resource/DB delays.
 
+Slice 7 adds a CloudWatch metrics collector for EMR on EC2. It queries `AWS/ElasticMapReduce` cluster metrics at the five-minute EMR datapoint resolution, summarizes trends, flags missing metrics as recoverable warnings, correlates metric windows with log timestamps, and emits derived resource/data-delay signals for later investigation wiring.
+
 Later drops will add EMR Serverless and EMR on EKS support.
 
 ## Repository Boundary

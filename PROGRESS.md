@@ -6,7 +6,7 @@ Detailed implementation checklists live in [TASKS.md](TASKS.md).
 
 ## Current State
 
-Status: Slice 6 complete.
+Status: Slice 7 complete.
 
 Remote: https://github.com/the-platform-layer/harrier-emr-mcp
 
@@ -20,6 +20,7 @@ Last verified:
 - EMR collector is implemented with typed cluster, step, recent-step, deploy-mode, job-state, and warning outputs.
 - S3 log collector is implemented with bounded reads, gzip support, deploy-mode-aware driver log selection, redaction, prompt-injection flagging, and pattern evidence.
 - Pattern classifier is implemented with deterministic categories for Spark/YARN, S3/KMS, dependency, HDFS, Livy, DB, SQL plan, and long-running delay evidence.
+- CloudWatch metrics collector is implemented with five-minute EMR metric resolution, typed trend summaries, missing-metric warnings, log timestamp correlation, and derived resource/data delay flags.
 - Python package compiles.
 - Repo contains no demo infrastructure, scenario jobs, sample data, expected findings, or validation harness.
 
@@ -67,7 +68,7 @@ This repo does not own:
 | 4A. Running job delay classifier | Done | harrier-emr-mcp | Classifies running data/resource/DB delay from normalized signals. |
 | 5. S3 log collector | Done | harrier-emr-mcp | Discovers EMR S3 logs, reads bounded excerpts, redacts and flags suspicious text. |
 | 6. Pattern classifier | Done | harrier-emr-mcp | Classifies structured evidence into canonical finding categories with confidence and severity. |
-| 7. CloudWatch metrics collector | Not started | harrier-emr-mcp | Honor five-minute EMR metric resolution. |
+| 7. CloudWatch metrics collector | Done | harrier-emr-mcp | Summarizes EMR CloudWatch metrics and emits resource/data-delay flags. |
 | 8. Recommendation engine v1 | Not started | harrier-emr-mcp | No direct production actions. |
 | 9. End-to-end investigation | Not started | harrier-emr-mcp | Store local reports first, then DynamoDB/S3. |
 | 11. PR preview generator | Not started | harrier-emr-mcp | `dry_run=true` first. |
@@ -77,10 +78,10 @@ This repo does not own:
 
 Recommended next task:
 
-1. Implement Slice 7: CloudWatch metrics collector.
-2. Query EMR metrics around the investigation time window.
-3. Summarize five-minute datapoints into typed metric evidence.
-4. Emit resource/data-delay flags that the classifier and recommendation engine can consume.
+1. Implement Slice 8: recommendation engine v1.
+2. Map each finding category to safe recommendation objects.
+3. Include reason, evidence references, risk, validation steps, rollback steps, and PR readiness.
+4. Keep production mutation blocked; generated output should be advisory or PR-preview-ready only.
 
 ## Open Questions
 
