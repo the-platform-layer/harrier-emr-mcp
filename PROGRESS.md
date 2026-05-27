@@ -2,6 +2,8 @@
 
 Use this file as the handoff point between chats, sessions, and contributors.
 
+Detailed implementation checklists live in [TASKS.md](TASKS.md).
+
 ## Current State
 
 Status: Slice 0 scaffold complete.
@@ -88,4 +90,3 @@ cd /Users/pinakimukherjee/Documents/Workspace/harrier-emr-mcp/mcp-server
 python3 -m pytest
 python3 -m compileall harrier_mcp
 ```
-

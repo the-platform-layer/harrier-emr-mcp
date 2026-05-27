@@ -25,6 +25,8 @@ Demo infrastructure, Spark jobs, sample data, scenario runners, expected finding
 
 Track current build state in [PROGRESS.md](PROGRESS.md).
 
+Track slice implementation tasks in [TASKS.md](TASKS.md).
+
 ## Deployment Target
 
 Drop 1 deploys the MCP server to ECS Fargate behind an HTTP entry point suitable for AWS DevOps Agent custom MCP server registration.

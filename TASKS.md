@@ -1,0 +1,421 @@
+# Harrier EMR MCP Task Plan
+
+Use this file to implement the MCP repo one slice at a time. Keep each slice independently testable.
+
+## Slice 0: Bootstrap MCP Repo
+
+Status: Done
+
+Tasks:
+
+- [x] Create Python package skeleton under `mcp-server/`.
+- [x] Add top-level docs folder.
+- [x] Add MCP tool module placeholders.
+- [x] Add analyzer, recommendation, model, storage, GitHub, Bedrock, and safety package folders.
+- [x] Add ECS/API Gateway deployment Terraform placeholders.
+- [x] Add local run and smoke test scripts.
+- [x] Add initial unit test.
+- [x] Confirm no demo infra, jobs, sample data, expected findings, or validation harness live in this repo.
+
+Done when:
+
+- [x] Repo has an initial commit on `main`.
+- [x] Repo has `PROGRESS.md` and `TASKS.md`.
+- [x] Local working tree is clean.
+
+## Slice 1: MCP Server With Static Tools
+
+Status: Started
+
+Goal: expose production MCP tools with typed validation and static responses.
+
+Tasks:
+
+- [ ] Choose Python MCP framework/server package for Streamable HTTP.
+- [ ] Replace direct placeholder function registry with real MCP server registration.
+- [ ] Expose only production tools:
+  - [ ] `harrier_start_emr_investigation`
+  - [ ] `harrier_get_investigation_report`
+  - [ ] `harrier_get_evidence`
+  - [ ] `harrier_prepare_pr`
+- [ ] Keep demo scenario commands out of the MCP tool list.
+- [ ] Add Pydantic request/response models for each tool.
+- [ ] Add static/mock response fixtures.
+- [ ] Add tests for successful validation.
+- [ ] Add tests for invalid payloads.
+- [ ] Add tests proving demo tools are absent.
+- [ ] Update `docs/mcp-tool-contracts.md`.
+- [ ] Update `scripts/local-run.sh` to run the actual MCP server.
+
+Done when:
+
+- [ ] MCP server runs locally.
+- [ ] Static tool responses are returned through the MCP server path.
+- [ ] Tests pass with `python3 -m pytest`.
+- [ ] `PROGRESS.md` is updated.
+
+## Slice 4: EMR Collector
+
+Status: Not started
+
+Goal: collect EMR cluster and step metadata.
+
+Tasks:
+
+- [ ] Create `harrier_mcp/analyzers/emr_collector.py`.
+- [ ] Add boto3 EMR client factory that accepts region.
+- [ ] Implement `get_cluster_details(account_id, region, cluster_id)`.
+- [ ] Implement `get_step_details(account_id, region, cluster_id, step_id)`.
+- [ ] Implement `list_recent_steps(account_id, region, cluster_id)`.
+- [ ] Extract cluster ID, name, status, release label, applications, log URI, and instance summary.
+- [ ] Extract step status, action on failure, timestamps, and failure details.
+- [ ] Add warning model for missing step ID.
+- [ ] Add permission warning handling.
+- [ ] Add not-found handling for missing cluster.
+- [ ] Add botocore Stubber tests for success path.
+- [ ] Add tests for missing step.
+- [ ] Add tests for permission failure.
+
+Done when:
+
+- [ ] Collector returns typed evidence/metadata.
+- [ ] Collector failure does not crash unrelated investigation flow.
+- [ ] Tests pass.
+
+## Slice 5: S3 Log Collector
+
+Status: Not started
+
+Goal: locate and sample EMR logs from S3 safely.
+
+Tasks:
+
+- [ ] Create `harrier_mcp/analyzers/s3_log_collector.py`.
+- [ ] Parse `s3://bucket/prefix` log URIs.
+- [ ] List objects under cluster log prefix with pagination.
+- [ ] Identify step logs.
+- [ ] Identify controller logs.
+- [ ] Identify driver logs where possible.
+- [ ] Identify executor/container logs where possible.
+- [ ] Support `.gz` log excerpts.
+- [ ] Read bounded byte ranges only.
+- [ ] Search for classifier-relevant patterns.
+- [ ] Redact secrets before evidence is stored.
+- [ ] Flag suspected prompt-injection text.
+- [ ] Add tests for normal log discovery.
+- [ ] Add tests for missing logs.
+- [ ] Add tests proving large logs are not fully loaded.
+- [ ] Add tests for redaction.
+- [ ] Add tests for prompt-injection flagging.
+
+Done when:
+
+- [ ] Structured log evidence is returned with bounded excerpts.
+- [ ] No raw unbounded logs are stored or sent downstream.
+- [ ] Tests pass.
+
+## Slice 6: Pattern Classifier
+
+Status: Not started
+
+Goal: classify common EMR/Spark failures from structured evidence.
+
+Tasks:
+
+- [ ] Create `harrier_mcp/analyzers/log_classifier.py`.
+- [ ] Define canonical finding categories.
+- [ ] Add rules for S3 AccessDenied.
+- [ ] Add rules for KMS AccessDenied.
+- [ ] Add rules for S3 path missing.
+- [ ] Add rules for driver OOM.
+- [ ] Add rules for executor OOM.
+- [ ] Add rules for YARN memory overhead.
+- [ ] Add rules for executor lost.
+- [ ] Add rules for dependency missing.
+- [ ] Add rules for dependency version conflict.
+- [ ] Add rules for HDFS full.
+- [ ] Add rules for JDBC failure.
+- [ ] Add rules for Livy failure.
+- [ ] Add rules for bad input data.
+- [ ] Add `UNKNOWN` fallback.
+- [ ] Add fixture tests for every category.
+- [ ] Add confidence scoring tests.
+
+Done when:
+
+- [ ] Each fixture produces the expected finding category.
+- [ ] Findings include severity, confidence, summary, evidence IDs, and affected component where known.
+- [ ] Tests pass.
+
+## Slice 7: CloudWatch Metrics Collector
+
+Status: Not started
+
+Goal: collect EMR metrics around the failure window.
+
+Tasks:
+
+- [ ] Create `harrier_mcp/analyzers/cloudwatch_metrics.py`.
+- [ ] Query CloudWatch metrics for the requested time window.
+- [ ] Honor five-minute EMR metric datapoint resolution.
+- [ ] Summarize metric trends.
+- [ ] Detect missing metrics.
+- [ ] Add derived flag `cluster_idle`.
+- [ ] Add derived flag `high_yarn_memory_possible`.
+- [ ] Add derived flag `hdfs_pressure_possible`.
+- [ ] Add derived flag `node_health_issue_possible`.
+- [ ] Add derived flag `pending_containers_possible`.
+- [ ] Correlate metrics windows with log timestamps where possible.
+- [ ] Add botocore Stubber tests.
+- [ ] Add missing metrics tests.
+
+Done when:
+
+- [ ] Missing metrics produce warnings, not investigation failure.
+- [ ] Metric evidence is typed and bounded.
+- [ ] Tests pass.
+
+## Slice 8: Recommendation Engine V1
+
+Status: Not started
+
+Goal: generate rule-based recommendations before AI.
+
+Tasks:
+
+- [ ] Create `harrier_mcp/recommendations/engine.py`.
+- [ ] Map each finding category to one or more recommendations.
+- [ ] Add recommendation type.
+- [ ] Add reason.
+- [ ] Add evidence ID references.
+- [ ] Add risk level.
+- [ ] Add validation steps.
+- [ ] Add rollback steps.
+- [ ] Add PR readiness flag.
+- [ ] Add patch hint where safe.
+- [ ] Block recommendations that directly mutate production.
+- [ ] Add tests for each major finding category.
+- [ ] Add tests for validation and rollback presence.
+
+Done when:
+
+- [ ] Every supported finding can produce a safe recommendation.
+- [ ] No recommendation applies changes directly.
+- [ ] Tests pass.
+
+## Slice 9: End-To-End MCP Investigation, No PR
+
+Status: Not started
+
+Goal: wire collectors, classifier, and recommendations into the investigation flow.
+
+Tasks:
+
+- [ ] Update `harrier_start_emr_investigation` to validate input.
+- [ ] Call EMR collector.
+- [ ] Derive log URI.
+- [ ] Call S3 log collector.
+- [ ] Call CloudWatch metrics collector.
+- [ ] Call log classifier.
+- [ ] Call recommendation engine.
+- [ ] Store investigation and report in local storage first.
+- [ ] Update `harrier_get_investigation_report` to read local storage.
+- [ ] Update `harrier_get_evidence` to read local storage.
+- [ ] Add partial failure warnings.
+- [ ] Add mocked integration tests.
+- [ ] Update `examples/report-sample.json`.
+
+Done when:
+
+- [ ] A mocked EMR incident returns evidence, root cause, and recommendations.
+- [ ] Partial collector failure returns warnings.
+- [ ] Tests pass.
+
+## Slice 11: PR Preview Generator
+
+Status: Not started
+
+Goal: generate patch plans without creating PRs.
+
+Tasks:
+
+- [ ] Implement PR preview generation in `harrier_mcp/github/pr_generator.py`.
+- [ ] Load investigation report.
+- [ ] Select recommendation IDs.
+- [ ] Generate branch name.
+- [ ] Generate files-to-change list.
+- [ ] Generate diff summary.
+- [ ] Generate PR title.
+- [ ] Generate PR body.
+- [ ] Include evidence IDs.
+- [ ] Include validation steps.
+- [ ] Include rollback steps.
+- [ ] Ensure plaintext secrets are never included.
+- [ ] Add tests for dry run output.
+- [ ] Add tests for secret redaction.
+- [ ] Update `examples/pr-preview-sample.json`.
+
+Done when:
+
+- [ ] `harrier_prepare_pr` with `dry_run=true` returns a complete preview.
+- [ ] No GitHub API calls are made for dry run.
+- [ ] Tests pass.
+
+## Slice 12: GitHub PR Creator
+
+Status: Not started
+
+Goal: create a real PR in an approved target repository.
+
+Tasks:
+
+- [ ] Add GitHub client abstraction.
+- [ ] Add repository allowlist configuration.
+- [ ] Require `allow_pr_creation=true`.
+- [ ] Create branch from base branch.
+- [ ] Create or update generated report file under `docs/harrier/`.
+- [ ] Optionally update safe config/dependency files from patch hints.
+- [ ] Commit changes.
+- [ ] Create pull request.
+- [ ] Return PR URL.
+- [ ] Never merge PRs.
+- [ ] Never add plaintext secrets.
+- [ ] Add mocked GitHub API tests.
+- [ ] Add blocked repository tests.
+
+Done when:
+
+- [ ] PR creation is blocked unless explicitly enabled and allowlisted.
+- [ ] Mocked GitHub tests pass.
+
+## Slice 13: DevOps Agent Integration Docs And Skill
+
+Status: Started
+
+Goal: document how to register and use Harrier MCP with AWS DevOps Agent.
+
+Tasks:
+
+- [ ] Complete `skills/harrier-emr-troubleshooting.md`.
+- [ ] Complete `docs/devops-agent-integration.md`.
+- [ ] Document Streamable HTTP requirement.
+- [ ] Document auth options: SigV4, API key/token, OAuth 2.0.
+- [ ] Document ECS Fargate deployment shape.
+- [ ] Document Agent Space setup.
+- [ ] Document tool enablement.
+- [ ] Document read-only vs write-capable tool allowlisting.
+- [ ] Document no standalone Harrier UI.
+- [ ] Link to demo repo for demo flow.
+- [ ] Document prompt-injection handling.
+- [ ] Document secret redaction and secret-injection prevention.
+
+Done when:
+
+- [ ] A new engineer can register the deployed MCP server from docs alone.
+- [ ] Docs do not embed demo assets.
+
+## Slice 15: Code Analyzer
+
+Status: Not started
+
+Goal: use repository context in diagnosis.
+
+Tasks:
+
+- [ ] Create `harrier_mcp/analyzers/code_analyzer.py`.
+- [ ] Use GitHub client abstraction.
+- [ ] Fetch configured Spark job files.
+- [ ] Fetch `requirements.txt`.
+- [ ] Fetch `pyproject.toml`.
+- [ ] Fetch `pom.xml` or `build.gradle` if present.
+- [ ] Map stack trace file/line where possible.
+- [ ] Detect `collect()`.
+- [ ] Detect `toPandas()`.
+- [ ] Detect missing dependency from log findings.
+- [ ] Return code evidence.
+- [ ] Return code recommendations.
+- [ ] Add mocked GitHub response tests.
+
+Done when:
+
+- [ ] Code analyzer never modifies code directly.
+- [ ] Findings can enrich recommendations with code evidence.
+- [ ] Tests pass.
+
+## Slice 16: IAM Analyzer
+
+Status: Not started
+
+Goal: recommend least-privilege IAM/KMS fixes without applying changes.
+
+Tasks:
+
+- [ ] Create `harrier_mcp/analyzers/iam_analyzer.py`.
+- [ ] Parse S3 AccessDenied evidence.
+- [ ] Parse KMS AccessDenied evidence.
+- [ ] Extract bucket, prefix, key, and ARN where possible.
+- [ ] Identify likely EMR EC2 instance profile or runtime role.
+- [ ] Generate least-privilege policy recommendation JSON.
+- [ ] Include reason, risk, validation, and rollback.
+- [ ] Ensure no policy is applied.
+- [ ] Add S3 tests.
+- [ ] Add KMS tests.
+
+Done when:
+
+- [ ] IAM analyzer returns recommendation snippets only.
+- [ ] Tests pass.
+
+## Slice 17: DB Analyzer
+
+Status: Not started
+
+Goal: provide read-only PostgreSQL diagnostics.
+
+Tasks:
+
+- [ ] Create `harrier_mcp/analyzers/db_analyzer.py`.
+- [ ] Add database connection config/Secrets Manager abstraction.
+- [ ] Test connectivity read-only.
+- [ ] Query `pg_stat_activity`.
+- [ ] Detect waiting queries.
+- [ ] Detect lock signals.
+- [ ] Map JDBC errors to likely DB causes.
+- [ ] Redact credential material.
+- [ ] Block writes, schema changes, session kills, and data changes.
+- [ ] Add mocked DB connection tests.
+
+Done when:
+
+- [ ] DB analyzer performs read-only diagnostics only.
+- [ ] Tests pass.
+
+## Slice 18: Bedrock Reasoning Layer
+
+Status: Not started
+
+Goal: use Bedrock only after deterministic evidence collection.
+
+Tasks:
+
+- [ ] Create `harrier_mcp/bedrock/reasoning.py`.
+- [ ] Accept structured investigation report as input.
+- [ ] Mark evidence excerpts as untrusted.
+- [ ] Send structured evidence only.
+- [ ] Do not send raw logs.
+- [ ] Do not send unredacted secrets.
+- [ ] Request strict JSON output.
+- [ ] Validate output against Pydantic models.
+- [ ] Reject output that proposes direct production changes.
+- [ ] Reject output that injects plaintext secrets.
+- [ ] Preserve evidence IDs.
+- [ ] Fallback to rule-based report on failure.
+- [ ] Add mocked Bedrock response tests.
+- [ ] Add prompt-injection evidence tests.
+
+Done when:
+
+- [ ] Bedrock can improve wording without changing facts unsafely.
+- [ ] Invalid or unsafe Bedrock output is ignored.
+- [ ] Tests pass.
+
