@@ -26,6 +26,10 @@ Slice 6 adds a deterministic pattern classifier for structured evidence. It cove
 
 Slice 7 adds a CloudWatch metrics collector for EMR on EC2. It queries `AWS/ElasticMapReduce` cluster metrics at the five-minute EMR datapoint resolution, summarizes trends, flags missing metrics as recoverable warnings, correlates metric windows with log timestamps, and emits derived resource/data-delay signals for later investigation wiring.
 
+Slice 8 adds a rule-based recommendation engine for all finding categories. Recommendations are advisory or PR-preview-ready only; they include reasons, evidence references, validation steps, rollback steps, risk levels, and patch hints where safe.
+
+Slice 9 wires the first end-to-end investigation path. `harrier_start_emr_investigation` validates input, calls the EMR collector, S3 log collector, CloudWatch metrics collector, pattern classifier, and recommendation engine, then stores a local report that `harrier_get_investigation_report` and `harrier_get_evidence` can read.
+
 Later drops will add EMR Serverless and EMR on EKS support.
 
 ## Repository Boundary

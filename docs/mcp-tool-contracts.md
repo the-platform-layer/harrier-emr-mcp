@@ -36,7 +36,7 @@ HARRIER_MCP_PATH
 
 ## `harrier_start_emr_investigation`
 
-Current behavior: validates input, classifies running-job delay when normalized signals are available, and otherwise returns a placeholder `UNKNOWN` root cause until AWS collectors are wired in.
+Current behavior: validates input, runs the available EMR/S3-log/CloudWatch collectors when enough context is provided, classifies structured evidence, generates rule-based recommendations, stores a local investigation report, and returns the current best root cause. Running jobs with normalized `diagnostic_signals` remain supported without requiring a terminal Spark failure.
 
 Required input:
 
@@ -69,6 +69,7 @@ root_cause
 evidence_summary
 recommendations
 next_tools
+warnings
 ```
 
 Deploy mode handling:
@@ -101,7 +102,7 @@ Running job delay handling:
 - Resource-delay findings include `RUNNING_JOB_RESOURCE_DELAY`, `CLUSTER_CAPACITY`, `MEMORY_OVERHEAD`, and `HDFS_FULL`.
 - Recommendations can include Spark partitioning, join strategy, input filtering, JDBC bounds, SQL/index PR suggestions, executor sizing, shuffle tuning, or cluster capacity runbook steps.
 
-Current Slice behavior: when `job_state=running` and `diagnostic_signals` are present, Harrier applies deterministic rules and can return one of the running-job delay categories immediately. Without enough signals it returns `UNKNOWN` with an evidence-gap recommendation.
+Current Slice behavior: when `job_state=running` and `diagnostic_signals` are present, Harrier applies deterministic rules and can return one of the running-job delay categories immediately. When collector context is provided, Harrier also stores a local investigation report containing evidence, findings, recommendations, timelines, and recoverable warnings.
 
 Pattern classifier behavior:
 
@@ -113,7 +114,7 @@ Pattern classifier behavior:
 
 ## `harrier_get_investigation_report`
 
-Static Slice 1 behavior: returns a placeholder report.
+Current behavior: returns the locally stored report created by `harrier_start_emr_investigation`. If no report exists for the id, it returns a not-found placeholder with empty evidence, findings, and recommendations.
 
 Required input:
 
@@ -129,7 +130,7 @@ format: json | markdown
 
 ## `harrier_get_evidence`
 
-Static Slice 1 behavior: returns an empty evidence list.
+Current behavior: returns evidence from the locally stored investigation report, filtered by source type and severity.
 
 Required input:
 

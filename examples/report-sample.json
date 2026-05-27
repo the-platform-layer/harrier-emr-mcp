@@ -1,5 +1,76 @@
 {
   "investigation_id": "inv-local-001",
-  "executive_summary": "Static placeholder report."
+  "executive_summary": "Harrier identified S3_ACCESS_DENIED with 86% confidence.",
+  "technical_summary": "Primary finding: S3 permissions prevent the job from reading or writing an object path. Evidence items: 1. Findings: 1. Warnings: 0.",
+  "root_cause": {
+    "category": "S3_ACCESS_DENIED",
+    "summary": "S3 permissions prevent the job from reading or writing an object path.",
+    "confidence": 0.86,
+    "affected_component": "s3",
+    "deploy_mode": "cluster",
+    "job_state": "failed",
+    "request": {
+      "account_id": "111122223333",
+      "region": "ap-southeast-2",
+      "cluster_id": "j-XXXXXXXXXXXXX",
+      "step_id": "s-XXXXXXXXXXXXX"
+    }
+  },
+  "timeline": [
+    {
+      "event": "step_started",
+      "source": "emr",
+      "timestamp": "2026-05-27T01:00:00+00:00"
+    }
+  ],
+  "evidence": [
+    {
+      "id": "ev-log-001",
+      "source": "executor_logs",
+      "source_uri": "s3://harrier-demo-logs/emr/j-XXXXXXXXXXXXX/containers/stderr.gz",
+      "timestamp": null,
+      "severity": "high",
+      "signal": "AccessDenied while reading s3://demo-bucket/raw/events.csv",
+      "excerpt": "AccessDenied while reading s3://demo-bucket/raw/events.csv",
+      "redacted": true,
+      "linked_finding": "finding-001"
+    }
+  ],
+  "findings": [
+    {
+      "finding_id": "finding-001",
+      "category": "S3_ACCESS_DENIED",
+      "severity": "high",
+      "confidence": 0.86,
+      "summary": "S3 permissions prevent the job from reading or writing an object path.",
+      "evidence_ids": ["ev-log-001"],
+      "affected_component": "s3"
+    }
+  ],
+  "recommendations": [
+    {
+      "recommendation_id": "finding-001-rec-001",
+      "type": "IAM",
+      "title": "Grant S3 read/write permission to the EMR EC2 instance profile",
+      "reason": "The Spark job received an S3 AccessDenied error. The EMR EC2 instance profile needs s3:GetObject, s3:PutObject, and s3:ListBucket on the affected bucket and prefix. Supporting evidence: ev-log-001.",
+      "risk": "low",
+      "pr_ready": true,
+      "validation_steps": [
+        "Re-run the failing job step and confirm S3 access succeeds.",
+        "Run aws s3 ls <bucket>/<prefix> from the EMR primary node to verify permissions."
+      ],
+      "rollback_steps": [
+        "Remove the added S3 statement from the instance profile policy if it grants unintended access to other resources."
+      ],
+      "patch_hint": {
+        "file": "infra/terraform/iam.tf",
+        "changes": [
+          "Add s3:GetObject, s3:PutObject, s3:ListBucket for the affected bucket ARN",
+          "Scope the Resource to the specific bucket and prefix, not \"*\""
+        ]
+      }
+    }
+  ],
+  "pr_preview": {},
+  "warnings": []
 }
-

@@ -46,6 +46,7 @@ class StartInvestigationResponse(StrictModel):
     recommendations: list[RecommendationSummary] = Field(default_factory=list)
     next_tools: list[str] = Field(default_factory=list)
     request: dict[str, Any] = Field(default_factory=dict)
+    warnings: list[str] = Field(default_factory=list)
 
 
 class GetInvestigationReportRequest(StrictModel):
@@ -126,4 +127,3 @@ def repo_context_from_prepare_pr(repo: PreparePrRepoContext) -> RepoContext:
         name=repo.name,
         branch=repo.base_branch,
     )
-

@@ -249,33 +249,33 @@ Done when:
 
 ## Slice 9: End-To-End MCP Investigation, No PR
 
-Status: Not started
+Status: Done
 
 Goal: wire collectors, classifier, and recommendations into the investigation flow.
 
 Tasks:
 
-- [ ] Update `harrier_start_emr_investigation` to validate input.
-- [ ] Accept optional `deploy_mode` and pass it through to collectors.
-- [ ] Call EMR collector.
-- [ ] Derive log URI.
-- [ ] Call S3 log collector.
-- [ ] Call CloudWatch metrics collector.
-- [ ] Preserve `job_state` and analyze running jobs without requiring a failed step.
-- [ ] Call log classifier.
-- [ ] Call recommendation engine.
-- [ ] Store investigation and report in local storage first.
-- [ ] Update `harrier_get_investigation_report` to read local storage.
-- [ ] Update `harrier_get_evidence` to read local storage.
-- [ ] Add partial failure warnings.
-- [ ] Add mocked integration tests.
-- [ ] Update `examples/report-sample.json`.
+- [x] Update `harrier_start_emr_investigation` to validate input.
+- [x] Accept optional `deploy_mode` and pass it through to collectors.
+- [x] Call EMR collector.
+- [x] Derive log URI.
+- [x] Call S3 log collector.
+- [x] Call CloudWatch metrics collector.
+- [x] Preserve `job_state` and analyze running jobs without requiring a failed step.
+- [x] Call log classifier.
+- [x] Call recommendation engine.
+- [x] Store investigation and report in local storage first.
+- [x] Update `harrier_get_investigation_report` to read local storage.
+- [x] Update `harrier_get_evidence` to read local storage.
+- [x] Add partial failure warnings.
+- [x] Add mocked integration tests.
+- [x] Update `examples/report-sample.json`.
 
 Done when:
 
-- [ ] A mocked EMR incident returns evidence, root cause, and recommendations.
-- [ ] Partial collector failure returns warnings.
-- [ ] Tests pass.
+- [x] A mocked EMR incident returns evidence, root cause, and recommendations.
+- [x] Partial collector failure returns warnings.
+- [x] Tests pass.
 
 ## Slice 11: PR Preview Generator
 
