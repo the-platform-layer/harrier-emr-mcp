@@ -69,6 +69,8 @@ Tasks:
 - [ ] Implement `list_recent_steps(account_id, region, cluster_id)`.
 - [ ] Extract cluster ID, name, status, release label, applications, log URI, and instance summary.
 - [ ] Extract step status, action on failure, timestamps, and failure details.
+- [ ] Extract or infer Spark deploy mode from EMR step args and Spark submit configuration.
+- [ ] Preserve deploy mode as `client`, `cluster`, or `unknown` in investigation metadata.
 - [ ] Add warning model for missing step ID.
 - [ ] Add permission warning handling.
 - [ ] Add not-found handling for missing cluster.
@@ -95,8 +97,12 @@ Tasks:
 - [ ] List objects under cluster log prefix with pagination.
 - [ ] Identify step logs.
 - [ ] Identify controller logs.
-- [ ] Identify driver logs where possible.
+- [ ] Identify driver logs in Spark cluster deploy mode.
+- [ ] Identify driver logs in Spark client deploy mode.
 - [ ] Identify executor/container logs where possible.
+- [ ] Use deploy mode to choose driver log search order.
+- [ ] Infer deploy mode from log layout when input and step metadata are inconclusive.
+- [ ] Emit warning when deploy mode is unknown or ambiguous.
 - [ ] Support `.gz` log excerpts.
 - [ ] Read bounded byte ranges only.
 - [ ] Search for classifier-relevant patterns.
@@ -104,6 +110,8 @@ Tasks:
 - [ ] Flag suspected prompt-injection text.
 - [ ] Add tests for normal log discovery.
 - [ ] Add tests for missing logs.
+- [ ] Add tests for client-mode driver log discovery.
+- [ ] Add tests for cluster-mode driver log discovery.
 - [ ] Add tests proving large logs are not fully loaded.
 - [ ] Add tests for redaction.
 - [ ] Add tests for prompt-injection flagging.
@@ -212,6 +220,7 @@ Goal: wire collectors, classifier, and recommendations into the investigation fl
 Tasks:
 
 - [ ] Update `harrier_start_emr_investigation` to validate input.
+- [ ] Accept optional `deploy_mode` and pass it through to collectors.
 - [ ] Call EMR collector.
 - [ ] Derive log URI.
 - [ ] Call S3 log collector.

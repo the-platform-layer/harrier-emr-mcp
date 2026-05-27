@@ -49,6 +49,7 @@ cluster_id
 Optional input:
 
 ```text
+deploy_mode: client | cluster | unknown
 application_id
 step_id
 time_window
@@ -67,6 +68,23 @@ evidence_summary
 recommendations
 next_tools
 ```
+
+Deploy mode handling:
+
+```text
+client
+cluster
+unknown
+```
+
+`deploy_mode` defaults to `unknown`. Harrier should infer deploy mode from EMR step args, `spark-submit --deploy-mode`, Spark config, and log layout where possible.
+
+Logging implications:
+
+- In cluster mode, the Spark driver runs inside the YARN application container. Driver evidence is usually under YARN/container logs in the EMR S3 log archive.
+- In client mode, the Spark driver runs on the submitting host, often the EMR primary node or Livy/session host. Driver evidence may appear in step/controller/Livy/primary-node logs rather than executor container logs.
+- Executor logs still live under YARN/container logs in both modes.
+- Harrier must report which log layout it used and warn when deploy mode cannot be inferred confidently.
 
 ## `harrier_get_investigation_report`
 

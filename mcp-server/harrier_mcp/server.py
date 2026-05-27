@@ -9,7 +9,7 @@ from typing import Any, Literal
 from mcp.server.fastmcp import FastMCP
 
 from harrier_mcp.config import HarrierConfig
-from harrier_mcp.models.investigation import RepoContext, TimeWindow
+from harrier_mcp.models.investigation import RepoContext, SparkDeployMode, TimeWindow
 from harrier_mcp.models.tool_contracts import (
     GetEvidenceRequest,
     GetInvestigationReportRequest,
@@ -53,6 +53,7 @@ def create_mcp_server(config: HarrierConfig | None = None) -> FastMCP:
         account_id: str,
         region: str,
         cluster_id: str,
+        deploy_mode: SparkDeployMode = "unknown",
         application_id: str | None = None,
         step_id: str | None = None,
         time_window: TimeWindow | None = None,
@@ -67,6 +68,7 @@ def create_mcp_server(config: HarrierConfig | None = None) -> FastMCP:
                 account_id=account_id,
                 region=region,
                 cluster_id=cluster_id,
+                deploy_mode=deploy_mode,
                 application_id=application_id,
                 step_id=step_id,
                 time_window=time_window,
