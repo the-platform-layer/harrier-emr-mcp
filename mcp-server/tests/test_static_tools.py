@@ -24,12 +24,14 @@ def test_start_investigation_static_response():
             "region": "ap-southeast-2",
             "cluster_id": "j-XXXXXXXXXXXXX",
             "deploy_mode": "cluster",
+            "job_state": "running",
         }
     )
 
     assert result.status == "completed"
     assert result.root_cause.category == "UNKNOWN"
     assert result.request["deploy_mode"] == "cluster"
+    assert result.request["job_state"] == "running"
 
 
 def test_start_investigation_rejects_invalid_account_id():
@@ -51,6 +53,18 @@ def test_start_investigation_rejects_invalid_deploy_mode():
                 "region": "ap-southeast-2",
                 "cluster_id": "j-XXXXXXXXXXXXX",
                 "deploy_mode": "not-a-mode",
+            }
+        )
+
+
+def test_start_investigation_rejects_invalid_job_state():
+    with pytest.raises(ValidationError):
+        start_emr_investigation(
+            {
+                "account_id": "111122223333",
+                "region": "ap-southeast-2",
+                "cluster_id": "j-XXXXXXXXXXXXX",
+                "job_state": "stuck",
             }
         )
 
@@ -116,6 +130,7 @@ def test_mcp_server_static_tool_call_path():
                 "region": "ap-southeast-2",
                 "cluster_id": "j-XXXXXXXXXXXXX",
                 "deploy_mode": "client",
+                "job_state": "running",
             },
         )
         return result[1]
@@ -125,3 +140,4 @@ def test_mcp_server_static_tool_call_path():
     assert payload["status"] == "completed"
     assert payload["root_cause"]["category"] == "UNKNOWN"
     assert payload["request"]["deploy_mode"] == "client"
+    assert payload["request"]["job_state"] == "running"

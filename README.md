@@ -13,6 +13,7 @@ Drop 1 focuses on Amazon EMR on EC2:
 - S3 archived EMR logs
 - CloudWatch EMR metrics
 - Spark driver and executor/container log analysis
+- Long-running Spark job delay diagnosis while a step/application is still running
 - Evidence-backed RCA and PR-ready recommendations
 
 Later drops will add EMR Serverless and EMR on EKS support.

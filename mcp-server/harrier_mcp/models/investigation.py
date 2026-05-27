@@ -4,6 +4,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 SparkDeployMode = Literal["client", "cluster", "unknown"]
+SparkJobState = Literal["running", "completed", "failed", "unknown"]
 
 
 class TimeWindow(BaseModel):
@@ -23,6 +24,7 @@ class InvestigationInput(BaseModel):
     region: str
     cluster_id: str
     deploy_mode: SparkDeployMode = "unknown"
+    job_state: SparkJobState = "unknown"
     application_id: str | None = None
     step_id: str | None = None
     time_window: TimeWindow | None = None
@@ -37,6 +39,7 @@ class Investigation(BaseModel):
     region: str
     cluster_id: str
     deploy_mode: SparkDeployMode = "unknown"
+    job_state: SparkJobState = "unknown"
     application_id: str | None = None
     step_id: str | None = None
     status: Literal["running", "completed", "failed"] = "running"

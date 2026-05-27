@@ -69,6 +69,8 @@ Tasks:
 - [ ] Implement `list_recent_steps(account_id, region, cluster_id)`.
 - [ ] Extract cluster ID, name, status, release label, applications, log URI, and instance summary.
 - [ ] Extract step status, action on failure, timestamps, and failure details.
+- [ ] Extract running step/application state for jobs that have not failed yet.
+- [ ] Identify the active Spark application for a running EMR step where possible.
 - [ ] Extract or infer Spark deploy mode from EMR step args and Spark submit configuration.
 - [ ] Preserve deploy mode as `client`, `cluster`, or `unknown` in investigation metadata.
 - [ ] Add warning model for missing step ID.
@@ -145,6 +147,9 @@ Tasks:
 - [ ] Add rules for JDBC failure.
 - [ ] Add rules for Livy failure.
 - [ ] Add rules for bad input data.
+- [ ] Add rules for long-running data delay.
+- [ ] Add rules for long-running resource delay.
+- [ ] Add rules for long-running DB delay.
 - [ ] Add `UNKNOWN` fallback.
 - [ ] Add fixture tests for every category.
 - [ ] Add confidence scoring tests.
@@ -173,6 +178,8 @@ Tasks:
 - [ ] Add derived flag `hdfs_pressure_possible`.
 - [ ] Add derived flag `node_health_issue_possible`.
 - [ ] Add derived flag `pending_containers_possible`.
+- [ ] Add derived flag `running_job_resource_pressure_possible`.
+- [ ] Add derived flag `running_job_data_delay_possible`.
 - [ ] Correlate metrics windows with log timestamps where possible.
 - [ ] Add botocore Stubber tests.
 - [ ] Add missing metrics tests.
@@ -208,6 +215,7 @@ Tasks:
 Done when:
 
 - [ ] Every supported finding can produce a safe recommendation.
+- [ ] Long-running jobs get recommendations without requiring a terminal failure.
 - [ ] No recommendation applies changes directly.
 - [ ] Tests pass.
 
@@ -225,6 +233,7 @@ Tasks:
 - [ ] Derive log URI.
 - [ ] Call S3 log collector.
 - [ ] Call CloudWatch metrics collector.
+- [ ] Preserve `job_state` and analyze running jobs without requiring a failed step.
 - [ ] Call log classifier.
 - [ ] Call recommendation engine.
 - [ ] Store investigation and report in local storage first.
@@ -340,6 +349,7 @@ Tasks:
 - [ ] Map stack trace file/line where possible.
 - [ ] Detect `collect()`.
 - [ ] Detect `toPandas()`.
+- [ ] Detect partitioning, repartition/coalesce, broadcast, join, and JDBC options that can explain a running-job data delay.
 - [ ] Detect missing dependency from log findings.
 - [ ] Return code evidence.
 - [ ] Return code recommendations.
@@ -392,6 +402,7 @@ Tasks:
 - [ ] Detect JDBC partition hotspots where Spark reads/writes large DB chunks with poor partitioning.
 - [ ] Detect large join / spill / missing index indicators from read-only DB diagnostics.
 - [ ] Detect failed or inefficient SQL plans from read-only plan evidence.
+- [ ] Detect long-running active DB queries that explain a still-running Spark/JDBC stage.
 - [ ] Support safe `EXPLAIN` diagnostics for configured demo queries.
 - [ ] Inspect table and index metadata read-only.
 - [ ] Map DB diagnostics to finding categories:

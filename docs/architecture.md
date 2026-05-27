@@ -14,3 +14,13 @@ Harrier must handle both Spark deploy modes:
 - `client`: the driver runs on the submitting host, such as the EMR primary node or Livy host, so driver logs may be in step/controller/Livy/primary-node logs.
 
 Investigation input accepts `deploy_mode` as `client`, `cluster`, or `unknown`. When unknown, Harrier should infer it from EMR step arguments, Spark submit configuration, and log layout evidence.
+
+## Long-Running Job Diagnosis
+
+Harrier must investigate jobs that are still running and have not failed yet. In that path it should identify what the Spark job is doing now, explain likely delay drivers, and separate data issues from resource issues.
+
+Data-delay signals include skewed stages, a small number of long-running tasks, excessive shuffle spill, unusually large input partitions, slow JDBC reads, and DB-side waits or bad plans.
+
+Resource-delay signals include pending YARN containers, saturated cluster memory or vCPU, executor loss/retry churn, insufficient capacity, and HDFS or node health pressure.
+
+When evidence is incomplete, Harrier should return a confidence-scored explanation and the missing evidence needed to confirm it rather than waiting for the job to fail.

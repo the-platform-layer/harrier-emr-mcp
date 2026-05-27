@@ -6,7 +6,7 @@ Detailed implementation checklists live in [TASKS.md](TASKS.md).
 
 ## Current State
 
-Status: Slice 1 complete.
+Status: Slice 1 complete; running-job delay contract added.
 
 Remote: https://github.com/the-platform-layer/harrier-emr-mcp
 
@@ -14,6 +14,8 @@ Last verified:
 
 - Streamable HTTP MCP server skeleton exists using the Python MCP SDK `FastMCP`.
 - Static MCP tool tests pass through direct handlers and the MCP server call path.
+- Investigation input includes `job_state` for running/completed/failed/unknown jobs.
+- Finding categories include running-job data, resource, and DB delay.
 - Python package compiles.
 - Repo contains no demo infrastructure, scenario jobs, sample data, expected findings, or validation harness.
 
@@ -27,6 +29,7 @@ Last verified:
 - Same-account AWS access is assumed for Drop 1.
 - PR preview is default; real PR creation must be separately allowlisted.
 - Demo assets live only in `harrier-emr-demo-lab`.
+- Long-running jobs are first-class investigation targets; Harrier should explain delay causes before a job fails.
 
 ## Repo Boundary
 

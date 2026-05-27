@@ -50,6 +50,7 @@ Optional input:
 
 ```text
 deploy_mode: client | cluster | unknown
+job_state: running | completed | failed | unknown
 application_id
 step_id
 time_window
@@ -79,12 +80,23 @@ unknown
 
 `deploy_mode` defaults to `unknown`. Harrier should infer deploy mode from EMR step args, `spark-submit --deploy-mode`, Spark config, and log layout where possible.
 
+`job_state` defaults to `unknown`. Harrier should infer whether the target step/application is still running from EMR step status, YARN application state, and available Spark evidence when the caller does not provide it.
+
 Logging implications:
 
 - In cluster mode, the Spark driver runs inside the YARN application container. Driver evidence is usually under YARN/container logs in the EMR S3 log archive.
 - In client mode, the Spark driver runs on the submitting host, often the EMR primary node or Livy/session host. Driver evidence may appear in step/controller/Livy/primary-node logs rather than executor container logs.
 - Executor logs still live under YARN/container logs in both modes.
 - Harrier must report which log layout it used and warn when deploy mode cannot be inferred confidently.
+
+Running job delay handling:
+
+- A still-running job can be a valid investigation target even when no failure stack trace exists.
+- Harrier should identify the current step/application, active or stalled stage, recent task behavior, and resource allocation state.
+- Harrier should distinguish likely data delay from likely resource delay.
+- Data-delay findings include `RUNNING_JOB_DATA_DELAY`, `RUNNING_JOB_DB_DELAY`, `DATA_SKEW`, and `SHUFFLE_SPILL`.
+- Resource-delay findings include `RUNNING_JOB_RESOURCE_DELAY`, `CLUSTER_CAPACITY`, `MEMORY_OVERHEAD`, and `HDFS_FULL`.
+- Recommendations can include Spark partitioning, join strategy, input filtering, JDBC bounds, SQL/index PR suggestions, executor sizing, shuffle tuning, or cluster capacity runbook steps.
 
 ## `harrier_get_investigation_report`
 
@@ -146,6 +158,14 @@ DB_MISSING_INDEX
 ```
 
 Harrier may suggest PR-ready SQL or Spark JDBC changes for DB findings, but it must never apply DB changes directly.
+
+Long-running-job findings include:
+
+```text
+RUNNING_JOB_DATA_DELAY
+RUNNING_JOB_RESOURCE_DELAY
+RUNNING_JOB_DB_DELAY
+```
 
 ## `harrier_prepare_pr`
 
