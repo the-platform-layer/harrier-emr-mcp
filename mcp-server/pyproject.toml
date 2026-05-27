@@ -1,0 +1,31 @@
+[project]
+name = "harrier-emr-mcp"
+version = "0.1.0"
+description = "Headless EMR/Spark troubleshooting MCP server for AWS DevOps Agent"
+requires-python = ">=3.11"
+dependencies = [
+  "boto3>=1.34",
+  "pydantic>=2.7",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.0",
+  "ruff>=0.5",
+]
+
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["harrier_mcp*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+

@@ -1,0 +1,36 @@
+from typing import Literal
+
+from pydantic import BaseModel, Field
+
+
+FindingCategory = Literal[
+    "EXECUTOR_OOM",
+    "DRIVER_OOM",
+    "MEMORY_OVERHEAD",
+    "DATA_SKEW",
+    "SHUFFLE_SPILL",
+    "S3_ACCESS_DENIED",
+    "KMS_ACCESS_DENIED",
+    "S3_PATH_MISSING",
+    "DEPENDENCY_MISSING",
+    "DEPENDENCY_VERSION_CONFLICT",
+    "BAD_INPUT_DATA",
+    "HDFS_FULL",
+    "DB_CONNECTION_FAILURE",
+    "DB_LOCK_TIMEOUT",
+    "LIVY_SESSION_FAILURE",
+    "BOOTSTRAP_FAILURE",
+    "CLUSTER_CAPACITY",
+    "UNKNOWN",
+]
+
+
+class Finding(BaseModel):
+    finding_id: str
+    category: FindingCategory
+    severity: str = "medium"
+    confidence: float = Field(ge=0, le=1)
+    summary: str
+    evidence_ids: list[str] = Field(default_factory=list)
+    affected_component: str | None = None
+

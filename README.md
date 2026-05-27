@@ -1,0 +1,39 @@
+# Harrier EMR MCP
+
+Harrier is a headless MCP server for AWS DevOps Agent that adds deep Amazon EMR, Spark, and YARN troubleshooting intelligence.
+
+AWS DevOps Agent is the user-facing interface. Harrier exposes MCP tools only; it does not provide a separate UI, chat surface, or operator workflow.
+
+## Scope
+
+Drop 1 focuses on Amazon EMR on EC2:
+
+- EMR cluster and step metadata
+- YARN application correlation
+- S3 archived EMR logs
+- CloudWatch EMR metrics
+- Spark driver and executor/container log analysis
+- Evidence-backed RCA and PR-ready recommendations
+
+Later drops will add EMR Serverless and EMR on EKS support.
+
+## Repository Boundary
+
+This repo contains only the production MCP server, deployment infrastructure for the MCP, and AWS DevOps Agent integration documentation.
+
+Demo infrastructure, Spark jobs, sample data, scenario runners, expected findings, and validation harnesses live in `harrier-emr-demo-lab`.
+
+## Deployment Target
+
+Drop 1 deploys the MCP server to ECS Fargate behind an HTTP entry point suitable for AWS DevOps Agent custom MCP server registration.
+
+## Local Development
+
+```bash
+cd mcp-server
+python -m venv .venv
+source .venv/bin/activate
+pip install -e ".[dev]"
+pytest
+```
+
