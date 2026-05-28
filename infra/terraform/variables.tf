@@ -58,3 +58,8 @@ variable "desired_count" {
   description = "Number of ECS task replicas"
   default     = 1
 }
+
+variable "ecr_repository_name" {
+  description = "Name of the ECR repository"
+  default     = "harrier-emr-mcp"
+}

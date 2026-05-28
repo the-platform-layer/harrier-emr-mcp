@@ -10,11 +10,11 @@ permissions:
 
 env:
   AWS_REGION: ap-southeast-2
-  ACCOUNT_ID: "633867805930"
   ECR_REPOSITORY: harrier-emr-mcp
   ECS_CLUSTER: devops-agent-demo-demo-s4-cluster
   ECS_SERVICE: harrier-emr-mcp
   TASK_FAMILY: harrier-emr-mcp
+  ROLE_ARN: arn:aws:iam::633867805930:role/harrier-emr-mcp-github-actions
 
 jobs:
   test:
@@ -39,46 +39,54 @@ jobs:
     name: Build and deploy
     needs: test
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write   # required for OIDC token exchange
     steps:
       - uses: actions/checkout@v4
 
-      - name: Configure AWS credentials
+      - name: Configure AWS credentials (OIDC)
         uses: aws-actions/configure-aws-credentials@v4
         with:
-          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          role-to-assume: ${{ env.ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
+          mask-aws-account-id: true
 
       - name: Login to Amazon ECR
+        id: ecr-login
         uses: aws-actions/amazon-ecr-login@v2
 
       - name: Build and push Docker image
         id: build
+        env:
+          REGISTRY: ${{ steps.ecr-login.outputs.registry }}
         run: |
           IMAGE_TAG="${GITHUB_SHA::8}"
-          ECR_URI="${ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com/${ECR_REPOSITORY}"
+          IMAGE_URI="${REGISTRY}/${ECR_REPOSITORY}:${IMAGE_TAG}"
+          IMAGE_LATEST="${REGISTRY}/${ECR_REPOSITORY}:latest"
 
           docker build \
             --platform linux/amd64 \
-            --tag "${ECR_URI}:${IMAGE_TAG}" \
-            --tag "${ECR_URI}:latest" \
+            --tag "${IMAGE_URI}" \
+            --tag "${IMAGE_LATEST}" \
             mcp-server/
 
-          docker push "${ECR_URI}:${IMAGE_TAG}"
-          docker push "${ECR_URI}:latest"
+          docker push "${IMAGE_URI}"
+          docker push "${IMAGE_LATEST}"
 
           echo "image_tag=${IMAGE_TAG}" >> "$GITHUB_OUTPUT"
-          echo "ecr_uri=${ECR_URI}" >> "$GITHUB_OUTPUT"
+          echo "image_uri=${IMAGE_URI}" >> "$GITHUB_OUTPUT"
 
       - name: Register new task definition
         id: taskdef
         run: |
-          IMAGE="${{ steps.build.outputs.ecr_uri }}:${{ steps.build.outputs.image_tag }}"
+          IMAGE="${{ steps.build.outputs.image_uri }}"
 
           CURRENT=$(aws ecs describe-task-definition \
             --task-definition "${TASK_FAMILY}" \
             --query 'taskDefinition' \
-            --output json)
+            --output json \
+            --no-cli-pager)
 
           NEW_TASK_DEF=$(echo "$CURRENT" | python3 -c "
           import json, sys
@@ -93,21 +101,23 @@ jobs:
           NEW_ARN=$(aws ecs register-task-definition \
             --cli-input-json "$NEW_TASK_DEF" \
             --query 'taskDefinition.taskDefinitionArn' \
-            --output text)
+            --output text \
+            --no-cli-pager)
 
           echo "task_def_arn=${NEW_ARN}" >> "$GITHUB_OUTPUT"
-          echo "Registered: ${NEW_ARN}"
 
       - name: Update ECS service
         run: |
           aws ecs update-service \
             --cluster "${ECS_CLUSTER}" \
             --service "${ECS_SERVICE}" \
-            --task-definition "${{ steps.taskdef.outputs.task_def_arn }}"
+            --task-definition "${{ steps.taskdef.outputs.task_def_arn }}" \
+            --no-cli-pager \
+            --output text > /dev/null
 
           echo "Waiting for service to stabilise…"
           aws ecs wait services-stable \
             --cluster "${ECS_CLUSTER}" \
             --services "${ECS_SERVICE}"
 
-          echo "Deployed image tag: ${{ steps.build.outputs.image_tag }}"
+          echo "Deployed: ${{ steps.build.outputs.image_tag }}"
