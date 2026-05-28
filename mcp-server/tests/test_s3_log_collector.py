@@ -286,3 +286,26 @@ def test_gzip_log_excerpt_is_decoded():
 
     assert result.evidence[0].signal == "Log contains a missing or incompatible dependency signal."
     assert "ModuleNotFoundError" in result.evidence[0].excerpt
+
+
+def test_db_sql_plan_signal_is_collected_from_cluster_stdout():
+    client = s3_client()
+    stubber = Stubber(client)
+    stdout_key = f"{PREFIX}containers/{APPLICATION_ID}/container_01/stdout.gz"
+    add_list(stubber, [obj(stdout_key)])
+    add_get(
+        stubber,
+        stdout_key,
+        gzip.compress(b"EXPLAIN JSON shows sequential scan and nested loop bad join order"),
+    )
+
+    with stubber:
+        result = S3LogCollector(client=client).collect_logs(
+            log_uri="s3://harrier-demo-logs/emr/",
+            cluster_id=CLUSTER_ID,
+            application_id=APPLICATION_ID,
+            deploy_mode="cluster",
+        )
+
+    assert result.evidence[0].signal == "Log contains JDBC or database error evidence."
+    assert "sequential scan" in result.evidence[0].excerpt
