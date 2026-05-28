@@ -415,46 +415,46 @@ Done when:
 
 ## Slice 17: DB Analyzer
 
-Status: Not started
+Status: Done
 
 Goal: provide read-only PostgreSQL diagnostics.
 
 Tasks:
 
-- [ ] Create `harrier_mcp/analyzers/db_analyzer.py`.
-- [ ] Add database connection config/Secrets Manager abstraction.
-- [ ] Test connectivity read-only.
-- [ ] Query `pg_stat_activity`.
-- [ ] Detect waiting queries.
-- [ ] Detect lock signals.
-- [ ] Detect JDBC partition hotspots where Spark reads/writes large DB chunks with poor partitioning.
-- [ ] Detect large join / spill / missing index indicators from read-only DB diagnostics.
-- [ ] Detect failed or inefficient SQL plans from read-only plan evidence.
-- [ ] Detect long-running active DB queries that explain a still-running Spark/JDBC stage.
-- [ ] Support safe `EXPLAIN` diagnostics for configured demo queries.
-- [ ] Inspect table and index metadata read-only.
-- [ ] Map DB diagnostics to finding categories:
-  - [ ] `DB_CONNECTION_FAILURE`
-  - [ ] `DB_LOCK_TIMEOUT`
-  - [ ] `DB_PARTITION_HOTSPOT`
-  - [ ] `DB_LARGE_JOIN_SPILL`
-  - [ ] `DB_BAD_SQL_PLAN`
-  - [ ] `DB_QUERY_PERFORMANCE`
-  - [ ] `DB_MISSING_INDEX`
-- [ ] Map JDBC errors to likely DB causes.
-- [ ] Redact credential material.
-- [ ] Block writes, schema changes, session kills, and data changes.
-- [ ] Generate PR-ready recommendation hints for SQL migrations.
-- [ ] Generate PR-ready recommendation hints for Spark JDBC partitioning changes.
-- [ ] Generate PR-ready recommendation hints for SQL query rewrites or statistics refresh guidance.
-- [ ] Include rollback SQL guidance where a SQL migration is suggested.
-- [ ] Add mocked DB connection tests.
+- [x] Create `harrier_mcp/analyzers/db_analyzer.py`.
+- [x] Add database connection config/Secrets Manager abstraction.
+- [x] Test connectivity read-only.
+- [x] Query `pg_stat_activity`.
+- [x] Detect waiting queries.
+- [x] Detect lock signals.
+- [x] Detect JDBC partition hotspots where Spark reads/writes large DB chunks with poor partitioning.
+- [x] Detect large join / spill / missing index indicators from read-only DB diagnostics.
+- [x] Detect failed or inefficient SQL plans from read-only plan evidence.
+- [x] Detect long-running active DB queries that explain a still-running Spark/JDBC stage.
+- [x] Support safe `EXPLAIN` diagnostics for configured demo queries.
+- [x] Inspect table and index metadata read-only.
+- [x] Map DB diagnostics to finding categories:
+  - [x] `DB_CONNECTION_FAILURE`
+  - [x] `DB_LOCK_TIMEOUT`
+  - [x] `DB_PARTITION_HOTSPOT`
+  - [x] `DB_LARGE_JOIN_SPILL`
+  - [x] `DB_BAD_SQL_PLAN` (via EXPLAIN nested-loop / row-estimate detection)
+  - [x] `DB_QUERY_PERFORMANCE`
+  - [x] `DB_MISSING_INDEX`
+- [x] Map JDBC errors to likely DB causes (via log_evidence correlation).
+- [x] Redact credential material.
+- [x] Block writes, schema changes, session kills, and data changes.
+- [x] Generate PR-ready recommendation hints for SQL migrations.
+- [x] Generate PR-ready recommendation hints for Spark JDBC partitioning changes.
+- [x] Generate PR-ready recommendation hints for SQL query rewrites or statistics refresh guidance.
+- [x] Include rollback SQL guidance where a SQL migration is suggested.
+- [x] Add mocked DB connection tests.
 
 Done when:
 
-- [ ] DB analyzer performs read-only diagnostics only.
-- [ ] DB partition and large-join scenarios can produce DB recommendations.
-- [ ] Tests pass.
+- [x] DB analyzer performs read-only diagnostics only.
+- [x] DB partition and large-join scenarios can produce DB recommendations.
+- [x] Tests pass.
 
 ## Slice 18: Bedrock Reasoning Layer
 
