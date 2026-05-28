@@ -88,6 +88,12 @@ PATTERN_RULES = [
         severity="medium",
     ),
     PatternRule(
+        name="data_skew",
+        regex=re.compile(r"(?i)(data skew|skew ratio|hot partition|long.?tail task|straggler task)"),
+        signal="Log contains a data skew or long-tail task signal.",
+        severity="high",
+    ),
+    PatternRule(
         name="shuffle_spill",
         regex=re.compile(r"(?i)(shuffle spill|memory bytes spilled|disk bytes spilled)"),
         signal="Log contains a shuffle spill signal.",
@@ -113,6 +119,12 @@ PATTERN_RULES = [
             r"stale statistics|missing index|large join|join spill|hash join spill|work_mem)"
         ),
         signal="Log contains JDBC or database error evidence.",
+        severity="high",
+    ),
+    PatternRule(
+        name="livy_session_failure",
+        regex=re.compile(r"(?i)(livy).{0,160}(session.*failed|session.*dead|session.*error|batch.*failed|spark batch)"),
+        signal="Log contains Livy session failure evidence.",
         severity="high",
     ),
 ]

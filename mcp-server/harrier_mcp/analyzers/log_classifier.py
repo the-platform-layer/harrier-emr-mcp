@@ -72,9 +72,10 @@ RULES: tuple[ClassificationRule, ...] = (
     ClassificationRule(
         category="S3_PATH_MISSING",
         regex=re.compile(
-            r"(?is)(nosuchkey|no such key|s3 path missing|"
-            r"(not found|404).{0,120}(s3://|s3a://|bucket|key|path)|"
-            r"(s3://|s3a://|bucket|key|path).{0,120}(not found|404))"
+            r"(?is)(nosuchkey|no such key|nosuchbucket|no such bucket|s3 path missing|"
+            r"input path does not exist|path does not exist|"
+            r"(s3://|s3a://).{0,240}(not found|404|does not exist)|"
+            r"(not found|404|does not exist).{0,240}(s3://|s3a://))"
         ),
         summary="The Spark job references an S3 bucket, key, or prefix that does not exist.",
         affected_component="s3",
@@ -345,7 +346,6 @@ def _evidence_text(evidence: EvidenceItem) -> str:
             evidence.source,
             evidence.signal,
             evidence.excerpt,
-            evidence.source_uri,
         ]
         if value
     )

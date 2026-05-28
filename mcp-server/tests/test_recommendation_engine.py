@@ -296,6 +296,7 @@ def test_recommend_for_findings_single_finding():
         ("DB_MISSING_INDEX", "DB"),
         ("DB_BAD_SQL_PLAN", "DB"),
         ("DB_PARTITION_HOTSPOT", "DB"),
+        ("DB_CONNECTION_FAILURE", "DB"),
         ("BOOTSTRAP_FAILURE", "RUNBOOK"),
         ("UNKNOWN", "RUNBOOK"),
     ],
@@ -305,3 +306,10 @@ def test_primary_recommendation_type(category, expected_type):
     assert recs[0].type == expected_type, (
         f"{category}: expected primary type {expected_type!r}, got {recs[0].type!r}"
     )
+
+
+@pytest.mark.parametrize("category", ["HDFS_FULL", "DB_CONNECTION_FAILURE", "DB_LOCK_TIMEOUT"])
+def test_operational_categories_are_not_pr_ready(category):
+    recs = recommend_for_finding(finding(category))
+    assert recs
+    assert not any(rec.pr_ready for rec in recs)
