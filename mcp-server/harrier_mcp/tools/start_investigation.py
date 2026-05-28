@@ -1,15 +1,20 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
+from typing import Any
+from urllib.parse import urlparse
 from uuid import uuid4
 
 from harrier_mcp.analyzers.cloudwatch_metrics import CloudWatchMetricsCollector
+from harrier_mcp.analyzers.code_analyzer import CodeAnalyzer
+from harrier_mcp.analyzers.db_analyzer import DBConfig, DBConnection, DBFinding, Psycopg2Connection, analyze_db
 from harrier_mcp.analyzers.emr_collector import EMRCollector
 from harrier_mcp.analyzers.log_classifier import ClassificationResult, classify_evidence
 from harrier_mcp.analyzers.running_job_delay import analyze_running_job_delay
 from harrier_mcp.analyzers.s3_log_collector import S3LogCollector
+from harrier_mcp.bedrock.reasoning import refine_report
 from harrier_mcp.models.evidence import EvidenceItem
 from harrier_mcp.models.finding import Finding
 from harrier_mcp.models.investigation import SparkDeployMode, SparkJobState
@@ -38,8 +43,19 @@ class InvestigationServices:
     emr_collector: EMRCollector | None = None
     s3_log_collector: S3LogCollector | None = None
     cloudwatch_collector: CloudWatchMetricsCollector | None = None
+    # Code analyzer: if None, a no-op CodeAnalyzer() is used (no GitHub client).
+    code_analyzer_instance: CodeAnalyzer | None = None
+    # DB connection: if provided, used directly (allows test injection).
+    # Production builds the connection from request.database_connection.
+    db_connection: DBConnection | None = None
+    # Bedrock: set enable_bedrock_reasoning=True and optionally inject a client.
+    enable_bedrock_reasoning: bool = False
+    bedrock_client: Any | None = None
+    bedrock_region: str = "us-east-1"
     store: InvestigationStore | None = None
-    investigation_id_factory: Callable[[], str] = lambda: f"inv-local-{uuid4().hex[:12]}"
+    investigation_id_factory: Callable[[], str] = field(
+        default_factory=lambda: lambda: f"inv-local-{uuid4().hex[:12]}"
+    )
 
     def emr(self) -> EMRCollector:
         return self.emr_collector or EMRCollector()
@@ -49,6 +65,9 @@ class InvestigationServices:
 
     def cloudwatch(self) -> CloudWatchMetricsCollector:
         return self.cloudwatch_collector or CloudWatchMetricsCollector()
+
+    def code_analyzer(self) -> CodeAnalyzer:
+        return self.code_analyzer_instance or CodeAnalyzer()
 
     def investigation_store(self) -> InvestigationStore:
         return self.store or get_default_store()
@@ -163,9 +182,63 @@ def _complete_from_collectors(
     else:
         warnings.append("CloudWatch metric collection skipped: no time_window was provided.")
 
+    # --- Code analyzer (runs when repo context is present) ------------------
+    extra_recommendations: list[Recommendation] = []
+    extra_findings: list[Finding] = []
+
+    if request.repo is not None:
+        try:
+            code_result = services.code_analyzer().analyze(
+                repo=request.repo,
+                job_files=[],
+                log_evidence=evidence,
+            )
+            evidence.extend(code_result.evidence)
+            extra_recommendations.extend(code_result.recommendations)
+            warnings.extend(
+                f"Code analysis {w.code}: {w.message}"
+                for w in code_result.warnings
+                if not w.recoverable
+            )
+        except Exception as error:  # pragma: no cover
+            warnings.append(f"Code analysis failed: {error}")
+
+    # --- DB analyzer (runs when a database_connection is provided) ----------
+    db_conn = _resolve_db_connection(request, services)
+    if db_conn is not None:
+        try:
+            db_result = analyze_db(
+                db_conn,
+                jdbc_table=_extract_jdbc_table(evidence),
+                log_evidence=evidence,
+            )
+            evidence.extend(db_result.evidence)
+            extra_recommendations.extend(db_result.recommendations)
+            extra_findings.extend(
+                _db_finding_to_finding(f, i)
+                for i, f in enumerate(db_result.findings, start=1)
+            )
+            warnings.extend(
+                f"DB {w.code}: {w.message}"
+                for w in db_result.warnings
+                if not w.recoverable
+            )
+        except Exception as error:  # pragma: no cover
+            warnings.append(f"DB analysis failed: {error}")
+        finally:
+            try:
+                db_conn.close()
+            except Exception:
+                pass
+
+    # --- Pattern classification and rule-based recommendations --------------
     classification = classify_evidence(evidence)
     findings = _findings_with_linked_evidence(classification, evidence)
+    findings.extend(extra_findings)
+    _link_evidence_to_findings(extra_findings, evidence)
+
     recommendations = recommend_for_findings(findings)
+    recommendations.extend(extra_recommendations)
     root_cause = _root_cause_from_finding(classification.primary_finding)
 
     report = _report(
@@ -180,8 +253,23 @@ def _complete_from_collectors(
         deploy_mode=effective_deploy_mode,
         job_state=effective_job_state,
     )
-    services.investigation_store().save_report(report)
 
+    # --- Bedrock reasoning (optional, refines wording only) -----------------
+    if services.enable_bedrock_reasoning:
+        try:
+            reasoning_result = refine_report(
+                report,
+                region=services.bedrock_region,
+                bedrock_client=services.bedrock_client,
+            )
+            report = reasoning_result.report
+            if reasoning_result.fallback_reason:
+                warnings.append(f"Bedrock reasoning skipped: {reasoning_result.fallback_reason}")
+                report = report.model_copy(update={"warnings": [*report.warnings, warnings[-1]]})
+        except Exception as error:  # pragma: no cover
+            warnings.append(f"Bedrock reasoning failed: {error}")
+
+    services.investigation_store().save_report(report)
     return _response_from_report(report, request)
 
 
@@ -305,6 +393,57 @@ def _response_from_report(
         next_tools=NEXT_TOOLS,
         request=request.model_dump(mode="json"),
         warnings=report.warnings,
+    )
+
+
+def _resolve_db_connection(
+    request: StartInvestigationRequest,
+    services: InvestigationServices,
+) -> DBConnection | None:
+    if services.db_connection is not None:
+        return services.db_connection
+    if not request.database_connection:
+        return None
+    try:
+        config = _parse_db_uri(request.database_connection)
+        return Psycopg2Connection(config)
+    except Exception:
+        return None
+
+
+def _parse_db_uri(uri: str) -> DBConfig:
+    parsed = urlparse(uri)
+    return DBConfig(
+        host=parsed.hostname or "localhost",
+        port=parsed.port or 5432,
+        database=(parsed.path or "/").lstrip("/") or "postgres",
+        user=parsed.username or "",
+        password=parsed.password or "",
+    )
+
+
+def _extract_jdbc_table(evidence: list[EvidenceItem]) -> str | None:
+    import re
+    _TABLE_RE = re.compile(r"(?i)\b(?:from|join|into|table)\s+([a-z_][a-z0-9_.]*)")
+    for item in evidence:
+        for text in (item.signal, item.excerpt):
+            if not text:
+                continue
+            match = _TABLE_RE.search(text)
+            if match:
+                return match.group(1).split(".")[-1]
+    return None
+
+
+def _db_finding_to_finding(db_finding: DBFinding, index: int) -> Finding:
+    return Finding(
+        finding_id=f"finding-db-{index:03d}",
+        category=db_finding.category,
+        severity=db_finding.severity,
+        confidence=db_finding.confidence,
+        summary=db_finding.summary,
+        evidence_ids=[ev.id for ev in db_finding.evidence],
+        affected_component="postgresql",
     )
 
 
