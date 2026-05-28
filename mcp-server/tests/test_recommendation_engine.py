@@ -308,7 +308,10 @@ def test_primary_recommendation_type(category, expected_type):
     )
 
 
-@pytest.mark.parametrize("category", ["HDFS_FULL", "DB_CONNECTION_FAILURE", "DB_LOCK_TIMEOUT"])
+@pytest.mark.parametrize(
+    "category",
+    ["HDFS_FULL", "DB_CONNECTION_FAILURE", "DB_LOCK_TIMEOUT", "LIVY_SESSION_FAILURE"],
+)
 def test_operational_categories_are_not_pr_ready(category):
     recs = recommend_for_finding(finding(category))
     assert recs
