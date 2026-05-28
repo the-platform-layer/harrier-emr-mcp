@@ -288,6 +288,33 @@ def test_gzip_log_excerpt_is_decoded():
     assert "ModuleNotFoundError" in result.evidence[0].excerpt
 
 
+def test_s3_path_missing_signal_is_collected_from_client_stdout():
+    client = s3_client()
+    stubber = Stubber(client)
+    stdout_key = f"{PREFIX}steps/{STEP_ID}/stdout.gz"
+    add_list(stubber, [obj(stdout_key)])
+    add_get(
+        stubber,
+        stdout_key,
+        gzip.compress(
+            b"pyspark.errors.exceptions.captured.AnalysisException: "
+            b"[PATH_NOT_FOUND] Path does not exist: "
+            b"s3://demo-bucket/missing/nonexistent.parquet."
+        ),
+    )
+
+    with stubber:
+        result = S3LogCollector(client=client).collect_logs(
+            log_uri="s3://harrier-demo-logs/emr/",
+            cluster_id=CLUSTER_ID,
+            step_id=STEP_ID,
+            deploy_mode="client",
+        )
+
+    assert result.evidence[0].signal == "Log contains an S3 path missing or object-not-found signal."
+    assert "PATH_NOT_FOUND" in result.evidence[0].excerpt
+
+
 def test_db_sql_plan_signal_is_collected_from_cluster_stdout():
     client = s3_client()
     stubber = Stubber(client)
