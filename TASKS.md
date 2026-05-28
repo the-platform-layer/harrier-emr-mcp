@@ -362,32 +362,32 @@ Done when:
 
 ## Slice 15: Code Analyzer
 
-Status: Not started
+Status: Done
 
 Goal: use repository context in diagnosis.
 
 Tasks:
 
-- [ ] Create `harrier_mcp/analyzers/code_analyzer.py`.
-- [ ] Use GitHub client abstraction.
-- [ ] Fetch configured Spark job files.
-- [ ] Fetch `requirements.txt`.
-- [ ] Fetch `pyproject.toml`.
-- [ ] Fetch `pom.xml` or `build.gradle` if present.
-- [ ] Map stack trace file/line where possible.
-- [ ] Detect `collect()`.
-- [ ] Detect `toPandas()`.
-- [ ] Detect partitioning, repartition/coalesce, broadcast, join, and JDBC options that can explain a running-job data delay.
-- [ ] Detect missing dependency from log findings.
-- [ ] Return code evidence.
-- [ ] Return code recommendations.
-- [ ] Add mocked GitHub response tests.
+- [x] Create `harrier_mcp/analyzers/code_analyzer.py`.
+- [x] Use GitHub client abstraction (FileReader protocol; RestGitHubClient satisfies it via duck typing).
+- [x] Fetch configured Spark job files.
+- [x] Fetch `requirements.txt`.
+- [x] Fetch `pyproject.toml`.
+- [x] Fetch `pom.xml` or `build.gradle` if present.
+- [x] Map stack trace file/line where possible.
+- [x] Detect `collect()`.
+- [x] Detect `toPandas()`.
+- [x] Detect partitioning, repartition/coalesce, broadcast, join, and JDBC options that can explain a running-job data delay.
+- [x] Detect missing dependency from log findings.
+- [x] Return code evidence.
+- [x] Return code recommendations.
+- [x] Add mocked GitHub response tests.
 
 Done when:
 
-- [ ] Code analyzer never modifies code directly.
-- [ ] Findings can enrich recommendations with code evidence.
-- [ ] Tests pass.
+- [x] Code analyzer never modifies code directly.
+- [x] Findings can enrich recommendations with code evidence.
+- [x] Tests pass.
 
 ## Slice 16: IAM Analyzer
 

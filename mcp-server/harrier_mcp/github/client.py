@@ -115,6 +115,32 @@ class RestGitHubClient:
         )
         return str(payload.get("html_url") or payload.get("url") or "")
 
+    def get_file_content(self, owner: str, repo: str, path: str, ref: str = "main") -> str | None:
+        """Return the decoded UTF-8 content of a file, or None if it does not exist.
+
+        Never modifies the repository — this is a read-only operation.
+        """
+        clean_path = path.lstrip("/")
+        try:
+            payload = self._request(
+                "GET",
+                f"/repos/{owner}/{repo}/contents/{clean_path}?ref={ref}",
+            )
+        except error.HTTPError as exc:
+            if exc.code == 404:
+                return None
+            raise
+        raw = payload.get("content", "")
+        encoding = payload.get("encoding", "base64")
+        if encoding == "base64":
+            return base64.b64decode(raw.replace("\n", "")).decode("utf-8", errors="replace")
+        return raw
+
+    def file_url(self, owner: str, repo: str, path: str, ref: str, line: int | None = None) -> str:
+        """Return a human-readable GitHub blob URL for use in evidence source_uri."""
+        base = f"https://github.com/{owner}/{repo}/blob/{ref}/{path.lstrip('/')}"
+        return f"{base}#L{line}" if line else base
+
     def _request(self, method: str, path: str, payload: dict[str, Any] | None = None) -> dict[str, Any]:
         data = None
         headers = {

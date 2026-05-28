@@ -6,7 +6,7 @@ Detailed implementation checklists live in [TASKS.md](TASKS.md).
 
 ## Current State
 
-Status: Slice 13 complete.
+Status: Slice 15 complete.
 
 Remote: https://github.com/the-platform-layer/harrier-emr-mcp
 
@@ -26,6 +26,7 @@ Last verified:
 - PR preview generation is implemented for `dry_run=true`, loading local reports and returning branch name, files-to-change, diff summary, PR title, PR body, evidence IDs, validation steps, rollback steps, and redacted patch hints without calling GitHub.
 - GitHub PR creation is implemented for `dry_run=false` behind explicit request approval, server configuration, and repository allowlisting.
 - AWS DevOps Agent integration docs and Harrier troubleshooting skill are complete, including Streamable HTTP, auth options, Agent Space setup, tool allowlisting, example prompts, demo repo boundary, and prompt/secret safety guidance.
+- Code analyzer is implemented with a narrow FileReader protocol, pattern scanning for collect/toPandas/coalesce/repartition/broadcast/join/JDBC/cache, Python and JVM stack trace mapping, missing dependency detection from log evidence, and synthesis of code evidence and code recommendations. The analyzer is strictly read-only and never modifies any file.
 - Python package compiles.
 - Repo contains no demo infrastructure, scenario jobs, sample data, expected findings, or validation harness.
 
@@ -80,12 +81,15 @@ This repo does not own:
 | 11. PR preview generator | Done | harrier-emr-mcp | Generates redacted dry-run PR previews from local reports. |
 | 12. GitHub PR creator | Done | harrier-emr-mcp | Creates allowlisted GitHub PRs with generated Harrier report and patch plan; mocked API tests pass. |
 | 13. DevOps Agent docs | Done | harrier-emr-mcp | Integration doc and troubleshooting skill cover registration, Agent Space setup, tool allowlisting, examples, and safety. |
+| 15. Code analyzer | Done | harrier-emr-mcp | Fetches Spark job source and dependency files via GitHub; scans for collect/toPandas/coalesce/join/JDBC/cache patterns; maps Python and JVM stack traces; detects missing dependencies from log evidence; returns code evidence and code recommendations. Strictly read-only. |
 
 ## Next Session Start Here
 
 Recommended next task:
 
-1. Implement Slice 15: Code Analyzer.
+1. Implement Slice 16: IAM Analyzer.
+2. Parse S3 AccessDenied and KMS AccessDenied evidence to produce least-privilege IAM/KMS policy recommendations.
+3. Never apply any policy change — output is advisory/PR-ready only.
 2. Use the GitHub client abstraction to fetch Spark job and dependency files.
 3. Detect code patterns that explain Spark memory, dependency, partitioning, join, JDBC, and running-delay findings.
 
