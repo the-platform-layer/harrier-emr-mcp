@@ -7,6 +7,8 @@ keeping responses deterministic until AWS collectors are added.
 from typing import Any, Literal
 
 from mcp.server.fastmcp import FastMCP
+from starlette.requests import Request
+from starlette.responses import JSONResponse
 
 from harrier_mcp.config import HarrierConfig
 from harrier_mcp.models.investigation import (
@@ -53,6 +55,10 @@ def create_mcp_server(config: HarrierConfig | None = None) -> FastMCP:
         port=config.port,
         streamable_http_path=config.streamable_http_path,
     )
+
+    @server.custom_route("/health", methods=["GET"])
+    async def _health(request: Request) -> JSONResponse:
+        return JSONResponse({"status": "ok", "service": "harrier-emr-mcp"})
 
     @server.tool(name="harrier_start_emr_investigation")
     def _start_emr_investigation(
