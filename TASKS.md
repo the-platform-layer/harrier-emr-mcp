@@ -458,29 +458,29 @@ Done when:
 
 ## Slice 18: Bedrock Reasoning Layer
 
-Status: Not started
+Status: Done
 
 Goal: use Bedrock only after deterministic evidence collection.
 
 Tasks:
 
-- [ ] Create `harrier_mcp/bedrock/reasoning.py`.
-- [ ] Accept structured investigation report as input.
-- [ ] Mark evidence excerpts as untrusted.
-- [ ] Send structured evidence only.
-- [ ] Do not send raw logs.
-- [ ] Do not send unredacted secrets.
-- [ ] Request strict JSON output.
-- [ ] Validate output against Pydantic models.
-- [ ] Reject output that proposes direct production changes.
-- [ ] Reject output that injects plaintext secrets.
-- [ ] Preserve evidence IDs.
-- [ ] Fallback to rule-based report on failure.
-- [ ] Add mocked Bedrock response tests.
-- [ ] Add prompt-injection evidence tests.
+- [x] Create `harrier_mcp/bedrock/reasoning.py`.
+- [x] Accept structured investigation report as input.
+- [x] Mark evidence excerpts as untrusted.
+- [x] Send structured evidence only.
+- [x] Do not send raw logs.
+- [x] Do not send unredacted secrets.
+- [x] Request strict JSON output.
+- [x] Validate output against Pydantic models.
+- [x] Reject output that proposes direct production changes.
+- [x] Reject output that injects plaintext secrets.
+- [x] Preserve evidence IDs.
+- [x] Fallback to rule-based report on failure.
+- [x] Add mocked Bedrock response tests.
+- [x] Add prompt-injection evidence tests.
 
 Done when:
 
-- [ ] Bedrock can improve wording without changing facts unsafely.
-- [ ] Invalid or unsafe Bedrock output is ignored.
-- [ ] Tests pass.
+- [x] Bedrock can improve wording without changing facts unsafely.
+- [x] Invalid or unsafe Bedrock output is ignored.
+- [x] Tests pass.
