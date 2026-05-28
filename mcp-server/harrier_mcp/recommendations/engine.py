@@ -1152,6 +1152,119 @@ def _cluster_capacity(finding: Finding) -> list[Recommendation]:
     ]
 
 
+def _output_path_conflict(finding: Finding) -> list[Recommendation]:
+    note = _evidence_note(finding)
+    return [
+        Recommendation(
+            recommendation_id=_rec_id(finding, 1),
+            type="CODE",
+            title="Use SaveMode.Overwrite explicitly or enforce idempotent output paths",
+            reason=(
+                "Spark raised an AnalysisException because the output path already exists "
+                "and the default SaveMode is ErrorIfExists. Set .mode('overwrite') if "
+                "re-runs should replace the output, or use a run-id or date partition "
+                "in the path to guarantee uniqueness across runs."
+                + note
+            ),
+            risk="low",
+            pr_ready=True,
+            validation_steps=[
+                "Re-run the job and confirm it completes without AnalysisException.",
+                "Verify the output path is unique per run when idempotent paths are used.",
+            ],
+            rollback_steps=[
+                "Revert to ErrorIfExists mode if accidental overwrites are a concern.",
+            ],
+            patch_hint=PatchHint(
+                file="spark-jobs/",
+                changes=[
+                    "df.write.mode('overwrite').parquet(output_path)",
+                    "Or: output_path = f'{base_path}/{run_id}' for unique paths per run",
+                ],
+            ),
+        ),
+        Recommendation(
+            recommendation_id=_rec_id(finding, 2),
+            type="RUNBOOK",
+            title="Delete or archive the existing output before re-running",
+            reason=(
+                "If this is a one-off re-run, removing or renaming the existing output "
+                "path in S3 is the fastest way to unblock the job without code changes."
+                + note
+            ),
+            risk="medium",
+            pr_ready=False,
+            validation_steps=[
+                "Run aws s3 rm --recursive s3://<bucket>/<path> to clear the conflicting output.",
+                "Re-run the job step and confirm it succeeds.",
+            ],
+            rollback_steps=[
+                "Restore from a backup if the deleted data was still needed.",
+            ],
+        ),
+    ]
+
+
+def _python_worker_crash(finding: Finding) -> list[Recommendation]:
+    note = _evidence_note(finding)
+    return [
+        Recommendation(
+            recommendation_id=_rec_id(finding, 1),
+            type="CODE",
+            title="Add exception handling inside Python UDFs and replace with native functions",
+            reason=(
+                "A Python UDF raised an unhandled exception, causing the Spark executor "
+                "to report a PythonException. Wrapping UDF logic in try/except with "
+                "structured logging, or replacing the UDF with a native Spark SQL function, "
+                "eliminates the crash and gives clearer error messages."
+                + note
+            ),
+            risk="low",
+            pr_ready=True,
+            validation_steps=[
+                "Re-run the job and confirm no PythonException appears in driver logs.",
+                "Verify UDF error handling correctly propagates failures to the application.",
+            ],
+            rollback_steps=[
+                "Revert UDF changes if output correctness is affected.",
+            ],
+            patch_hint=PatchHint(
+                file="spark-jobs/",
+                changes=[
+                    "Replace UDF with F.when(), F.coalesce(), or built-in SQL functions",
+                    "Or wrap UDF body: try: ... except Exception as e: return None",
+                ],
+            ),
+        ),
+        Recommendation(
+            recommendation_id=_rec_id(finding, 2),
+            type="SPARK_CONFIG",
+            title="Increase task retry tolerance for transient Python worker failures",
+            reason=(
+                "Transient Python worker crashes can be masked by allowing Spark to retry "
+                "failed tasks. Raising spark.task.maxFailures gives flaky UDFs a chance "
+                "to succeed on a second attempt before the job is aborted."
+                + note
+            ),
+            risk="low",
+            pr_ready=True,
+            validation_steps=[
+                "Re-run and confirm failed tasks are retried before the job is aborted.",
+                "Check that retried tasks eventually succeed or the root cause is surfaced.",
+            ],
+            rollback_steps=[
+                "Revert spark.task.maxFailures if retries mask persistent data errors.",
+            ],
+            patch_hint=PatchHint(
+                file="conf/spark-defaults.conf",
+                changes=[
+                    "spark.task.maxFailures=4  # allow up to 4 retries per task",
+                ],
+            ),
+        ),
+    ]
+
+
 def _unknown(finding: Finding) -> list[Recommendation]:
     note = _evidence_note(finding)
     return [
@@ -1208,5 +1321,7 @@ _FACTORIES: dict[str, object] = {
     "LIVY_SESSION_FAILURE": _livy_session_failure,
     "BOOTSTRAP_FAILURE": _bootstrap_failure,
     "CLUSTER_CAPACITY": _cluster_capacity,
+    "OUTPUT_PATH_CONFLICT": _output_path_conflict,
+    "PYTHON_WORKER_CRASH": _python_worker_crash,
     "UNKNOWN": _unknown,
 }

@@ -236,6 +236,31 @@ RULES: tuple[ClassificationRule, ...] = (
         base_confidence=0.82,
     ),
     ClassificationRule(
+        category="OUTPUT_PATH_CONFLICT",
+        regex=re.compile(
+            r"(?is)(path.{0,120}already exists|already exists.{0,120}path|"
+            r"analysisexception.{0,120}already exists|output.{0,120}already exists|"
+            r"\[path_already_exists\])"
+        ),
+        summary="The Spark job tried to write to an S3 path that already contains data.",
+        affected_component="s3",
+        severity="medium",
+        base_confidence=0.86,
+    ),
+    ClassificationRule(
+        category="PYTHON_WORKER_CRASH",
+        regex=re.compile(
+            r"(?is)(python worker.{0,80}(exited|crashed|died)|"
+            r"an exception was thrown from the python worker|"
+            r"pyspark.{0,80}exception.{0,160}python worker|"
+            r"python udf.{0,80}(failed|error|exception))"
+        ),
+        summary="A Python worker process crashed or raised an unhandled exception in a UDF.",
+        affected_component="spark-python-worker",
+        severity="high",
+        base_confidence=0.86,
+    ),
+    ClassificationRule(
         category="BOOTSTRAP_FAILURE",
         regex=re.compile(r"(?is)(bootstrap action|bootstrap failed|bootstrap script|on-node-startup).*?(failed|exit code|error)"),
         summary="An EMR bootstrap action failed before the job could run normally.",
