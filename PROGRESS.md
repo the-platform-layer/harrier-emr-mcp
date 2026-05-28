@@ -6,7 +6,7 @@ Detailed implementation checklists live in [TASKS.md](TASKS.md).
 
 ## Current State
 
-Status: Slice 16 complete.
+Status: Slice 17 complete.
 
 Remote: https://github.com/the-platform-layer/harrier-emr-mcp
 
@@ -28,6 +28,7 @@ Last verified:
 - AWS DevOps Agent integration docs and Harrier troubleshooting skill are complete, including Streamable HTTP, auth options, Agent Space setup, tool allowlisting, example prompts, demo repo boundary, and prompt/secret safety guidance.
 - Code analyzer is implemented with a narrow FileReader protocol, pattern scanning for collect/toPandas/coalesce/repartition/broadcast/join/JDBC/cache, Python and JVM stack trace mapping, missing dependency detection from log evidence, and synthesis of code evidence and code recommendations. The analyzer is strictly read-only and never modifies any file.
 - IAM analyzer is implemented: parses S3 AccessDenied and KMS AccessDenied evidence, extracts bucket/prefix/key and KMS ARN, identifies EMR role (from explicit arg or evidence), and generates least-privilege IAM identity-based and KMS key policy recommendation JSON. Produces separate S3 (type=IAM) and KMS (type=KMS, two policy blocks) recommendations. Strictly advisory — never applies or modifies any policy.
+- DB analyzer is implemented: read-only PostgreSQL diagnostics via `DBConnection` protocol (psycopg2 real adapter + mock for tests); queries pg_stat_activity, pg_locks, pg_stat_user_tables, and EXPLAIN (FORMAT JSON, ANALYZE false); detects lock contention, long-running queries, JDBC partition hotspots, large join/nested-loop spill, missing indexes, and sequential scans; maps to DB_CONNECTION_FAILURE, DB_LOCK_TIMEOUT, DB_PARTITION_HOTSPOT, DB_LARGE_JOIN_SPILL, DB_QUERY_PERFORMANCE, DB_MISSING_INDEX; all queries are SELECT-only; credential material is redacted; recommendations include PR-ready patch hints with rollback SQL.
 - Python package compiles.
 - Repo contains no demo infrastructure, scenario jobs, sample data, expected findings, or validation harness.
 
@@ -84,13 +85,13 @@ This repo does not own:
 | 13. DevOps Agent docs | Done | harrier-emr-mcp | Integration doc and troubleshooting skill cover registration, Agent Space setup, tool allowlisting, examples, and safety. |
 | 15. Code analyzer | Done | harrier-emr-mcp | Fetches Spark job source and dependency files via GitHub; scans for collect/toPandas/coalesce/join/JDBC/cache patterns; maps Python and JVM stack traces; detects missing dependencies from log evidence; returns code evidence and code recommendations. Strictly read-only. |
 | 16. IAM analyzer | Done | harrier-emr-mcp | Parses S3 AccessDenied and KMS AccessDenied evidence; extracts bucket/prefix/key and KMS ARN; identifies EMR role; generates least-privilege IAM and KMS policy recommendation JSON. Advisory only. |
+| 17. DB analyzer | Done | harrier-emr-mcp | Read-only PostgreSQL diagnostics: pg_stat_activity, lock tree, table stats, EXPLAIN (SELECT only); detects lock contention, long queries, JDBC partition hotspots, missing indexes, join spill; all SELECT-only queries; credential redaction; PR-ready recommendations with rollback SQL. |
 
 ## Next Session Start Here
 
 Recommended next task:
 
-1. Implement Slice 17: DB Analyzer — read-only PostgreSQL diagnostics via `pg_stat_activity`, lock detection, JDBC partition hotspot, EXPLAIN plans, and missing index signals.
-2. Implement Slice 18: Bedrock Reasoning Layer — structured evidence in, validated JSON recommendations out, with fallback to rule-based output.
+1. Implement Slice 18: Bedrock Reasoning Layer — structured evidence in, validated JSON recommendations out, with fallback to rule-based output on failure or unsafe Bedrock response.
 
 ## Open Questions
 
