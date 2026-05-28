@@ -1,2 +1,102 @@
-# Placeholder for least-privilege same-account Harrier task role.
+# ECS task execution role — used by the ECS agent to pull images and write logs
+resource "aws_iam_role" "harrier_execution" {
+  name = "harrier-emr-mcp-task-execution"
 
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect    = "Allow"
+      Principal = { Service = "ecs-tasks.amazonaws.com" }
+      Action    = "sts:AssumeRole"
+    }]
+  })
+
+  tags = local.tags
+}
+
+resource "aws_iam_role_policy_attachment" "harrier_execution" {
+  role       = aws_iam_role.harrier_execution.name
+  policy_arn = "arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy"
+}
+
+# ECS task role — what the Harrier process itself can do
+resource "aws_iam_role" "harrier_task" {
+  name = "harrier-emr-mcp-task"
+
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect    = "Allow"
+      Principal = { Service = "ecs-tasks.amazonaws.com" }
+      Action    = "sts:AssumeRole"
+    }]
+  })
+
+  tags = local.tags
+}
+
+resource "aws_iam_role_policy" "harrier_task" {
+  name = "harrier-emr-mcp-task-policy"
+  role = aws_iam_role.harrier_task.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid    = "EMRRead"
+        Effect = "Allow"
+        Action = [
+          "elasticmapreduce:DescribeCluster",
+          "elasticmapreduce:ListSteps",
+          "elasticmapreduce:DescribeStep",
+          "elasticmapreduce:ListInstances",
+          "elasticmapreduce:ListInstanceGroups",
+        ]
+        Resource = "*"
+      },
+      {
+        Sid    = "S3LogsRead"
+        Effect = "Allow"
+        Action = [
+          "s3:GetObject",
+          "s3:ListBucket",
+          "s3:GetBucketLocation",
+        ]
+        Resource = "*"
+      },
+      {
+        Sid    = "CloudWatchMetrics"
+        Effect = "Allow"
+        Action = [
+          "cloudwatch:GetMetricData",
+          "cloudwatch:GetMetricStatistics",
+          "cloudwatch:ListMetrics",
+        ]
+        Resource = "*"
+      },
+      {
+        Sid    = "CloudWatchLogs"
+        Effect = "Allow"
+        Action = [
+          "logs:GetLogEvents",
+          "logs:FilterLogEvents",
+          "logs:DescribeLogGroups",
+          "logs:DescribeLogStreams",
+        ]
+        Resource = "*"
+      },
+      {
+        Sid    = "BedrockInvoke"
+        Effect = "Allow"
+        Action = ["bedrock:InvokeModel"]
+        Resource = "*"
+      },
+      {
+        Sid    = "SecretsManager"
+        Effect = "Allow"
+        Action = ["secretsmanager:GetSecretValue"]
+        Resource = "arn:aws:secretsmanager:*:*:secret:harrier/*"
+      },
+    ]
+  })
+}
