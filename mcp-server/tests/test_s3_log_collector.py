@@ -309,3 +309,49 @@ def test_db_sql_plan_signal_is_collected_from_cluster_stdout():
 
     assert result.evidence[0].signal == "Log contains JDBC or database error evidence."
     assert "sequential scan" in result.evidence[0].excerpt
+
+
+def test_data_skew_signal_is_collected_from_cluster_stdout():
+    client = s3_client()
+    stubber = Stubber(client)
+    stdout_key = f"{PREFIX}containers/{APPLICATION_ID}/container_01/stdout.gz"
+    add_list(stubber, [obj(stdout_key)])
+    add_get(
+        stubber,
+        stdout_key,
+        gzip.compress(b"data skew detected; skew ratio 100; hot partition; long-tail task"),
+    )
+
+    with stubber:
+        result = S3LogCollector(client=client).collect_logs(
+            log_uri="s3://harrier-demo-logs/emr/",
+            cluster_id=CLUSTER_ID,
+            application_id=APPLICATION_ID,
+            deploy_mode="cluster",
+        )
+
+    assert result.evidence[0].signal == "Log contains a data skew or long-tail task signal."
+    assert "hot partition" in result.evidence[0].excerpt
+
+
+def test_livy_session_failure_signal_is_collected_from_client_step_log():
+    client = s3_client()
+    stubber = Stubber(client)
+    stderr_key = f"{PREFIX}steps/{STEP_ID}/stderr.gz"
+    add_list(stubber, [obj(stderr_key)])
+    add_get(
+        stubber,
+        stderr_key,
+        gzip.compress(b"Livy session failed while starting Spark batch for demo-livy-session"),
+    )
+
+    with stubber:
+        result = S3LogCollector(client=client).collect_logs(
+            log_uri="s3://harrier-demo-logs/emr/",
+            cluster_id=CLUSTER_ID,
+            step_id=STEP_ID,
+            deploy_mode="client",
+        )
+
+    assert result.evidence[0].signal == "Log contains Livy session failure evidence."
+    assert "Livy session failed" in result.evidence[0].excerpt

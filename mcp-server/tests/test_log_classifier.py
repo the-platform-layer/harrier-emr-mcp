@@ -8,12 +8,14 @@ def ev(
     text: str,
     *,
     source: str = "executor_logs",
+    source_uri: str = "s3://logs/example",
     severity: str = "medium",
     evidence_id: str = "ev-001",
 ) -> EvidenceItem:
     return EvidenceItem(
         id=evidence_id,
         source=source,
+        source_uri=source_uri,
         severity=severity,
         signal=text,
         excerpt=text,
@@ -69,6 +71,18 @@ def test_unknown_fallback_when_no_rule_matches():
     assert result.primary_finding.confidence == 0.1
     assert result.primary_finding.evidence_ids == ["ev-001"]
     assert result.warnings == ["No classifier rules matched the supplied evidence."]
+
+
+def test_source_uri_does_not_turn_generic_not_found_into_s3_path_missing():
+    result = classify_evidence([
+        ev(
+            "Configuration: resource-types.xml not found",
+            source="driver_logs",
+            source_uri="s3://harrier-demo-logs/emr/j-123/steps/s-123/stderr.gz",
+        )
+    ])
+
+    assert result.primary_finding.category == "UNKNOWN"
 
 
 def test_confidence_increases_with_multiple_evidence_items():

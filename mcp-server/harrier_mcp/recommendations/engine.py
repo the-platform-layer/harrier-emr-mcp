@@ -284,7 +284,7 @@ def _data_skew(finding: Finding) -> list[Recommendation]:
                 + note
             ),
             risk="low",
-            pr_ready=True,
+            pr_ready=False,
             validation_steps=[
                 "Re-run and verify stage task counts and runtime distribution.",
             ],
@@ -747,7 +747,7 @@ def _hdfs_full(finding: Finding) -> list[Recommendation]:
                 + note
             ),
             risk="low",
-            pr_ready=True,
+            pr_ready=False,
             validation_steps=[
                 "Confirm HDFS used space decreases after the job progresses past shuffle stages.",
             ],
@@ -764,7 +764,7 @@ def _db_connection_failure(finding: Finding) -> list[Recommendation]:
     return [
         Recommendation(
             recommendation_id=_rec_id(finding, 1),
-            type="RUNBOOK",
+            type="DB",
             title="Verify database endpoint, VPC routing, and security group rules",
             reason=(
                 "Spark cannot reach the database. This is often caused by an incorrect "
@@ -791,7 +791,7 @@ def _db_connection_failure(finding: Finding) -> list[Recommendation]:
                 + note
             ),
             risk="low",
-            pr_ready=True,
+            pr_ready=False,
             validation_steps=[
                 "Monitor pg_stat_activity or SHOW STATUS LIKE 'Threads_connected' during the job.",
                 "Confirm active connection count stays below max_connections.",
@@ -835,7 +835,7 @@ def _db_lock_timeout(finding: Finding) -> list[Recommendation]:
                 + note
             ),
             risk="low",
-            pr_ready=True,
+            pr_ready=False,
             validation_steps=[
                 "Re-run and confirm no lock timeout errors appear in executor logs.",
             ],
