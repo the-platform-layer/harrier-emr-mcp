@@ -295,6 +295,7 @@ def test_recommend_for_findings_single_finding():
         ("DEPENDENCY_VERSION_CONFLICT", "DEPENDENCY"),
         ("DB_MISSING_INDEX", "DB"),
         ("DB_BAD_SQL_PLAN", "DB"),
+        ("DB_PARTITION_HOTSPOT", "DB"),
         ("BOOTSTRAP_FAILURE", "RUNBOOK"),
         ("UNKNOWN", "RUNBOOK"),
     ],

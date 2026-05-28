@@ -851,7 +851,7 @@ def _db_partition_hotspot(finding: Finding) -> list[Recommendation]:
     return [
         Recommendation(
             recommendation_id=_rec_id(finding, 1),
-            type="SPARK_CONFIG",
+            type="DB",
             title="Fix JDBC numPartitions, partitionColumn, lowerBound, and upperBound",
             reason=(
                 "Poor JDBC partitioning forces a single executor to read the entire table "
