@@ -71,6 +71,16 @@ def test_parse_s3_uri():
     assert parsed.prefix == "emr"
 
 
+def test_parse_s3_uri_normalizes_legacy_hadoop_schemes():
+    s3n = parse_s3_uri("s3n://harrier-demo-logs/emr/")
+    s3a = parse_s3_uri("s3a://harrier-demo-logs/emr/")
+
+    assert s3n.bucket == "harrier-demo-logs"
+    assert s3n.prefix == "emr"
+    assert s3a.bucket == "harrier-demo-logs"
+    assert s3a.prefix == "emr"
+
+
 def test_normal_log_discovery_paginates_and_collects_pattern_evidence():
     client = s3_client()
     stubber = Stubber(client)
@@ -162,6 +172,34 @@ def test_cluster_mode_driver_log_discovery_prefers_container_logs():
     assert result.driver_log_layout == "cluster_yarn"
     assert [log.key for log in result.driver_logs] == [container_key]
     assert result.executor_logs == []
+
+
+def test_cluster_mode_infers_application_id_from_step_logs_before_reading_containers():
+    client = s3_client()
+    stubber = Stubber(client)
+    current_app = "application_1748300000000_0002"
+    stderr_key = f"{PREFIX}steps/{STEP_ID}/stderr.gz"
+    old_container_key = f"{PREFIX}containers/{APPLICATION_ID}/container_01/stderr.gz"
+    current_container_key = f"{PREFIX}containers/{current_app}/container_01/stderr.gz"
+    add_list(stubber, [obj(stderr_key), obj(old_container_key), obj(current_container_key)])
+    add_get(stubber, stderr_key, gzip.compress(f"Submitted application {current_app}".encode()))
+    add_get(stubber, current_container_key, gzip.compress(b"java.lang.OutOfMemoryError: Java heap space"))
+    add_get(stubber, stderr_key, gzip.compress(b"Application failed"))
+
+    with stubber:
+        result = S3LogCollector(client=client).collect_logs(
+            log_uri="s3n://harrier-demo-logs/emr/",
+            cluster_id=CLUSTER_ID,
+            step_id=STEP_ID,
+            deploy_mode="cluster",
+        )
+
+    assert result.application_id == current_app
+    assert [log.key for log in result.driver_logs] == [current_container_key]
+    assert old_container_key not in {log.key for log in result.executor_logs + result.driver_logs}
+    assert {item.signal for item in result.evidence} == {
+        "Log contains an out-of-memory or YARN memory kill signal.",
+    }
 
 
 def test_unknown_deploy_mode_with_both_layouts_is_ambiguous():

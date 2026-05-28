@@ -45,6 +45,7 @@ PERMISSION_ERROR_CODES = {
     "ExpiredTokenException",
 }
 NOT_FOUND_ERROR_CODES = {"NoSuchBucket", "NoSuchKey", "NotFound", "404"}
+APPLICATION_ID_RE = re.compile(r"application_\d+_\d+")
 
 
 @dataclass(frozen=True)
@@ -227,6 +228,23 @@ class S3LogCollector:
 
         step_logs = [item for item in summaries if item.role == "step"]
         controller_logs = [item for item in summaries if item.role == "controller"]
+        effective_application_id = application_id
+        if effective_application_id is None and deploy_mode != "client":
+            effective_application_id = self._infer_application_id_from_logs(
+                client,
+                parsed.bucket,
+                _prefer_driver_filenames(step_logs + controller_logs),
+                warnings,
+                max_bytes_per_log,
+            )
+        if effective_application_id != application_id:
+            summaries = [
+                _log_object_summary(parsed.bucket, obj, step_id, effective_application_id)
+                for obj in objects
+                if obj.get("Key")
+            ]
+            step_logs = [item for item in summaries if item.role == "step"]
+            controller_logs = [item for item in summaries if item.role == "controller"]
         container_logs = [item for item in summaries if item.role in {"container", "executor"}]
         inferred_deploy_mode, deploy_warnings = _infer_deploy_mode(
             deploy_mode,
@@ -267,7 +285,7 @@ class S3LogCollector:
             cluster_prefix=cluster_prefix,
             cluster_id=cluster_id,
             step_id=step_id,
-            application_id=application_id,
+            application_id=effective_application_id,
             requested_deploy_mode=deploy_mode,
             inferred_deploy_mode=inferred_deploy_mode,
             driver_log_layout=driver_layout,
@@ -355,6 +373,23 @@ class S3LogCollector:
 
         return evidence
 
+    def _infer_application_id_from_logs(
+        self,
+        client: Any,
+        bucket: str,
+        logs: list[LogObjectSummary],
+        warnings: list[S3LogWarning],
+        max_bytes_per_log: int,
+    ) -> str | None:
+        for log in logs:
+            text = self._read_log_excerpt(client, bucket, log, warnings, max_bytes_per_log)
+            if text is None:
+                continue
+            match = APPLICATION_ID_RE.search(text)
+            if match:
+                return match.group(0)
+        return None
+
     def _read_log_excerpt(
         self,
         client: Any,
@@ -419,7 +454,7 @@ def _classify_log_role(key: str, step_id: str | None, application_id: str | None
 
     if "container_" in lower_key or "/containers/" in lower_key:
         if application_id and application_id.lower() not in lower_key:
-            return "container"
+            return "unknown"
         return "executor"
 
     return "unknown"
