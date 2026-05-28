@@ -70,6 +70,15 @@ PATTERN_RULES = [
         severity="high",
     ),
     PatternRule(
+        name="s3_path_missing",
+        regex=re.compile(
+            r"(?i)(nosuchkey|no such key|path_not_found|"
+            r"path does not exist|input path does not exist)"
+        ),
+        signal="Log contains an S3 path missing or object-not-found signal.",
+        severity="medium",
+    ),
+    PatternRule(
         name="kms_access_denied",
         regex=re.compile(r"(?i)(kms.*access.?denied|access.?denied.*kms|kms:decrypt)"),
         signal="Log contains a KMS access denied signal.",
