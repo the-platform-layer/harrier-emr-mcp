@@ -94,17 +94,15 @@ current_task="$(aws ecs describe-task-definition \
   --query 'taskDefinition' \
   --output json)"
 
-new_task_def="$(echo "$current_task" | python3 - "$image_full" <<'PY'
+new_task_def="$(echo "$current_task" | python3 -c "
 import json, sys
-image = sys.argv[1]
-td = json.loads(sys.stdin.read())
-td["containerDefinitions"][0]["image"] = image
-for k in ("taskDefinitionArn","revision","status","requiresAttributes",
-          "placementConstraints","compatibilities","registeredAt","registeredBy"):
+td = json.load(sys.stdin)
+td['containerDefinitions'][0]['image'] = '${image_full}'
+for k in ('taskDefinitionArn','revision','status','requiresAttributes',
+          'placementConstraints','compatibilities','registeredAt','registeredBy'):
     td.pop(k, None)
 print(json.dumps(td))
-PY
-)"
+")"
 
 new_task_arn="$(aws ecs register-task-definition \
   --cli-input-json "$new_task_def" \
