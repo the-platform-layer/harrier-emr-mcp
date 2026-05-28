@@ -107,7 +107,11 @@ PATTERN_RULES = [
     ),
     PatternRule(
         name="db_issue",
-        regex=re.compile(r"(?i)(psqlexception|jdbc|deadlock|lock timeout|connection refused|too many connections)"),
+        regex=re.compile(
+            r"(?i)(psqlexception|jdbc|deadlock|lock timeout|connection refused|too many connections|"
+            r"bad sql plan|sequential scan|seq scan|nested loop|bad join order|explain.*json|"
+            r"stale statistics|missing index|large join|join spill|hash join spill|work_mem)"
+        ),
         signal="Log contains JDBC or database error evidence.",
         severity="high",
     ),
