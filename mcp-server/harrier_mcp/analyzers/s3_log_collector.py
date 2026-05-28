@@ -159,6 +159,11 @@ def create_s3_client(region: str | None = None):
 
 
 def parse_s3_uri(uri: str) -> S3LogUri:
+    # Normalize legacy Hadoop schemes (s3n://, s3a://) to s3://
+    for legacy in ("s3n://", "s3a://"):
+        if uri.startswith(legacy):
+            uri = "s3://" + uri[len(legacy):]
+            break
     if not uri.startswith("s3://"):
         raise ValueError("log_uri must start with s3://")
     without_scheme = uri.removeprefix("s3://")
