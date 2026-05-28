@@ -1039,7 +1039,7 @@ def _livy_session_failure(finding: Finding) -> list[Recommendation]:
                 + note
             ),
             risk="low",
-            pr_ready=True,
+            pr_ready=False,
             validation_steps=[
                 "Re-create the Livy session and confirm it stays alive through driver start.",
             ],

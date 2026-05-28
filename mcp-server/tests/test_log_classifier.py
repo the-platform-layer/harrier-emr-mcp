@@ -85,6 +85,18 @@ def test_source_uri_does_not_turn_generic_not_found_into_s3_path_missing():
     assert result.primary_finding.category == "UNKNOWN"
 
 
+def test_unrelated_not_found_near_s3_output_path_is_not_s3_path_missing():
+    result = classify_evidence([
+        ev(
+            "Configuration: resource-types.xml not found\n"
+            "Saving diagnostics to s3://harrier-demo-logs/emr/j-123/steps/s-123/output",
+            source="driver_logs",
+        )
+    ])
+
+    assert result.primary_finding.category == "UNKNOWN"
+
+
 def test_confidence_increases_with_multiple_evidence_items():
     one = classify_evidence(
         [
