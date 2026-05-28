@@ -391,27 +391,27 @@ Done when:
 
 ## Slice 16: IAM Analyzer
 
-Status: Not started
+Status: Done
 
 Goal: recommend least-privilege IAM/KMS fixes without applying changes.
 
 Tasks:
 
-- [ ] Create `harrier_mcp/analyzers/iam_analyzer.py`.
-- [ ] Parse S3 AccessDenied evidence.
-- [ ] Parse KMS AccessDenied evidence.
-- [ ] Extract bucket, prefix, key, and ARN where possible.
-- [ ] Identify likely EMR EC2 instance profile or runtime role.
-- [ ] Generate least-privilege policy recommendation JSON.
-- [ ] Include reason, risk, validation, and rollback.
-- [ ] Ensure no policy is applied.
-- [ ] Add S3 tests.
-- [ ] Add KMS tests.
+- [x] Create `harrier_mcp/analyzers/iam_analyzer.py`.
+- [x] Parse S3 AccessDenied evidence.
+- [x] Parse KMS AccessDenied evidence.
+- [x] Extract bucket, prefix, key, and ARN where possible.
+- [x] Identify likely EMR EC2 instance profile or runtime role.
+- [x] Generate least-privilege policy recommendation JSON.
+- [x] Include reason, risk, validation, and rollback.
+- [x] Ensure no policy is applied.
+- [x] Add S3 tests.
+- [x] Add KMS tests.
 
 Done when:
 
-- [ ] IAM analyzer returns recommendation snippets only.
-- [ ] Tests pass.
+- [x] IAM analyzer returns recommendation snippets only.
+- [x] Tests pass.
 
 ## Slice 17: DB Analyzer
 
