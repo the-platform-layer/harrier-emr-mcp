@@ -4,8 +4,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 from harrier_mcp.analyzers.cloudwatch_metrics import CloudWatchMetricCollectionResult
-from harrier_mcp.analyzers.code_analyzer import CodeAnalysisResult, CodeAnalyzer, CodeWarning
-from harrier_mcp.analyzers.db_analyzer import DBAnalysisResult, DBConnection, DBDiagnostics, DBWarning
+from harrier_mcp.analyzers.code_analyzer import CodeAnalysisResult
 from harrier_mcp.analyzers.emr_collector import (
     ClusterDetails,
     StepDetails,
@@ -14,8 +13,8 @@ from harrier_mcp.analyzers.emr_collector import (
 )
 from harrier_mcp.analyzers.s3_log_collector import S3LogCollectionResult
 from harrier_mcp.models.evidence import EvidenceItem
-from harrier_mcp.models.investigation import RepoContext, TimeWindow
-from harrier_mcp.models.recommendation import PatchHint, Recommendation
+from harrier_mcp.models.investigation import TimeWindow
+from harrier_mcp.models.recommendation import Recommendation
 from harrier_mcp.storage.local import LocalInvestigationStore, MemoryInvestigationStore
 from harrier_mcp.tools.get_evidence import get_evidence
 from harrier_mcp.tools.get_report import get_investigation_report
@@ -230,7 +229,7 @@ def test_code_analyzer_called_when_repo_context_provided():
     )
     fake_code = FakeCodeAnalyzer(evidence=[code_ev], recommendations=[code_rec])
 
-    response = start_emr_investigation(
+    start_emr_investigation(
         {
             "account_id": ACCOUNT_ID,
             "region": REGION,
@@ -285,7 +284,7 @@ def test_db_analyzer_called_when_db_connection_injected():
         ],
     })
 
-    response = start_emr_investigation(
+    start_emr_investigation(
         {"account_id": ACCOUNT_ID, "region": REGION, "cluster_id": CLUSTER_ID, "step_id": STEP_ID},
         services=InvestigationServices(
             emr_collector=FakeEMRCollector(),
@@ -307,7 +306,7 @@ def test_db_analyzer_called_when_db_connection_injected():
 
 def test_db_analyzer_skipped_when_no_database_connection():
     store = MemoryInvestigationStore()
-    response = start_emr_investigation(
+    start_emr_investigation(
         {"account_id": ACCOUNT_ID, "region": REGION, "cluster_id": CLUSTER_ID, "step_id": STEP_ID},
         services=InvestigationServices(
             emr_collector=FakeEMRCollector(),

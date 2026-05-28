@@ -3,18 +3,13 @@
 from __future__ import annotations
 
 import re
-from datetime import datetime, timezone
 from typing import Any
 
-import pytest
 
 from harrier_mcp.analyzers.db_analyzer import (
     DBConfig,
     DBConnection,
     DBAnalysisResult,
-    DBFinding,
-    ExplainNode,
-    TableStats,
     analyze_db,
     _redact_query,
     _safe_msg,
@@ -77,7 +72,6 @@ class SelectiveErrorMock:
 
 
 def _make_log_evidence(signal: str = "jdbc_no_partition", excerpt: str = "") -> EvidenceItem:
-    from datetime import datetime
     return EvidenceItem(
         id="ev-log-001",
         source="s3_log_collector",

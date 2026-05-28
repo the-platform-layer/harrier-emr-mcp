@@ -18,7 +18,7 @@ from pydantic import BaseModel, Field
 
 from harrier_mcp.models.evidence import EvidenceItem, EvidenceSeverity
 from harrier_mcp.models.investigation import RepoContext
-from harrier_mcp.models.recommendation import PatchHint, Recommendation
+from harrier_mcp.models.recommendation import Recommendation
 from harrier_mcp.safety.redaction import redact
 
 

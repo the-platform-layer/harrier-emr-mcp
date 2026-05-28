@@ -15,10 +15,8 @@ from __future__ import annotations
 
 import json
 import re
-import textwrap
 import uuid
-from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import datetime
 from typing import Any, Literal, Protocol, runtime_checkable
 
 from pydantic import BaseModel, Field
@@ -587,8 +585,8 @@ def _classify_jdbc_partition_hotspot(
                     file="spark/jobs/jdbc_reader.py",
                     changes=[
                         "# Replace single-partition JDBC read with partitioned read:",
-                        f'# df = spark.read.format("jdbc") \\',
-                        f'#     .option("url", jdbc_url) \\',
+                        '# df = spark.read.format("jdbc") \\',
+                        '#     .option("url", jdbc_url) \\',
                         f'#     .option("dbtable", "{table_ref}") \\',
                         '#     .option("partitionColumn", "<numeric_column>") \\',
                         '#     .option("lowerBound", "<min_value>") \\',
@@ -815,7 +813,7 @@ def _detect_missing_indexes(
                             "Re-run EXPLAIN and confirm index usage.",
                         ],
                         rollback_steps=[
-                            f"DROP INDEX CONCURRENTLY <index_name> to remove the index.",
+                            "DROP INDEX CONCURRENTLY <index_name> to remove the index.",
                         ],
                         patch_hint=PatchHint(
                             file="sql/migrations/add_indexes.sql",
