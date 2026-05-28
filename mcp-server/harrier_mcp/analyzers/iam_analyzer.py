@@ -11,7 +11,6 @@ from __future__ import annotations
 
 import json
 import re
-import uuid
 from typing import Literal
 
 from pydantic import BaseModel, Field
@@ -158,7 +157,7 @@ def _process_s3_finding(item: EvidenceItem, text: str, result: IAMAnalysisResult
         result.warnings.append(
             IAMWarning(
                 code="NO_BUCKET_EXTRACTED",
-                message=f"S3 AccessDenied evidence did not contain a parseable bucket name.",
+                message="S3 AccessDenied evidence did not contain a parseable bucket name.",
                 evidence_id=item.id,
             )
         )
@@ -237,7 +236,7 @@ def _build_s3_recommendations(result: IAMAnalysisResult) -> None:
                 risk="low",
                 pr_ready=True,
                 validation_steps=[
-                    f"Re-run the failing EMR step and confirm no S3 AccessDenied errors.",
+                    "Re-run the failing EMR step and confirm no S3 AccessDenied errors.",
                     f"Run `aws s3 ls s3://{finding.bucket}/{(finding.prefix or '').lstrip('/')}` "
                     "from the EMR primary node to verify access.",
                     "Check AWS CloudTrail for s3:GetObject or s3:ListBucket deny events "

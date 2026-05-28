@@ -30,7 +30,7 @@ from botocore.exceptions import ClientError
 from pydantic import BaseModel, Field, ValidationError
 
 from harrier_mcp.models.finding import Finding
-from harrier_mcp.models.recommendation import PatchHint, Recommendation
+from harrier_mcp.models.recommendation import Recommendation
 from harrier_mcp.models.report import InvestigationReport
 
 logger = logging.getLogger(__name__)

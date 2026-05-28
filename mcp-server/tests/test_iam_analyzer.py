@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 
-import pytest
 
 from harrier_mcp.analyzers.iam_analyzer import (
     IAMAnalysisResult,
@@ -54,7 +53,7 @@ def s3_denied_ev(bucket: str = "demo-bucket", path: str = "/raw/events.csv") -> 
 
 def kms_denied_ev(key_arn: str = KMS_KEY_ARN) -> EvidenceItem:
     return ev(
-        f"AccessDeniedException calling kms:Decrypt for encrypted S3 data",
+        "AccessDeniedException calling kms:Decrypt for encrypted S3 data",
         excerpt=(
             f"User: arn:aws:sts::{ACCOUNT_ID}:assumed-role/EMR_EC2_DefaultRole/i-abc "
             f"is not authorized to perform: kms:Decrypt on resource: {key_arn}"
@@ -385,7 +384,7 @@ class TestKMSAnalysis:
     def test_kms_finding_without_arn_still_produces_recommendation(self):
         no_arn_ev = ev(
             "AccessDeniedException calling kms:Decrypt for encrypted S3 data",
-            excerpt=f"User assumed-role/EMR_EC2_DefaultRole/i-abc not authorized for kms:Decrypt",
+            excerpt="User assumed-role/EMR_EC2_DefaultRole/i-abc not authorized for kms:Decrypt",
         )
         result = analyze_iam([no_arn_ev])
         kms_recs = [r for r in result.recommendations if r.type == "KMS"]

@@ -2,14 +2,11 @@
 
 from __future__ import annotations
 
-import pytest
 
 from harrier_mcp.analyzers.code_analyzer import (
     DEPENDENCY_FILES,
     CodeAnalyzer,
-    CodeWarning,
     FileReader,
-    StackTraceRef,
     _dependency_present,
     _jdbc_has_partitioning,
     _looks_like_repo_file,

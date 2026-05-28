@@ -5,9 +5,7 @@ from __future__ import annotations
 import io
 import json
 from typing import Any
-from unittest.mock import MagicMock
 
-import pytest
 
 from harrier_mcp.bedrock.reasoning import (
     BedrockClient,
@@ -18,10 +16,7 @@ from harrier_mcp.bedrock.reasoning import (
     _check_safety,
     _extract_text,
     _parse_and_validate,
-    _serialise_evidence,
-    _serialise_findings,
     refine_report,
-    MAX_EXCERPT_CHARS,
 )
 from harrier_mcp.models.evidence import EvidenceItem
 from harrier_mcp.models.finding import Finding
@@ -741,7 +736,6 @@ class TestPromptInjection:
         assert result.bedrock_used is False
 
     def test_hallucinated_recommendation_id_not_added(self):
-        from harrier_mcp.bedrock.reasoning import BedrockRecommendation
         body = json.dumps({
             "content": [{
                 "type": "text",

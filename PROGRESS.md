@@ -6,7 +6,7 @@ Detailed implementation checklists live in [TASKS.md](TASKS.md).
 
 ## Current State
 
-Status: Slice 18 complete.
+Status: Slice 18 complete; end-to-end analyzer/reasoning pipeline wired.
 
 Remote: https://github.com/the-platform-layer/harrier-emr-mcp
 
@@ -30,7 +30,10 @@ Last verified:
 - IAM analyzer is implemented: parses S3 AccessDenied and KMS AccessDenied evidence, extracts bucket/prefix/key and KMS ARN, identifies EMR role (from explicit arg or evidence), and generates least-privilege IAM identity-based and KMS key policy recommendation JSON. Produces separate S3 (type=IAM) and KMS (type=KMS, two policy blocks) recommendations. Strictly advisory — never applies or modifies any policy.
 - DB analyzer is implemented: read-only PostgreSQL diagnostics via `DBConnection` protocol (psycopg2 real adapter + mock for tests); queries pg_stat_activity, pg_locks, pg_stat_user_tables, and EXPLAIN (FORMAT JSON, ANALYZE false); detects lock contention, long-running queries, JDBC partition hotspots, large join/nested-loop spill, missing indexes, and sequential scans; maps to DB_CONNECTION_FAILURE, DB_LOCK_TIMEOUT, DB_PARTITION_HOTSPOT, DB_LARGE_JOIN_SPILL, DB_QUERY_PERFORMANCE, DB_MISSING_INDEX; all queries are SELECT-only; credential material is redacted; recommendations include PR-ready patch hints with rollback SQL.
 - Bedrock reasoning layer is implemented: `refine_report` accepts a structured InvestigationReport, sends redacted evidence excerpts labelled [UNTRUSTED] to Amazon Bedrock (Claude 3.5 Sonnet on Bedrock), validates strict JSON output against `BedrockOutput` Pydantic model, runs safety checks for dangerous mutation phrases and plaintext secrets, discards hallucinated recommendation IDs, and never overwrites type/risk/pr_ready/patch_hint from the original rule-based output. Falls back transparently to the original report on any failure.
+- End-to-end pipeline includes optional code analyzer, optional DB analyzer, deterministic classifier/recommendation generation, and optional Bedrock report refinement before report persistence.
 - Python package compiles.
+- Unit test suite passes with 399 tests.
+- Ruff lint passes.
 - Repo contains no demo infrastructure, scenario jobs, sample data, expected findings, or validation harness.
 
 ## Decisions
@@ -93,8 +96,8 @@ This repo does not own:
 
 Recommended next task:
 
-1. Wire end-to-end: integrate DB analyzer and Bedrock reasoning layer into `harrier_start_emr_investigation` so the full pipeline runs top-to-bottom.
-2. Deploy to ECS Fargate and validate the MCP server is reachable over Streamable HTTP.
+1. Deploy to ECS Fargate and validate the MCP server is reachable over Streamable HTTP.
+2. Run the demo repo Slice 19 validation harness against a live scenario and this MCP endpoint.
 
 ## Open Questions
 
@@ -108,5 +111,6 @@ Recommended next task:
 cd /Users/pinakimukherjee/Documents/Workspace/harrier-emr-mcp/mcp-server
 python3 -m pytest
 python3 -m compileall harrier_mcp
+python3 -m ruff check .
 ../scripts/local-run.sh
 ```
