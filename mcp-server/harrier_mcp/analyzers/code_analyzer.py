@@ -18,7 +18,7 @@ from pydantic import BaseModel, Field
 
 from harrier_mcp.models.evidence import EvidenceItem, EvidenceSeverity
 from harrier_mcp.models.investigation import RepoContext
-from harrier_mcp.models.tool_contracts import RecommendationSummary
+from harrier_mcp.models.recommendation import PatchHint, Recommendation
 from harrier_mcp.safety.redaction import redact
 
 
@@ -76,7 +76,7 @@ class CodeAnalysisResult(BaseModel):
     stack_trace_refs: list[StackTraceRef] = Field(default_factory=list)
     missing_dependencies: list[str] = Field(default_factory=list)
     warnings: list[CodeWarning] = Field(default_factory=list)
-    recommendations: list[RecommendationSummary] = Field(default_factory=list)
+    recommendations: list[Recommendation] = Field(default_factory=list)
 
 
 # ---------------------------------------------------------------------------
@@ -484,11 +484,15 @@ class CodeAnalyzer:
                 continue
             seen_titles.add(pattern.recommendation_title)
             result.recommendations.append(
-                RecommendationSummary(
+                Recommendation(
+                    recommendation_id=f"code-{_ev_id()}",
                     type=pattern.recommendation_type,  # type: ignore[arg-type]
                     title=pattern.recommendation_title,
-                    risk=pattern.risk,
+                    reason=f"Code pattern `{pattern.name}` detected in Spark job source. Evidence: {item.id}.",
+                    risk=pattern.risk,  # type: ignore[arg-type]
                     pr_ready=True,
+                    validation_steps=["Re-run the Spark job and confirm the pattern is no longer present."],
+                    rollback_steps=["Revert the code change if the job performance regresses."],
                 )
             )
 
@@ -497,11 +501,18 @@ class CodeAnalyzer:
             if title not in seen_titles:
                 seen_titles.add(title)
                 result.recommendations.append(
-                    RecommendationSummary(
+                    Recommendation(
+                        recommendation_id=f"code-dep-{_ev_id()}",
                         type="DEPENDENCY",
                         title=title,
+                        reason=(
+                            f"Missing packages detected in log evidence: {', '.join(result.missing_dependencies[:5])}. "
+                            "Add them to the dependency manifest or EMR bootstrap action."
+                        ),
                         risk="low",
                         pr_ready=True,
+                        validation_steps=["Re-run the Spark step and confirm the ImportError is gone."],
+                        rollback_steps=["Remove the added dependency if it causes version conflicts."],
                     )
                 )
 
