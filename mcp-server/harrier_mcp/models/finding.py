@@ -30,6 +30,8 @@ FindingCategory = Literal[
     "LIVY_SESSION_FAILURE",
     "BOOTSTRAP_FAILURE",
     "CLUSTER_CAPACITY",
+    "OUTPUT_PATH_CONFLICT",
+    "PYTHON_WORKER_CRASH",
     "UNKNOWN",
 ]
 

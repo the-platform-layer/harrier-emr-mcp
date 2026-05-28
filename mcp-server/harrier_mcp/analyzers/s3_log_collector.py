@@ -106,6 +106,25 @@ PATTERN_RULES = [
         severity="high",
     ),
     PatternRule(
+        name="python_worker_crash",
+        regex=re.compile(
+            r"(?i)(python worker.{0,80}(exited|crashed|died)|"
+            r"an exception was thrown from the python worker|"
+            r"pythonexception|python udf.{0,80}(failed|error|exception))"
+        ),
+        signal="Log contains a Python worker crash or unhandled UDF exception.",
+        severity="high",
+    ),
+    PatternRule(
+        name="output_path_conflict",
+        regex=re.compile(
+            r"(?i)(path.{0,120}already exists|already exists.{0,120}path|"
+            r"analysisexception.{0,80}already exists|\[path_already_exists\])"
+        ),
+        signal="Log contains an output path conflict (path already exists).",
+        severity="medium",
+    ),
+    PatternRule(
         name="hdfs_full",
         regex=re.compile(r"(?i)(no space left on device|disk.?full|hdfs.*space)"),
         signal="Log contains local disk or HDFS capacity pressure.",
