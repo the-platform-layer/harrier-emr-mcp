@@ -31,7 +31,7 @@ class HarrierConfig(BaseModel):
             enable_bedrock_reasoning=_env_bool("HARRIER_ENABLE_BEDROCK_REASONING", False),
             allow_pr_creation=_env_bool("HARRIER_ALLOW_PR_CREATION", False),
             pr_repo_allowlist=_env_list("HARRIER_PR_REPO_ALLOWLIST"),
-            github_token=os.getenv("HARRIER_GITHUB_TOKEN") or os.getenv("GITHUB_TOKEN"),
+            github_token=_env_optional_str("HARRIER_GITHUB_TOKEN") or _env_optional_str("GITHUB_TOKEN"),
             github_api_url=os.getenv("HARRIER_GITHUB_API_URL", "https://api.github.com"),
         )
 
@@ -46,3 +46,11 @@ def _env_bool(name: str, default: bool) -> bool:
 def _env_list(name: str) -> list[str]:
     value = os.getenv(name, "")
     return [item.strip() for item in value.split(",") if item.strip()]
+
+
+def _env_optional_str(name: str) -> str | None:
+    value = os.getenv(name)
+    if value is None:
+        return None
+    stripped = value.strip()
+    return stripped or None
