@@ -101,6 +101,48 @@ def test_mocked_emr_incident_returns_evidence_root_cause_and_recommendations():
     assert filtered.evidence[0].linked_finding == "finding-001"
 
 
+def test_application_id_without_step_id_uses_collectors():
+    store = MemoryInvestigationStore()
+    emr = FakeEMRCollector()
+    s3_logs = FakeS3LogCollector(
+        evidence=[
+            EvidenceItem(
+                id="ev-log-001",
+                source="executor_logs",
+                severity="high",
+                signal="executor 1 java.lang.OutOfMemoryError: Java heap space",
+                excerpt="executor 1 java.lang.OutOfMemoryError: Java heap space",
+                redacted=True,
+            )
+        ]
+    )
+    services = InvestigationServices(
+        emr_collector=emr,
+        s3_log_collector=s3_logs,
+        cloudwatch_collector=FakeCloudWatchCollector(),
+        store=store,
+        investigation_id_factory=lambda: "inv-test-app-only",
+    )
+
+    response = start_emr_investigation(
+        {
+            "account_id": ACCOUNT_ID,
+            "region": REGION,
+            "cluster_id": CLUSTER_ID,
+            "application_id": "application_1748300000000_0001",
+            "deploy_mode": "cluster",
+        },
+        services=services,
+    )
+
+    assert response.root_cause.category == "EXECUTOR_OOM"
+    assert emr.cluster_called is True
+    assert emr.step_called is True
+    assert s3_logs.called_with["step_id"] is None
+    assert s3_logs.called_with["application_id"] == "application_1748300000000_0001"
+    assert s3_logs.called_with["deploy_mode"] == "cluster"
+
+
 def test_partial_collector_failure_stores_report_warnings():
     store = MemoryInvestigationStore()
     services = InvestigationServices(
