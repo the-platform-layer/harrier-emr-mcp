@@ -1265,6 +1265,60 @@ def _python_worker_crash(finding: Finding) -> list[Recommendation]:
     ]
 
 
+def _metastore_error(finding: Finding) -> list[Recommendation]:
+    note = _evidence_note(finding)
+    return [
+        Recommendation(
+            recommendation_id=_rec_id(finding, 1),
+            type="RUNBOOK",
+            title="Verify the table and database exist in the Glue Data Catalog",
+            reason=(
+                "The Spark job raised a table-not-found error against the Glue Data Catalog "
+                "or Hive metastore. The target table may have been deleted, renamed, or "
+                "never created. Confirm the database and table exist with the correct schema "
+                "before re-running the job."
+                + note
+            ),
+            risk="low",
+            pr_ready=False,
+            validation_steps=[
+                "Run: aws glue get-table --database-name <db> --name <table> to confirm the table exists.",
+                "Check the Glue Data Catalog in the AWS Console under the correct region.",
+                "Verify the EMR cluster's IAM role has glue:GetTable and glue:GetDatabase permissions.",
+            ],
+            rollback_steps=[],
+        ),
+        Recommendation(
+            recommendation_id=_rec_id(finding, 2),
+            type="CODE",
+            title="Correct the table or database reference in the Spark job",
+            reason=(
+                "If the table name or database is incorrect in the job code, update the "
+                "reference to match the actual Glue table path. Use the fully qualified "
+                "name (database.table) and prefer spark.read.table() over spark.sql() "
+                "for clearer error messages on catalog misses."
+                + note
+            ),
+            risk="low",
+            pr_ready=True,
+            validation_steps=[
+                "Re-run the job and confirm it reads the table without AnalysisException.",
+                "Verify the output row count matches the source table.",
+            ],
+            rollback_steps=[
+                "Revert the table reference change if it produces incorrect output.",
+            ],
+            patch_hint=PatchHint(
+                file="spark-jobs/",
+                changes=[
+                    "spark.table('correct_db.correct_table')  # fix fully qualified name",
+                    "Or: spark.read.table('catalog.database.table')  # Unity Catalog style",
+                ],
+            ),
+        ),
+    ]
+
+
 def _unknown(finding: Finding) -> list[Recommendation]:
     note = _evidence_note(finding)
     return [
@@ -1323,5 +1377,6 @@ _FACTORIES: dict[str, object] = {
     "CLUSTER_CAPACITY": _cluster_capacity,
     "OUTPUT_PATH_CONFLICT": _output_path_conflict,
     "PYTHON_WORKER_CRASH": _python_worker_crash,
+    "METASTORE_ERROR": _metastore_error,
     "UNKNOWN": _unknown,
 }

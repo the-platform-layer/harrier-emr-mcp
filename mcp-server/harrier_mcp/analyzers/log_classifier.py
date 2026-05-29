@@ -261,6 +261,20 @@ RULES: tuple[ClassificationRule, ...] = (
         base_confidence=0.86,
     ),
     ClassificationRule(
+        category="METASTORE_ERROR",
+        regex=re.compile(
+            r"(?is)(glue.{0,80}metastore|metastore.{0,80}error|"
+            r"table or view not found|nosuchTableException|nosuchDatabaseException|"
+            r"entitynotfoundexception.{0,160}(table|database)|"
+            r"(table|database).{0,80}not found.{0,80}(glue|catalog|metastore)|"
+            r"hive.*no such table|table.{0,40}not found in (database|catalog|glue))"
+        ),
+        summary="The Spark job references a table or database that does not exist in the Glue Data Catalog or Hive metastore.",
+        affected_component="glue-metastore",
+        severity="medium",
+        base_confidence=0.85,
+    ),
+    ClassificationRule(
         category="BOOTSTRAP_FAILURE",
         regex=re.compile(r"(?is)(bootstrap action|bootstrap failed|bootstrap script|on-node-startup).*?(failed|exit code|error)"),
         summary="An EMR bootstrap action failed before the job could run normally.",
