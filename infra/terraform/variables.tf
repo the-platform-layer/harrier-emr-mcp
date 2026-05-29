@@ -73,3 +73,13 @@ variable "pr_repo_allowlist" {
   description = "Comma-separated GitHub repositories where Harrier may create PRs when explicitly requested."
   default     = "the-platform-layer/harrier-emr-demo-lab"
 }
+
+variable "investigation_store_prefix" {
+  description = "S3 prefix used for durable Harrier investigation reports."
+  default     = "investigations"
+}
+
+variable "investigation_report_retention_days" {
+  description = "Number of days to retain durable Harrier investigation reports."
+  default     = 14
+}

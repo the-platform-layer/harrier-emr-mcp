@@ -16,7 +16,7 @@ def get_investigation_report(
     if report is None:
         return GetInvestigationReportResponse(
             investigation_id=request.investigation_id,
-            executive_summary="Investigation report was not found in local storage.",
+            executive_summary="Investigation report was not found in configured storage.",
             technical_summary="Run harrier_start_emr_investigation before requesting the report.",
             timeline=[],
             evidence=[],
