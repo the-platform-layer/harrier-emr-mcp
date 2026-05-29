@@ -47,6 +47,12 @@ resource "aws_ecs_task_definition" "harrier" {
       { name = "HARRIER_MCP_PATH", value = "/mcp" },
       { name = "AWS_REGION", value = var.aws_region },
       { name = "HARRIER_STORAGE_BACKEND", value = "local" },
+      { name = "HARRIER_ALLOW_PR_CREATION", value = "true" },
+      { name = "HARRIER_PR_REPO_ALLOWLIST", value = var.pr_repo_allowlist },
+    ]
+
+    secrets = [
+      { name = "HARRIER_GITHUB_TOKEN", valueFrom = aws_secretsmanager_secret.harrier_github_token.arn },
     ]
 
     logConfiguration = {

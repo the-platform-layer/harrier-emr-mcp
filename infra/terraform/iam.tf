@@ -19,6 +19,21 @@ resource "aws_iam_role_policy_attachment" "harrier_execution" {
   policy_arn = "arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy"
 }
 
+resource "aws_iam_role_policy" "harrier_execution_secrets" {
+  name = "harrier-emr-mcp-task-execution-secrets"
+  role = aws_iam_role.harrier_execution.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Sid      = "ReadContainerSecrets"
+      Effect   = "Allow"
+      Action   = ["secretsmanager:GetSecretValue"]
+      Resource = aws_secretsmanager_secret.harrier_github_token.arn
+    }]
+  })
+}
+
 # ECS task role — what the Harrier process itself can do
 resource "aws_iam_role" "harrier_task" {
   name = "harrier-emr-mcp-task"

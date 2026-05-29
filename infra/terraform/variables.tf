@@ -68,3 +68,8 @@ variable "ecr_repository_name" {
   description = "Name of the ECR repository"
   default     = "harrier-emr-mcp"
 }
+
+variable "pr_repo_allowlist" {
+  description = "Comma-separated GitHub repositories where Harrier may create PRs when explicitly requested."
+  default     = "the-platform-layer/harrier-emr-demo-lab"
+}
