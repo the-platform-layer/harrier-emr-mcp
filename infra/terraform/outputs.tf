@@ -8,13 +8,38 @@ output "ecr_repository_url" {
 }
 
 output "mcp_endpoint" {
-  description = "Harrier MCP Streamable HTTP endpoint"
+  description = "Legacy direct Harrier MCP Streamable HTTP endpoint on the ALB"
   value       = "http://${data.aws_lb.existing.dns_name}:${var.alb_listener_port}/mcp"
 }
 
+output "mcp_https_endpoint" {
+  description = "HTTPS Harrier MCP endpoint for AWS DevOps Agent registration"
+  value       = "${aws_apigatewayv2_api.harrier.api_endpoint}/mcp"
+}
+
 output "health_endpoint" {
-  description = "Harrier health check endpoint"
+  description = "Legacy direct Harrier health check endpoint on the ALB"
   value       = "http://${data.aws_lb.existing.dns_name}:${var.alb_listener_port}/health"
+}
+
+output "health_https_endpoint" {
+  description = "HTTPS Harrier health check endpoint through API Gateway"
+  value       = "${aws_apigatewayv2_api.harrier.api_endpoint}/health"
+}
+
+output "devops_agent_sigv4_role_arn" {
+  description = "IAM role for AWS DevOps Agent SigV4 MCP registration"
+  value       = aws_iam_role.devops_agent_mcp_invoke.arn
+}
+
+output "devops_agent_sigv4_service_name" {
+  description = "SigV4 service name for AWS DevOps Agent MCP registration"
+  value       = "execute-api"
+}
+
+output "devops_agent_sigv4_region" {
+  description = "SigV4 region for AWS DevOps Agent MCP registration"
+  value       = var.aws_region
 }
 
 output "ecs_cluster" {

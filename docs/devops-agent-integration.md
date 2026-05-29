@@ -18,13 +18,13 @@ Harrier exposes Streamable HTTP through the Python MCP SDK. The local default en
 http://127.0.0.1:8000/mcp
 ```
 
-For AWS DevOps Agent registration, deploy Harrier behind an HTTPS endpoint:
+For AWS DevOps Agent registration, deploy Harrier behind the Terraform-managed HTTPS API Gateway endpoint:
 
 ```text
-https://<harrier-domain>/mcp
+https://<api-id>.execute-api.<region>.amazonaws.com/mcp
 ```
 
-The intended Drop 1 AWS deployment shape is ECS Fargate running the MCP server behind an HTTPS entry point such as API Gateway or an ALB. If the endpoint is private, connect it to the Agent Space through the AWS DevOps Agent private connectivity flow rather than exposing it publicly.
+The Drop 1 AWS deployment shape is ECS Fargate running the MCP server behind the existing ALB, with API Gateway HTTP API providing the public HTTPS endpoint and AWS_IAM authorization. API Gateway reaches the ALB through a VPC Link.
 
 ## Server Configuration
 
@@ -56,9 +56,12 @@ Register Harrier as a custom MCP server at the AWS account level:
 2. Go to capability providers or MCP server registration.
 3. Add a custom MCP server.
 4. Set the name to `harrier_emr_mcp`.
-5. Set the endpoint to the deployed HTTPS Streamable HTTP URL, for example `https://<harrier-domain>/mcp`.
-6. Choose the authentication method that matches the deployment.
-7. Save the registration.
+5. Set the endpoint to the Terraform output `mcp_https_endpoint`.
+6. Choose AWS SigV4 authentication.
+7. Set Region to the Terraform output `devops_agent_sigv4_region`.
+8. Set Service Name to the Terraform output `devops_agent_sigv4_service_name`, which is `execute-api`.
+9. Choose the Terraform output `devops_agent_sigv4_role_arn` as the role AWS DevOps Agent assumes to sign requests.
+10. Save the registration.
 
 The registered server is shared by Agent Spaces in that AWS account. Agent Spaces then choose which tools to allowlist.
 
@@ -69,6 +72,13 @@ Use the narrowest auth model that fits the deployment.
 ### SigV4
 
 Use SigV4 when Harrier is fronted by API Gateway or another AWS service that can validate signed requests. Configure an IAM role that AWS DevOps Agent can assume and scope that role to invoke only the Harrier MCP endpoint.
+
+The Terraform deployment creates:
+
+- API Gateway HTTP API route `ANY /mcp` with `AWS_IAM` authorization.
+- API Gateway VPC Link to the existing Harrier ALB listener.
+- IAM role `harrier-emr-mcp-devops-agent-invoke` trusted by `aidevops.amazonaws.com`.
+- IAM policy permitting `execute-api:Invoke` only on the Harrier MCP API routes.
 
 ### API Key Or Bearer Token
 

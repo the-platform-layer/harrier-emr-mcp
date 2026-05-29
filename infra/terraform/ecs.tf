@@ -41,11 +41,11 @@ resource "aws_ecs_task_definition" "harrier" {
     }]
 
     environment = [
-      { name = "HARRIER_MCP_TRANSPORT",   value = "streamable-http" },
-      { name = "HARRIER_MCP_HOST",        value = "0.0.0.0" },
-      { name = "HARRIER_MCP_PORT",        value = tostring(var.harrier_port) },
-      { name = "HARRIER_MCP_PATH",        value = "/mcp" },
-      { name = "AWS_REGION",              value = var.aws_region },
+      { name = "HARRIER_MCP_TRANSPORT", value = "streamable-http" },
+      { name = "HARRIER_MCP_HOST", value = "0.0.0.0" },
+      { name = "HARRIER_MCP_PORT", value = tostring(var.harrier_port) },
+      { name = "HARRIER_MCP_PATH", value = "/mcp" },
+      { name = "AWS_REGION", value = var.aws_region },
       { name = "HARRIER_STORAGE_BACKEND", value = "local" },
     ]
 

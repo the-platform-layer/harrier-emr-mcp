@@ -130,12 +130,19 @@ alb_dns="$(aws elbv2 describe-load-balancers \
   --names devops-agent-demo-demo-s4-alb \
   --query 'LoadBalancers[0].DNSName' \
   --output text)"
+cd "$tf_dir"
+mcp_https_endpoint="$(terraform output -raw mcp_https_endpoint)"
+health_https_endpoint="$(terraform output -raw health_https_endpoint)"
+devops_agent_sigv4_role_arn="$(terraform output -raw devops_agent_sigv4_role_arn)"
+cd "$repo_root"
 
 echo ""
 echo "╔══════════════════════════════════════════════════════════════════╗"
 echo "║   Deploy complete                                                ║"
 echo "╠══════════════════════════════════════════════════════════════════╣"
 echo "  Image tag  : $image_tag"
-echo "  MCP URL    : http://${alb_dns}:8080/mcp"
-echo "  Health URL : http://${alb_dns}:8080/health"
+echo "  MCP HTTPS  : ${mcp_https_endpoint}"
+echo "  Health HTTPS: ${health_https_endpoint}"
+echo "  SigV4 role : ${devops_agent_sigv4_role_arn}"
+echo "  Direct MCP : http://${alb_dns}:8080/mcp"
 echo "╚══════════════════════════════════════════════════════════════════╝"
