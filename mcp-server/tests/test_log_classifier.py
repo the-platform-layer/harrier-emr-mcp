@@ -49,6 +49,11 @@ def ev(
         ("LIVY_SESSION_FAILURE", "Livy session failed while starting Spark batch", "controller_logs"),
         ("BOOTSTRAP_FAILURE", "Bootstrap action failed with exit code 1", "controller_logs"),
         ("CLUSTER_CAPACITY", "YARN pending containers due to insufficient capacity", "metrics"),
+        (
+            "METASTORE_ERROR",
+            "EntityNotFoundException: Table orders not found in database analytics in Glue Data Catalog",
+            "driver_logs",
+        ),
         ("RUNNING_JOB_DATA_DELAY", "Still running with active stage long-tail tasks and oversized partition", "spark"),
         ("RUNNING_JOB_RESOURCE_DELAY", "Still running with pending containers and resource pressure", "metrics"),
         ("RUNNING_JOB_DB_DELAY", "Spark JDBC stage is active and database query has been active 900 seconds", "db"),
