@@ -48,6 +48,8 @@ Track current build state in [PROGRESS.md](PROGRESS.md).
 
 Track slice implementation tasks in [TASKS.md](TASKS.md).
 
+Recurring issue findings and durable fixes are archived in [knowledgebase/](knowledgebase/). See [docs/known-issue-archive.md](docs/known-issue-archive.md) for the workflow that turns an `UNKNOWN` or recurring incident into a reviewed KB record, classifier rule, recommendation, demo scenario, and regression test.
+
 ## Deployment Target
 
 Drop 1 deploys the MCP server to ECS Fargate behind the existing ALB, then exposes it through API Gateway HTTP API as an HTTPS MCP endpoint with AWS_IAM authorization for AWS DevOps Agent SigV4 registration.
