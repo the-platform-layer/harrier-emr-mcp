@@ -3,6 +3,11 @@ variable "aws_region" {
   default     = "ap-southeast-2"
 }
 
+variable "devops_agent_source_arn_region" {
+  description = "Region segment used in the DevOps Agent SourceArn trust condition. Use * when the Agent Space/control plane region may differ from the MCP/API Gateway region."
+  default     = "*"
+}
+
 variable "vpc_id" {
   description = "VPC ID where the ECS service runs (devops-agent-demo VPC)"
   default     = "vpc-08b77bbf6e8dea3ce"
