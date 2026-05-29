@@ -32,6 +32,7 @@ FindingCategory = Literal[
     "CLUSTER_CAPACITY",
     "OUTPUT_PATH_CONFLICT",
     "PYTHON_WORKER_CRASH",
+    "METASTORE_ERROR",
     "UNKNOWN",
 ]
 
