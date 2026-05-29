@@ -155,6 +155,17 @@ PATTERN_RULES = [
         signal="Log contains Livy session failure evidence.",
         severity="high",
     ),
+    PatternRule(
+        name="metastore_error",
+        regex=re.compile(
+            r"(?i)(table or view not found|\[table_or_view_not_found\]|"
+            r"nosuchTableException|nosuchDatabaseException|"
+            r"entitynotfoundexception.{0,80}(table|database)|"
+            r"glue.{0,80}metastore|table.{0,40}not found in (database|catalog|glue))"
+        ),
+        signal="Log contains a Glue Data Catalog or Hive metastore table-not-found signal.",
+        severity="medium",
+    ),
 ]
 
 

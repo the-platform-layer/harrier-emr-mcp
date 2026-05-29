@@ -338,6 +338,31 @@ def test_db_sql_plan_signal_is_collected_from_cluster_stdout():
     assert "sequential scan" in result.evidence[0].excerpt
 
 
+def test_metastore_signal_is_collected_from_client_driver_log():
+    client = s3_client()
+    stubber = Stubber(client)
+    stderr_key = f"{PREFIX}steps/{STEP_ID}/stderr.gz"
+    add_list(stubber, [obj(stderr_key)])
+    add_get(
+        stubber,
+        stderr_key,
+        gzip.compress(
+            b"EntityNotFoundException: Table orders not found in database analytics in Glue Data Catalog"
+        ),
+    )
+
+    with stubber:
+        result = S3LogCollector(client=client).collect_logs(
+            log_uri="s3://harrier-demo-logs/emr/",
+            cluster_id=CLUSTER_ID,
+            step_id=STEP_ID,
+            deploy_mode="client",
+        )
+
+    assert result.evidence[0].signal == "Log contains a Glue Data Catalog or Hive metastore table-not-found signal."
+    assert "EntityNotFoundException" in result.evidence[0].excerpt
+
+
 def test_data_skew_signal_is_collected_from_cluster_stdout():
     client = s3_client()
     stubber = Stubber(client)
