@@ -137,6 +137,14 @@ Example prompt:
 Investigate EMR cluster j-1234567890 in ap-southeast-2. The failed step is s-ABC123. Tell me the likely Spark root cause, supporting evidence, and whether a PR-ready fix is available.
 ```
 
+Spark engineers can also start from a YARN application id:
+
+```text
+Use Harrier to investigate Spark application application_1234567890000_0042 on EMR cluster j-1234567890 in ap-southeast-2. The deploy mode is cluster. Tell me the likely root cause, supporting evidence, confidence, and whether a PR-ready fix is available.
+```
+
+When only `application_id` is known, include `cluster_id`, `region`, and deploy mode when available. A `step_id` is still useful for EMR step failure metadata and client-mode driver logs, but it is not required for cluster-mode YARN container log collection.
+
 ## Alarm-Triggered Flow
 
 1. A CloudWatch alarm, incident, ticket, or webhook creates an AWS DevOps Agent investigation with cluster id, region, time window, and step id when known.

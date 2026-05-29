@@ -322,13 +322,14 @@ def _should_return_running_evidence_gap(request: StartInvestigationRequest) -> b
     return (
         request.job_state == "running"
         and request.diagnostic_signals is None
+        and request.application_id is None
         and request.step_id is None
         and request.time_window is None
     )
 
 
 def _should_return_no_collector_evidence_gap(request: StartInvestigationRequest) -> bool:
-    return request.step_id is None and request.time_window is None
+    return request.application_id is None and request.step_id is None and request.time_window is None
 
 
 def _report(
