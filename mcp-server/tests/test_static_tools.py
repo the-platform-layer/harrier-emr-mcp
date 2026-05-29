@@ -84,7 +84,7 @@ def test_prepare_pr_blocks_missing_report():
     )
 
     assert result.status == "blocked"
-    assert result.reason == "Investigation report was not found in local storage."
+    assert result.reason == "Investigation report was not found in configured storage."
 
 
 def test_prepare_pr_blocks_non_dry_run():

@@ -18,7 +18,7 @@ def prepare_pr(
     if report is None:
         return PreparePrResponse(
             status="blocked",
-            reason="Investigation report was not found in local storage.",
+            reason="Investigation report was not found in configured storage.",
         )
 
     if request.dry_run:

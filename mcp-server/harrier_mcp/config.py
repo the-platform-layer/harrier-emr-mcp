@@ -13,6 +13,8 @@ class HarrierConfig(BaseModel):
     transport: Literal["stdio", "sse", "streamable-http"] = "streamable-http"
     aws_region: str = "ap-southeast-2"
     storage_backend: str = "local"
+    s3_store_bucket: str | None = None
+    s3_store_prefix: str = "investigations"
     enable_bedrock_reasoning: bool = False
     allow_pr_creation: bool = False
     pr_repo_allowlist: list[str] = Field(default_factory=list)
@@ -28,6 +30,9 @@ class HarrierConfig(BaseModel):
             transport=os.getenv("HARRIER_MCP_TRANSPORT", "streamable-http"),
             aws_region=os.getenv("AWS_REGION", os.getenv("AWS_DEFAULT_REGION", "ap-southeast-2")),
             storage_backend=os.getenv("HARRIER_STORAGE_BACKEND", "local"),
+            s3_store_bucket=_env_optional_str("HARRIER_S3_STORE_BUCKET"),
+            s3_store_prefix=os.getenv("HARRIER_S3_STORE_PREFIX", "investigations").strip("/")
+            or "investigations",
             enable_bedrock_reasoning=_env_bool("HARRIER_ENABLE_BEDROCK_REASONING", False),
             allow_pr_creation=_env_bool("HARRIER_ALLOW_PR_CREATION", False),
             pr_repo_allowlist=_env_list("HARRIER_PR_REPO_ALLOWLIST"),

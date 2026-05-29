@@ -80,6 +80,15 @@ resource "aws_iam_role_policy" "harrier_task" {
         Resource = "*"
       },
       {
+        Sid    = "InvestigationStoreWrite"
+        Effect = "Allow"
+        Action = [
+          "s3:PutObject",
+          "s3:GetObject",
+        ]
+        Resource = "${aws_s3_bucket.harrier_investigation_store.arn}/${var.investigation_store_prefix}/*"
+      },
+      {
         Sid    = "CloudWatchMetrics"
         Effect = "Allow"
         Action = [
