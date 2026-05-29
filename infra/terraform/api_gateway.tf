@@ -95,7 +95,7 @@ resource "aws_iam_role" "devops_agent_mcp_invoke" {
           "aws:SourceAccount" = data.aws_caller_identity.current.account_id
         }
         ArnLike = {
-          "aws:SourceArn" = "arn:aws:aidevops:${var.aws_region}:${data.aws_caller_identity.current.account_id}:service/*"
+          "aws:SourceArn" = "arn:aws:aidevops:${var.devops_agent_source_arn_region}:${data.aws_caller_identity.current.account_id}:service/*"
         }
       }
     }]

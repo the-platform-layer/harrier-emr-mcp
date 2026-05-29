@@ -65,6 +65,11 @@ Register Harrier as a custom MCP server at the AWS account level:
 
 The registered server is shared by Agent Spaces in that AWS account. Agent Spaces then choose which tools to allowlist.
 
+For the registration toggles:
+
+- Leave **Enable Dynamic Client Registration** off for the SigV4 setup. Harrier does not use OAuth DCR.
+- Leave **Connect to endpoint using a private connection** off for the current API Gateway endpoint. API Gateway is public HTTPS with AWS_IAM authorization; API Gateway reaches the ALB through VPC Link internally.
+
 ## Authentication Options
 
 Use the narrowest auth model that fits the deployment.
@@ -79,6 +84,8 @@ The Terraform deployment creates:
 - API Gateway VPC Link to the existing Harrier ALB listener.
 - IAM role `harrier-emr-mcp-devops-agent-invoke` trusted by `aidevops.amazonaws.com`.
 - IAM policy permitting `execute-api:Invoke` only on the Harrier MCP API routes.
+
+The trust policy keeps `aws:SourceAccount` scoped to the owning account and scopes `aws:SourceArn` to DevOps Agent `service/*` resources. Its region segment defaults to `*` because the DevOps Agent service/Agent Space region can differ from the API Gateway SigV4 signing region. The SigV4 registration region should still match the API Gateway endpoint region.
 
 ### API Key Or Bearer Token
 
