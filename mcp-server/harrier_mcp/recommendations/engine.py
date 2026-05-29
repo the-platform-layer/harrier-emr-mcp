@@ -50,6 +50,13 @@ def _evidence_note(finding: Finding) -> str:
     return f" Supporting evidence: {ids}."
 
 
+def _dag_patch_hint(changes: list[str]) -> PatchHint:
+    return PatchHint(
+        file="dags/",
+        changes=changes,
+    )
+
+
 # ---------------------------------------------------------------------------
 # Per-category factories
 # ---------------------------------------------------------------------------
@@ -387,6 +394,34 @@ def _running_job_data_delay(finding: Finding) -> list[Recommendation]:
                 "Revert code changes if output is incorrect.",
             ],
         ),
+        Recommendation(
+            recommendation_id=_rec_id(finding, 3),
+            type="DAG",
+            title="Add DAG-level size/skew guardrails before submitting the EMR step",
+            reason=(
+                "If this delay recurs for scheduled runs, the Airflow DAG should capture "
+                "input size and partition-shape signals before EMR submission so operators "
+                "can choose a larger partition count or a different run window deliberately."
+                + note
+            ),
+            risk="low",
+            pr_ready=True,
+            validation_steps=[
+                "Trigger the DAG in a non-production MWAA environment with the same run parameters.",
+                "Confirm the DAG emits the EMR step ID and Harrier context artifact after the precheck.",
+                "Verify the precheck does not block normal-sized inputs.",
+            ],
+            rollback_steps=[
+                "Disable or revert the precheck task if it blocks known-good scheduled runs.",
+            ],
+            patch_hint=_dag_patch_hint(
+                [
+                    "Add a pre-submit task that records input size, partition count, and optional skew hints.",
+                    "Pass partition or AQE overrides through dag_run.conf or task parameters instead of hard-coding them.",
+                    "Keep the EMR submit task idempotent and continue uploading the Harrier context artifact.",
+                ]
+            ),
+        ),
     ]
 
 
@@ -439,6 +474,35 @@ def _running_job_resource_delay(finding: Finding) -> list[Recommendation]:
             ],
             rollback_steps=[],
         ),
+        Recommendation(
+            recommendation_id=_rec_id(finding, 3),
+            type="DAG",
+            title="Limit DAG concurrency and add execution timeout around EMR submissions",
+            reason=(
+                "Resource-delay evidence can be caused by too many Airflow-triggered EMR "
+                "steps competing for the same YARN capacity. DAG-level pools, max_active_runs, "
+                "and execution_timeout settings can prevent overlapping runs from saturating "
+                "the cluster."
+                + note
+            ),
+            risk="low",
+            pr_ready=True,
+            validation_steps=[
+                "Trigger two DAG runs in the MWAA test environment and confirm the second run queues or fails fast as intended.",
+                "Verify the EMR step ID is still captured in the Harrier context artifact.",
+                "Confirm normal single-run latency is unchanged.",
+            ],
+            rollback_steps=[
+                "Revert the pool, max_active_runs, or timeout changes if scheduled throughput drops too far.",
+            ],
+            patch_hint=_dag_patch_hint(
+                [
+                    "Set max_active_runs=1 or route the EMR submit task through an Airflow pool scoped to the EMR cluster.",
+                    "Add execution_timeout and failure callbacks that include cluster_id, step_id, and application_id.",
+                    "Document the queueing behavior so operators know when a delay is orchestration-driven.",
+                ]
+            ),
+        ),
     ]
 
 
@@ -486,6 +550,35 @@ def _running_job_db_delay(finding: Finding) -> list[Recommendation]:
             rollback_steps=[
                 "Revert numPartitions to 1 if the parallel reads cause DB connection exhaustion.",
             ],
+        ),
+        Recommendation(
+            recommendation_id=_rec_id(finding, 3),
+            type="DAG",
+            title="Add a read-only DB preflight before the Spark JDBC task",
+            reason=(
+                "For recurring DB-side delays, the DAG can run a bounded read-only preflight "
+                "that records plan shape, stale statistics indicators, and expected input volume "
+                "before submitting the EMR step. This gives the DevOps Agent a stable artifact "
+                "to explain whether the delay is data, DB, or resource related."
+                + note
+            ),
+            risk="low",
+            pr_ready=True,
+            validation_steps=[
+                "Trigger the DAG in a test MWAA environment and confirm the preflight stores a redacted artifact.",
+                "Verify the preflight uses read-only credentials and times out before the EMR submit task.",
+                "Confirm Harrier still receives the EMR step context after the preflight.",
+            ],
+            rollback_steps=[
+                "Disable the DB preflight task if it adds too much latency or the read-only connection is unavailable.",
+            ],
+            patch_hint=_dag_patch_hint(
+                [
+                    "Add a short read-only DB diagnostics task before the EMR submit task.",
+                    "Store redacted plan/statistics metadata with the Airflow run context for Harrier.",
+                    "Gate the preflight with dag_run.conf so emergency reruns can bypass diagnostics if approved.",
+                ]
+            ),
         ),
     ]
 
@@ -597,6 +690,35 @@ def _s3_path_missing(finding: Finding) -> list[Recommendation]:
                 "Remove the check if it introduces unacceptable latency for large path trees.",
             ],
         ),
+        Recommendation(
+            recommendation_id=_rec_id(finding, 3),
+            type="DAG",
+            title="Add an Airflow input sensor or pre-submit S3 check",
+            reason=(
+                "When a missing S3 path is caused by upstream scheduling, the DAG should "
+                "wait for or validate the expected prefix before submitting the EMR step. "
+                "That fails earlier with a clearer orchestration error and avoids burning "
+                "cluster time on a known-missing input."
+                + note
+            ),
+            risk="low",
+            pr_ready=True,
+            validation_steps=[
+                "Trigger the DAG with a missing test prefix and confirm it stops before EMR submission.",
+                "Trigger the DAG with a valid prefix and confirm the EMR step is submitted normally.",
+                "Confirm Harrier context includes the skipped or submitted step state.",
+            ],
+            rollback_steps=[
+                "Remove the sensor or precheck task if it blocks legitimate late-arriving data.",
+            ],
+            patch_hint=_dag_patch_hint(
+                [
+                    "Add an S3 sensor or lightweight boto3 precheck before the EMR submit task.",
+                    "Use dag_run.conf, Variables, or dataset scheduling for the expected S3 prefix.",
+                    "Include the checked S3 path in the Harrier context artifact.",
+                ]
+            ),
+        ),
     ]
 
 
@@ -628,6 +750,33 @@ def _dependency_missing(finding: Finding) -> list[Recommendation]:
                 changes=[
                     "Add the missing package name and pin to a known-good version",
                 ],
+            ),
+        ),
+        Recommendation(
+            recommendation_id=_rec_id(finding, 2),
+            type="DAG",
+            title="Wire dependency artifacts into the DAG's EMR submit arguments",
+            reason=(
+                "If the dependency is packaged by orchestration rather than the Spark job "
+                "repo, the Airflow DAG should pass the reviewed --py-files, --jars, or "
+                "--packages artifact into the EMR step consistently for every run."
+                + note
+            ),
+            risk="low",
+            pr_ready=True,
+            validation_steps=[
+                "Trigger the DAG in a test MWAA environment and confirm the dependency artifact is present in the EMR step args.",
+                "Re-run the failing scenario and confirm the import/class loads without error.",
+            ],
+            rollback_steps=[
+                "Remove the added artifact reference from the DAG if it causes a version conflict.",
+            ],
+            patch_hint=_dag_patch_hint(
+                [
+                    "Add the approved dependency artifact to the EMR step's --py-files, --jars, or --packages argument.",
+                    "Prefer versioned S3 artifact URIs or immutable package versions over mutable latest paths.",
+                    "Keep dependency names out of Airflow Variables when they are part of reviewed release code.",
+                ]
             ),
         ),
     ]
@@ -949,6 +1098,35 @@ def _db_bad_sql_plan(finding: Finding) -> list[Recommendation]:
                 "Revert the query rewrite or migration if the optimizer chooses a worse plan.",
             ],
         ),
+        Recommendation(
+            recommendation_id=_rec_id(finding, 2),
+            type="DAG",
+            title="Add a DAG preflight that captures the SQL plan before Spark reads",
+            reason=(
+                "For recurring bad-plan incidents, the Airflow DAG can collect a bounded "
+                "read-only plan summary before submitting the Spark JDBC workload. The PR "
+                "should only add diagnostics and gating metadata; DBA-reviewed SQL changes "
+                "remain separate."
+                + note
+            ),
+            risk="low",
+            pr_ready=True,
+            validation_steps=[
+                "Trigger the DAG in a test MWAA environment and confirm the plan summary artifact is redacted.",
+                "Verify the preflight times out quickly and does not run write statements.",
+                "Confirm the Spark step still receives the same input parameters.",
+            ],
+            rollback_steps=[
+                "Disable the plan preflight if it adds too much latency or the read-only DB connection is unavailable.",
+            ],
+            patch_hint=_dag_patch_hint(
+                [
+                    "Add a bounded read-only SQL plan preflight before the EMR submit task.",
+                    "Attach the redacted plan summary to the Harrier investigation context.",
+                    "Keep schema or optimizer changes in reviewed DB migration files, not in the DAG task.",
+                ]
+            ),
+        ),
     ]
 
 
@@ -1201,6 +1379,34 @@ def _output_path_conflict(finding: Finding) -> list[Recommendation]:
             rollback_steps=[
                 "Restore from a backup if the deleted data was still needed.",
             ],
+        ),
+        Recommendation(
+            recommendation_id=_rec_id(finding, 3),
+            type="DAG",
+            title="Parameterize output paths with the Airflow run identity",
+            reason=(
+                "Output path conflicts often happen when a DAG reuses a static S3 prefix "
+                "across manual reruns. Passing the Airflow run_id, data interval, or a "
+                "business partition into the EMR step makes reruns idempotent without "
+                "manual cleanup."
+                + note
+            ),
+            risk="low",
+            pr_ready=True,
+            validation_steps=[
+                "Trigger two DAG runs with the same logical date and confirm they resolve to the intended output prefixes.",
+                "Verify downstream tasks read the chosen partition or latest-success marker correctly.",
+            ],
+            rollback_steps=[
+                "Revert the DAG parameterization if downstream consumers require the original static prefix.",
+            ],
+            patch_hint=_dag_patch_hint(
+                [
+                    "Pass Airflow run_id, data_interval_start, or an explicit output partition into the EMR step args.",
+                    "Avoid deleting existing S3 output from the DAG unless a reviewed cleanup task is explicitly approved.",
+                    "Record the final output path in the Harrier context artifact.",
+                ]
+            ),
         ),
     ]
 

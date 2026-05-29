@@ -3,7 +3,17 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 
-RecommendationType = Literal["SPARK_CONFIG", "CODE", "DEPENDENCY", "IAM", "KMS", "DB", "CLUSTER", "RUNBOOK"]
+RecommendationType = Literal[
+    "SPARK_CONFIG",
+    "CODE",
+    "DEPENDENCY",
+    "IAM",
+    "KMS",
+    "DB",
+    "CLUSTER",
+    "DAG",
+    "RUNBOOK",
+]
 
 
 class PatchHint(BaseModel):
@@ -21,4 +31,3 @@ class Recommendation(BaseModel):
     validation_steps: list[str] = Field(default_factory=list)
     rollback_steps: list[str] = Field(default_factory=list)
     patch_hint: PatchHint | None = None
-
