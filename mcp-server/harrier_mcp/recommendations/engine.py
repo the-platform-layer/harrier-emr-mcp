@@ -1341,6 +1341,27 @@ def _unknown(finding: Finding) -> list[Recommendation]:
             ],
             rollback_steps=[],
         ),
+        Recommendation(
+            recommendation_id=_rec_id(finding, 2),
+            type="RUNBOOK",
+            title="Archive the unknown finding if it recurs",
+            reason=(
+                "If this failure appears again with the same log, metric, DB, IAM, or "
+                "deploy-mode signal, archive the redacted report as a known issue and "
+                "promote the stable signal into Harrier's deterministic rule system. "
+                "Keep this as a human-reviewed workflow; UNKNOWN findings must not "
+                "produce PR-ready changes until a specific category is proven."
+                + note
+            ),
+            risk="low",
+            pr_ready=False,
+            validation_steps=[
+                "Create a KB draft with scripts/archive_known_issue.py create --title '<issue title>' --source-report <report.json>.",
+                "Identify the smallest stable signal that distinguishes this failure from existing categories.",
+                "Add a classifier rule, recommendation factory, MCP unit test, demo scenario, and expected findings before marking the KB entry promoted.",
+            ],
+            rollback_steps=[],
+        ),
     ]
 
 
