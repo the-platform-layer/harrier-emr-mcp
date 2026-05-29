@@ -310,9 +310,15 @@ def test_primary_recommendation_type(category, expected_type):
 
 @pytest.mark.parametrize(
     "category",
-    ["HDFS_FULL", "DB_CONNECTION_FAILURE", "DB_LOCK_TIMEOUT", "LIVY_SESSION_FAILURE"],
+    ["HDFS_FULL", "DB_CONNECTION_FAILURE", "DB_LOCK_TIMEOUT", "LIVY_SESSION_FAILURE", "UNKNOWN"],
 )
 def test_operational_categories_are_not_pr_ready(category):
     recs = recommend_for_finding(finding(category))
     assert recs
     assert not any(rec.pr_ready for rec in recs)
+
+
+def test_unknown_recommendations_include_archive_workflow():
+    recs = recommend_for_finding(finding("UNKNOWN"))
+    assert any("archive" in rec.title.lower() for rec in recs)
+    assert any("archive_known_issue.py" in " ".join(rec.validation_steps) for rec in recs)
