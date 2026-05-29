@@ -121,6 +121,49 @@ def test_prepare_pr_redacts_plaintext_secrets():
     assert "[REDACTED]" in rendered
 
 
+def test_prepare_pr_preview_supports_dag_recommendations():
+    store = MemoryInvestigationStore()
+    store.save_report(
+        report(
+            recommendations=[
+                Recommendation(
+                    recommendation_id="finding-001-rec-dag",
+                    type="DAG",
+                    title="Limit concurrent EMR submissions from Airflow",
+                    reason="Concurrent DAG runs are saturating the EMR cluster.",
+                    risk="low",
+                    pr_ready=True,
+                    validation_steps=["Trigger two test DAG runs and confirm one queues."],
+                    rollback_steps=["Revert max_active_runs if throughput is too low."],
+                    patch_hint=PatchHint(
+                        file="dags/orders_etl.py",
+                        changes=[
+                            "Set max_active_runs=1 for the EMR DAG.",
+                            "Attach cluster_id and step_id to the Harrier context artifact.",
+                        ],
+                    ),
+                )
+            ],
+        )
+    )
+
+    result = prepare_pr(
+        {
+            "investigation_id": "inv-preview-001",
+            "repo": {"owner": "acme", "name": "airflow-dags"},
+        },
+        store=store,
+    )
+
+    assert result.status == "prepared"
+    assert "dags/orders_etl.py" in result.files_to_change
+    assert "Type: `DAG`" in result.pr_body
+    assert any(
+        item.file == "dags/orders_etl.py" and "max_active_runs" in item.change
+        for item in result.diff_summary
+    )
+
+
 def test_prepare_pr_blocks_missing_requested_recommendation_id():
     store = MemoryInvestigationStore()
     store.save_report(report())
@@ -347,6 +390,56 @@ def test_prepare_pr_created_files_redact_plaintext_secrets():
     assert "abc123" not in rendered
     assert "api_key=example-key" not in rendered
     assert "[REDACTED]" in rendered
+
+
+def test_prepare_pr_created_patch_plan_includes_dag_guidance():
+    store = MemoryInvestigationStore()
+    store.save_report(
+        report(
+            recommendations=[
+                Recommendation(
+                    recommendation_id="finding-001-rec-dag",
+                    type="DAG",
+                    title="Add S3 input sensor before EMR submit",
+                    reason="The DAG submitted EMR before upstream S3 data was present.",
+                    risk="low",
+                    pr_ready=True,
+                    validation_steps=["Trigger the DAG with a missing test prefix."],
+                    rollback_steps=["Remove the sensor if late-arriving data should submit anyway."],
+                    patch_hint=PatchHint(
+                        file="dags/orders_etl.py",
+                        changes=["Add an S3 sensor before the EMR submit task."],
+                    ),
+                )
+            ],
+        )
+    )
+    client = MockGitHubClient()
+
+    result = prepare_pr(
+        {
+            "investigation_id": "inv-preview-001",
+            "repo": {"owner": "acme", "name": "airflow-dags"},
+            "dry_run": False,
+            "allow_pr_creation": True,
+        },
+        store=store,
+        config=HarrierConfig(
+            allow_pr_creation=True,
+            pr_repo_allowlist=["acme/airflow-dags"],
+        ),
+        github_client=client,
+    )
+
+    assert result.status == "created"
+    patch_plan = [
+        call[3]
+        for call in client.calls
+        if call[0] == "put_file" and call[2].endswith("-patch-plan.md")
+    ][0]
+    assert "Airflow/MWAA DAG guidance" in patch_plan
+    assert "Add an S3 sensor before the EMR submit task." in patch_plan
+    assert "cluster_id, step_id, and application_id" in patch_plan
 
 
 def report(

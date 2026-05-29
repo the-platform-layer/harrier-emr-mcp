@@ -320,6 +320,17 @@ def _patch_plan_markdown(report: InvestigationReport, recommendations: list[Reco
         for change in recommendation.patch_hint.changes:
             lines.append(f"- {change}")
         lines.append("")
+        if _is_dag_recommendation(recommendation):
+            lines.extend(
+                [
+                    "Airflow/MWAA DAG guidance:",
+                    "",
+                    "- Keep orchestration changes idempotent and parameterized through reviewed DAG code, dag_run.conf, Variables, or Connections.",
+                    "- Prefer sensors, pools, max_active_runs, execution_timeout, and EMR step argument wiring over direct AWS, Spark, or database mutation from the DAG.",
+                    "- Validate by triggering the DAG in a non-production MWAA/Airflow environment and confirming the Harrier context captures cluster_id, step_id, and application_id when available.",
+                    "",
+                ]
+            )
     return redact("\n".join(lines))
 
 
@@ -335,6 +346,15 @@ def _created_file_summary(path: str) -> str:
     if path.endswith("-patch-plan.md"):
         return "Add Harrier-generated patch plan for selected PR-ready recommendations."
     return "Add Harrier investigation report with findings, evidence, and recommendations."
+
+
+def _is_dag_recommendation(recommendation: Recommendation) -> bool:
+    if recommendation.type == "DAG":
+        return True
+    if recommendation.patch_hint is None or recommendation.patch_hint.file is None:
+        return False
+    file = recommendation.patch_hint.file.lower()
+    return file.startswith("dags/") or "/dags/" in file or "airflow" in file or "mwaa" in file
 
 
 def _validation_steps(recommendations: list[Recommendation]) -> list[str]:

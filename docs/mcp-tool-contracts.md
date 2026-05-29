@@ -100,7 +100,7 @@ Running job delay handling:
 - Harrier should distinguish likely data delay from likely resource delay.
 - Data-delay findings include `RUNNING_JOB_DATA_DELAY`, `RUNNING_JOB_DB_DELAY`, `DATA_SKEW`, and `SHUFFLE_SPILL`.
 - Resource-delay findings include `RUNNING_JOB_RESOURCE_DELAY`, `CLUSTER_CAPACITY`, `MEMORY_OVERHEAD`, and `HDFS_FULL`.
-- Recommendations can include Spark partitioning, join strategy, input filtering, JDBC bounds, SQL/index PR suggestions, executor sizing, shuffle tuning, or cluster capacity runbook steps.
+- Recommendations can include Spark partitioning, join strategy, input filtering, JDBC bounds, SQL/index PR suggestions, Airflow/MWAA DAG changes, executor sizing, shuffle tuning, or cluster capacity runbook steps.
 
 Current Slice behavior: when `job_state=running` and `diagnostic_signals` are present, Harrier applies deterministic rules and can return one of the running-job delay categories immediately. When collector context is provided, Harrier also stores a local investigation report containing evidence, findings, recommendations, timelines, and recoverable warnings.
 
@@ -171,7 +171,7 @@ DB_QUERY_PERFORMANCE
 DB_MISSING_INDEX
 ```
 
-Harrier may suggest PR-ready SQL or Spark JDBC changes for DB findings, but it must never apply DB changes directly.
+Harrier may suggest PR-ready SQL, Spark JDBC, or Airflow/MWAA DAG changes for DB findings, but it must never apply DB changes directly.
 
 Long-running-job findings include:
 
@@ -226,3 +226,19 @@ pr_url
 ```
 
 Responses include selected recommendation IDs, evidence IDs, validation steps, and rollback steps. Plaintext secret patterns are redacted before content is returned or committed.
+
+PR-ready recommendation types include:
+
+```text
+SPARK_CONFIG
+CODE
+DEPENDENCY
+IAM
+KMS
+DB
+CLUSTER
+DAG
+RUNBOOK
+```
+
+`DAG` recommendations target Airflow or MWAA orchestration repositories. They may suggest sensors, pools, `max_active_runs`, `execution_timeout`, EMR step argument wiring, context artifact updates, or read-only preflight diagnostics. DAG recommendations are still patch-plan suggestions only; Harrier does not edit DAG source directly unless a future allowlisted machine-edit format is added.

@@ -23,7 +23,7 @@ Last verified:
 - CloudWatch metrics collector is implemented with five-minute EMR metric resolution, typed trend summaries, missing-metric warnings, log timestamp correlation, and derived resource/data delay flags.
 - Recommendation engine is implemented with rule-based, advisory recommendations for all 27 finding categories. Every recommendation includes type, reason, risk, pr_ready flag, validation steps, rollback steps, and patch hints where applicable. No recommendation mutates production directly.
 - End-to-end investigation wiring is implemented: `harrier_start_emr_investigation` calls EMR, S3 logs, CloudWatch metrics, classifier, and recommendation engine, then stores a local report for `harrier_get_investigation_report` and `harrier_get_evidence`.
-- PR preview generation is implemented for `dry_run=true`, loading local reports and returning branch name, files-to-change, diff summary, PR title, PR body, evidence IDs, validation steps, rollback steps, and redacted patch hints without calling GitHub.
+- PR preview generation is implemented for `dry_run=true`, loading local reports and returning branch name, files-to-change, diff summary, PR title, PR body, evidence IDs, validation steps, rollback steps, and redacted patch hints without calling GitHub. PR-ready suggestions now include first-class Airflow/MWAA DAG patch-plan guidance where orchestration changes are the durable fix.
 - GitHub PR creation is implemented for `dry_run=false` behind explicit request approval, server configuration, and repository allowlisting.
 - AWS DevOps Agent integration docs and Harrier troubleshooting skill are complete, including Streamable HTTP, auth options, Agent Space setup, tool allowlisting, example prompts, demo repo boundary, and prompt/secret safety guidance.
 - Code analyzer is implemented with a narrow FileReader protocol, pattern scanning for collect/toPandas/coalesce/repartition/broadcast/join/JDBC/cache, Python and JVM stack trace mapping, missing dependency detection from log evidence, and synthesis of code evidence and code recommendations. The analyzer is strictly read-only and never modifies any file.
@@ -32,7 +32,7 @@ Last verified:
 - Bedrock reasoning layer is implemented: `refine_report` accepts a structured InvestigationReport, sends redacted evidence excerpts labelled [UNTRUSTED] to Amazon Bedrock (Claude 3.5 Sonnet on Bedrock), validates strict JSON output against `BedrockOutput` Pydantic model, runs safety checks for dangerous mutation phrases and plaintext secrets, discards hallucinated recommendation IDs, and never overwrites type/risk/pr_ready/patch_hint from the original rule-based output. Falls back transparently to the original report on any failure.
 - End-to-end pipeline includes optional code analyzer, optional DB analyzer, deterministic classifier/recommendation generation, and optional Bedrock report refinement before report persistence.
 - Python package compiles.
-- Unit test suite passes with 399 tests.
+- Unit test suite passes with 447 tests.
 - Ruff lint passes.
 - Repo contains no demo infrastructure, scenario jobs, sample data, expected findings, or validation harness.
 

@@ -261,6 +261,33 @@ def test_running_job_categories_produce_recommendations(category):
     assert all(rec.recommendation_id for rec in recs)
 
 
+@pytest.mark.parametrize(
+    "category",
+    [
+        "S3_PATH_MISSING",
+        "DEPENDENCY_MISSING",
+        "RUNNING_JOB_DATA_DELAY",
+        "RUNNING_JOB_RESOURCE_DELAY",
+        "RUNNING_JOB_DB_DELAY",
+        "DB_BAD_SQL_PLAN",
+        "OUTPUT_PATH_CONFLICT",
+    ],
+)
+def test_orchestration_categories_include_dag_pr_suggestion(category):
+    recs = recommend_for_finding(finding(category))
+    dag_recs = [rec for rec in recs if rec.type == "DAG"]
+
+    assert dag_recs, f"{category} should include a DAG recommendation"
+    assert all(rec.pr_ready for rec in dag_recs)
+    assert all(rec.patch_hint is not None for rec in dag_recs)
+    assert all((rec.patch_hint.file or "").startswith("dags/") for rec in dag_recs)
+    assert any(
+        "dag" in f"{rec.title} {rec.reason}".lower()
+        or "airflow" in f"{rec.title} {rec.reason}".lower()
+        for rec in dag_recs
+    )
+
+
 # ---------------------------------------------------------------------------
 # recommend_for_findings deduplicates across multiple findings
 # ---------------------------------------------------------------------------

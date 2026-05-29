@@ -30,7 +30,7 @@ Slice 8 adds a rule-based recommendation engine for all finding categories. Reco
 
 Slice 9 wires the first end-to-end investigation path. `harrier_start_emr_investigation` validates input, calls the EMR collector, S3 log collector, CloudWatch metrics collector, pattern classifier, and recommendation engine, then stores a local report that `harrier_get_investigation_report` and `harrier_get_evidence` can read.
 
-Slice 11 adds dry-run PR preview generation. `harrier_prepare_pr` loads a local investigation report, selects PR-ready recommendations, generates branch/file/diff/title/body preview metadata, includes evidence, validation, and rollback context, and redacts secrets before returning output.
+Slice 11 adds dry-run PR preview generation. `harrier_prepare_pr` loads a local investigation report, selects PR-ready recommendations, generates branch/file/diff/title/body preview metadata, includes evidence, validation, rollback context, and Spark/SQL/IAM/DAG patch hints, and redacts secrets before returning output.
 
 Slice 12 adds GitHub PR creation for `dry_run=false`. The tool requires `allow_pr_creation=true`, `HARRIER_ALLOW_PR_CREATION=true`, an allowlisted `owner/repo` in `HARRIER_PR_REPO_ALLOWLIST`, and a GitHub token. It creates a branch, commits generated `docs/harrier/` report and patch-plan files, opens a PR, returns the PR URL, and never merges.
 

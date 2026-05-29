@@ -167,13 +167,19 @@ Use dry-run first:
 Prepare a dry-run PR preview for investigation inv-20260528T010203 against repo acme/spark-jobs on main. Include validation and rollback steps.
 ```
 
+For orchestration-owned fixes, target the DAG repo instead:
+
+```text
+Prepare a dry-run PR preview for investigation inv-20260528T010203 against repo acme/airflow-dags on main. Include any Airflow or MWAA DAG changes that would prevent this recurrence.
+```
+
 Only after review, use the write path:
 
 ```text
 Create the Harrier PR for investigation inv-20260528T010203 in acme/spark-jobs after confirming the repo is allowlisted. Do not merge it.
 ```
 
-Harrier will create a branch, commit generated files under `docs/harrier/`, open a PR, and return the PR URL. Harrier never merges PRs and never applies AWS, Spark, IAM, or database changes directly.
+Harrier will create a branch, commit generated files under `docs/harrier/`, open a PR, and return the PR URL. Harrier never merges PRs and never applies AWS, Spark, IAM, DAG, or database changes directly.
 
 ## Prompt-Injection And Secret Handling
 

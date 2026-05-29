@@ -296,6 +296,8 @@ Tasks:
 - [x] Include evidence IDs.
 - [x] Include validation steps.
 - [x] Include rollback steps.
+- [x] Support Airflow/MWAA DAG recommendations as first-class PR-ready patch hints.
+- [x] Include DAG-specific guidance in generated patch plans.
 - [x] Ensure plaintext secrets are never included.
 - [x] Add tests for dry run output.
 - [x] Add tests for secret redaction.
