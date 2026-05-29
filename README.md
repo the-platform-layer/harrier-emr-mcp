@@ -50,7 +50,7 @@ Track slice implementation tasks in [TASKS.md](TASKS.md).
 
 ## Deployment Target
 
-Drop 1 deploys the MCP server to ECS Fargate behind an HTTP entry point suitable for AWS DevOps Agent custom MCP server registration.
+Drop 1 deploys the MCP server to ECS Fargate behind the existing ALB, then exposes it through API Gateway HTTP API as an HTTPS MCP endpoint with AWS_IAM authorization for AWS DevOps Agent SigV4 registration.
 
 ## Local Development
 
