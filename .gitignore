@@ -6,8 +6,8 @@ __pycache__/
 .mypy_cache/
 .ruff_cache/
 .terraform/
+.terraform.lock.hcl
 *.tfstate
 *.tfstate.*
 terraform.tfvars
 .env
-
