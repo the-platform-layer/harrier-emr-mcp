@@ -12,6 +12,9 @@ RecommendationType = Literal[
     "DB",
     "CLUSTER",
     "DAG",
+    "JOB_CONFIG",
+    "OBSERVABILITY",
+    "KUBERNETES",
     "RUNBOOK",
 ]
 

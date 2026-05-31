@@ -8,11 +8,17 @@ from urllib.parse import urlparse
 from uuid import uuid4
 
 from harrier_mcp.analyzers.cloudwatch_metrics import CloudWatchMetricsCollector
+from harrier_mcp.analyzers.cloudwatch_log_collector import CloudWatchLogCollector
 from harrier_mcp.analyzers.code_analyzer import CodeAnalyzer
 from harrier_mcp.analyzers.db_analyzer import DBConfig, DBConnection, DBFinding, Psycopg2Connection, analyze_db
 from harrier_mcp.analyzers.emr_collector import EMRCollector
+from harrier_mcp.analyzers.emr_eks_collector import EmrEksCollector
+from harrier_mcp.analyzers.emr_serverless_collector import EmrServerlessCollector
+from harrier_mcp.analyzers.emr_serverless_metrics import EmrServerlessMetricsCollector
+from harrier_mcp.analyzers.kubernetes_diagnostics import KubernetesDiagnosticsCollector
 from harrier_mcp.analyzers.log_classifier import ClassificationResult, classify_evidence
 from harrier_mcp.analyzers.running_job_delay import analyze_running_job_delay
+from harrier_mcp.analyzers.s3_log_source_collector import S3LogSourceCollector
 from harrier_mcp.analyzers.s3_log_collector import S3LogCollector
 from harrier_mcp.bedrock.reasoning import refine_report
 from harrier_mcp.models.evidence import EvidenceItem
@@ -28,6 +34,8 @@ from harrier_mcp.models.tool_contracts import (
     StartInvestigationResponse,
 )
 from harrier_mcp.recommendations.engine import recommend_for_findings
+from harrier_mcp.runtimes.base import collect_runtime_evidence
+from harrier_mcp.runtimes.router import RuntimeRouter
 from harrier_mcp.storage.local import InvestigationStore, get_default_store
 
 
@@ -43,6 +51,12 @@ class InvestigationServices:
     emr_collector: EMRCollector | None = None
     s3_log_collector: S3LogCollector | None = None
     cloudwatch_collector: CloudWatchMetricsCollector | None = None
+    serverless_collector: EmrServerlessCollector | None = None
+    s3_log_source_collector: S3LogSourceCollector | None = None
+    cloudwatch_log_collector: CloudWatchLogCollector | None = None
+    serverless_metric_collector: EmrServerlessMetricsCollector | None = None
+    eks_collector: EmrEksCollector | None = None
+    kubernetes_collector: KubernetesDiagnosticsCollector | None = None
     # Code analyzer: if None, a no-op CodeAnalyzer() is used (no GitHub client).
     code_analyzer_instance: CodeAnalyzer | None = None
     # DB connection: if provided, used directly (allows test injection).
@@ -52,6 +66,7 @@ class InvestigationServices:
     enable_bedrock_reasoning: bool = False
     bedrock_client: Any | None = None
     bedrock_region: str = "us-east-1"
+    runtime_router_instance: RuntimeRouter | None = None
     store: InvestigationStore | None = None
     investigation_id_factory: Callable[[], str] = field(
         default_factory=lambda: lambda: f"inv-local-{uuid4().hex[:12]}"
@@ -65,6 +80,37 @@ class InvestigationServices:
 
     def cloudwatch(self) -> CloudWatchMetricsCollector:
         return self.cloudwatch_collector or CloudWatchMetricsCollector()
+
+    def serverless(self) -> EmrServerlessCollector:
+        return self.serverless_collector or EmrServerlessCollector()
+
+    def s3_log_sources(self) -> S3LogSourceCollector:
+        return self.s3_log_source_collector or S3LogSourceCollector()
+
+    def cloudwatch_logs(self) -> CloudWatchLogCollector:
+        return self.cloudwatch_log_collector or CloudWatchLogCollector()
+
+    def serverless_metrics(self) -> EmrServerlessMetricsCollector:
+        return self.serverless_metric_collector or EmrServerlessMetricsCollector()
+
+    def eks(self) -> EmrEksCollector:
+        return self.eks_collector or EmrEksCollector()
+
+    def kubernetes_diagnostics(self) -> KubernetesDiagnosticsCollector:
+        return self.kubernetes_collector or KubernetesDiagnosticsCollector()
+
+    def runtime_router(self) -> RuntimeRouter:
+        return self.runtime_router_instance or RuntimeRouter.from_collectors(
+            emr_collector=self.emr(),
+            s3_log_collector=self.s3_logs(),
+            cloudwatch_collector=self.cloudwatch(),
+            serverless_collector=self.serverless(),
+            s3_log_source_collector=self.s3_log_sources(),
+            cloudwatch_log_collector=self.cloudwatch_logs(),
+            serverless_metric_collector=self.serverless_metrics(),
+            eks_collector=self.eks(),
+            kubernetes_collector=self.kubernetes_diagnostics(),
+        )
 
     def code_analyzer(self) -> CodeAnalyzer:
         return self.code_analyzer_instance or CodeAnalyzer()
@@ -85,10 +131,10 @@ def start_emr_investigation(
     if request.job_state == "running" and request.diagnostic_signals is not None:
         return _complete_from_running_signals(investigation_id, request, services)
 
-    if _should_return_running_evidence_gap(request):
+    if request.runtime == "emr_ec2" and _should_return_running_evidence_gap(request):
         return _complete_from_running_signals(investigation_id, request, services)
 
-    if _should_return_no_collector_evidence_gap(request):
+    if request.runtime == "emr_ec2" and _should_return_no_collector_evidence_gap(request):
         return _complete_from_running_signals(investigation_id, request, services)
 
     return _complete_from_collectors(investigation_id, request, services)
@@ -99,88 +145,13 @@ def _complete_from_collectors(
     request: StartInvestigationRequest,
     services: InvestigationServices,
 ) -> StartInvestigationResponse:
-    evidence: list[EvidenceItem] = []
-    warnings: list[str] = []
-    timeline: list[dict] = []
-
-    cluster_details = None
-    step_details = None
-    log_uri = None
-    effective_deploy_mode = request.deploy_mode
-    effective_job_state = request.job_state
-    effective_application_id = request.application_id
-
-    try:
-        cluster_details = services.emr().get_cluster_details(
-            request.account_id,
-            request.region,
-            request.cluster_id,
-        )
-        log_uri = cluster_details.log_uri
-        timeline.extend(_cluster_timeline(cluster_details))
-        warnings.extend(_warning_text("EMR cluster", warning) for warning in cluster_details.warnings)
-    except Exception as error:  # pragma: no cover - defensive against SDK/client construction errors.
-        warnings.append(f"EMR cluster collection failed: {error}")
-
-    try:
-        step_details = services.emr().get_step_details(
-            request.account_id,
-            request.region,
-            request.cluster_id,
-            request.step_id,
-        )
-        timeline.extend(_step_timeline(step_details))
-        warnings.extend(_warning_text("EMR step", warning) for warning in step_details.warnings)
-        if effective_deploy_mode == "unknown":
-            effective_deploy_mode = step_details.inferred_deploy_mode
-        if effective_job_state == "unknown":
-            effective_job_state = step_details.job_state
-        if effective_application_id is None:
-            effective_application_id = step_details.application_id
-    except Exception as error:  # pragma: no cover - defensive against SDK/client construction errors.
-        warnings.append(f"EMR step collection failed: {error}")
-
-    if log_uri:
-        try:
-            log_result = services.s3_logs().collect_logs(
-                log_uri=log_uri,
-                cluster_id=request.cluster_id,
-                region=request.region,
-                step_id=request.step_id,
-                application_id=effective_application_id,
-                deploy_mode=effective_deploy_mode,
-            )
-            evidence.extend(log_result.evidence)
-            if effective_deploy_mode == "unknown":
-                effective_deploy_mode = log_result.inferred_deploy_mode
-            warnings.extend(_warning_text("S3 logs", warning) for warning in log_result.warnings)
-            log_timestamps = [
-                log.last_modified for log in log_result.discovered_logs if log.last_modified is not None
-            ]
-        except Exception as error:  # pragma: no cover - defensive against SDK/client construction errors.
-            warnings.append(f"S3 log collection failed: {error}")
-            log_timestamps = []
-    else:
-        warnings.append("S3 log collection skipped: EMR cluster metadata did not include a log URI.")
-        log_timestamps = []
-
-    if request.time_window is not None:
-        try:
-            metric_result = services.cloudwatch().collect_metrics(
-                request.account_id,
-                request.region,
-                request.cluster_id,
-                request.time_window,
-                log_timestamps=log_timestamps,
-            )
-            evidence.extend(metric_result.evidence)
-            warnings.extend(
-                _warning_text("CloudWatch metrics", warning) for warning in metric_result.warnings
-            )
-        except Exception as error:  # pragma: no cover - defensive against SDK/client construction errors.
-            warnings.append(f"CloudWatch metric collection failed: {error}")
-    else:
-        warnings.append("CloudWatch metric collection skipped: no time_window was provided.")
+    provider = services.runtime_router().provider_for(request)
+    runtime_collection = collect_runtime_evidence(provider, request)
+    evidence = list(runtime_collection.evidence)
+    warnings = list(runtime_collection.warnings)
+    timeline = list(runtime_collection.timeline)
+    effective_deploy_mode = runtime_collection.deploy_mode
+    effective_job_state = runtime_collection.job_state
 
     # --- Code analyzer (runs when repo context is present) ------------------
     extra_recommendations: list[Recommendation] = []
@@ -237,7 +208,12 @@ def _complete_from_collectors(
     findings.extend(extra_findings)
     _link_evidence_to_findings(extra_findings, evidence)
 
-    recommendations = recommend_for_findings(findings)
+    recommendations = recommend_for_findings(
+        findings,
+        runtime=request.runtime,
+        evidence=evidence,
+        warnings=[*warnings, *classification.warnings],
+    )
     recommendations.extend(extra_recommendations)
     root_cause = _root_cause_from_finding(classification.primary_finding)
 
@@ -301,7 +277,12 @@ def _complete_from_running_signals(
         affected_component=root_cause.affected_component,
     )
     _link_evidence_to_findings([finding], evidence)
-    recommendations = recommend_for_findings([finding])
+    recommendations = recommend_for_findings(
+        [finding],
+        runtime=request.runtime,
+        evidence=evidence,
+        warnings=[],
+    )
     report = _report(
         investigation_id=investigation_id,
         request=request,
@@ -322,14 +303,14 @@ def _should_return_running_evidence_gap(request: StartInvestigationRequest) -> b
     return (
         request.job_state == "running"
         and request.diagnostic_signals is None
-        and request.application_id is None
+        and request.yarn_application_id is None
         and request.step_id is None
         and request.time_window is None
     )
 
 
 def _should_return_no_collector_evidence_gap(request: StartInvestigationRequest) -> bool:
-    return request.application_id is None and request.step_id is None and request.time_window is None
+    return request.yarn_application_id is None and request.step_id is None and request.time_window is None
 
 
 def _report(

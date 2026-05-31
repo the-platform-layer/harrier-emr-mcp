@@ -486,3 +486,317 @@ Done when:
 - [x] Bedrock can improve wording without changing facts unsafely.
 - [x] Invalid or unsafe Bedrock output is ignored.
 - [x] Tests pass.
+
+## Slice 21: Runtime-Aware Input Model
+
+Status: Done
+
+Goal: make investigation requests explicitly distinguish EMR on EC2, EMR Serverless, and EMR on EKS targets without breaking existing EC2 callers.
+
+Tasks:
+
+- [x] Add `runtime` with `emr_ec2`, `emr_serverless`, and `emr_eks`.
+- [x] Add typed target models:
+  - [x] EC2: `cluster_id`, `step_id`, `yarn_application_id`.
+  - [x] Serverless: `serverless_application_id`, `job_run_id`, `attempt`.
+  - [x] EKS: `virtual_cluster_id`, `job_run_id`, optional `eks_cluster_name`, `namespace`.
+- [x] Preserve the existing flat EC2 request shape.
+- [x] Preserve deprecated EC2 `application_id` as an alias for `yarn_application_id`.
+- [x] Normalize EC2 target values back into the flat fields used by the current collectors.
+- [x] Reject EC2-only fields for Serverless and EKS requests.
+- [x] Reject mismatched target shapes for each runtime.
+- [x] Keep non-EC2 requests from flowing into EC2 collectors until runtime providers are implemented.
+- [x] Add validation tests for all runtime target shapes.
+
+Done when:
+
+- [x] Existing EC2 tests pass unchanged.
+- [x] New validation tests reject wrong target fields for each runtime.
+- [x] MCP tool accepts either legacy EC2 fields or the new `runtime`/`target` shape.
+
+## Slice 22: Runtime Provider Interface
+
+Status: Done
+
+Goal: route runtime-specific evidence collection through a provider boundary while preserving existing EMR on EC2 behavior.
+
+Tasks:
+
+- [x] Add `harrier_mcp.runtimes` package.
+- [x] Add `RuntimeProvider` protocol with:
+  - [x] `collect_job_metadata`
+  - [x] `build_timeline`
+  - [x] `collect_logs`
+  - [x] `collect_metrics`
+- [x] Add normalized runtime collection result models for metadata, logs, metrics, and combined evidence.
+- [x] Add `RuntimeRouter`.
+- [x] Add `EmrEc2Provider` wrapping the existing EMR, S3 log, and CloudWatch collectors.
+- [x] Add pending providers for runtimes whose collectors are not implemented yet so validated targets do not flow into EC2 collectors.
+- [x] Wire `harrier_start_emr_investigation` through the runtime router.
+- [x] Keep code analyzer, DB analyzer, classifier, recommendations, Bedrock, report storage, and response formatting outside runtime providers.
+- [x] Add provider/router tests.
+
+Done when:
+
+- [x] Existing EC2 investigation tests pass unchanged.
+- [x] Provider tests prove EC2 metadata/log/metric behavior is preserved behind `EmrEc2Provider`.
+- [x] Non-EC2 runtimes route to pending providers until their collectors are implemented.
+- [x] Tests and lint pass.
+
+## Slice 23: Generic Log Collection Layer
+
+Status: Done
+
+Goal: separate log location/layout discovery from bounded log scanning so EMR on EC2, EMR Serverless, and EMR on EKS can share evidence extraction.
+
+Tasks:
+
+- [x] Add shared log scanner for pattern matching, redaction, evidence IDs, and prompt-injection detection.
+- [x] Update existing S3 log collector to use the shared scanner.
+- [x] Add `LogSource` model with runtime, backend, role, source URI, S3 fields, CloudWatch fields, and metadata.
+- [x] Add log-layout strategies:
+  - [x] `EmrEc2LogLayout`
+  - [x] `EmrServerlessLogLayout`
+  - [x] `EmrEksLogLayout`
+- [x] Update the EC2 S3 collector to get object role classification from `EmrEc2LogLayout`.
+- [x] Add bounded CloudWatch Logs collector using `GetLogEvents`.
+- [x] Reuse the shared scanner for CloudWatch log evidence.
+- [x] Add Serverless S3 and CloudWatch layout tests.
+- [x] Add EKS S3 and CloudWatch layout tests.
+- [x] Add CloudWatch Logs collector tests for bounded reads, pattern evidence, prompt-injection warnings, and recoverable AWS errors.
+
+Done when:
+
+- [x] Existing EC2 S3 log collector tests pass unchanged.
+- [x] Serverless/EKS log-layout tests pass without AWS calls.
+- [x] CloudWatch Logs collector reads bounded streams and emits the same evidence categories as S3 logs.
+- [x] Tests and lint pass.
+
+## Slice 24: EMR Serverless Metadata and Logs Provider
+
+Status: Done
+
+Goal: replace the pending EMR Serverless runtime provider with real metadata, timeline, S3 log, and CloudWatch Logs evidence collection while leaving metric collection for the next slice.
+
+Tasks:
+
+- [x] Add `EmrServerlessCollector` using `emr-serverless` APIs:
+  - [x] `GetApplication`
+  - [x] `GetJobRun`
+  - [x] `ListJobRunAttempts`
+- [x] Normalize Serverless application, job run, monitoring, retry-attempt, job-state, and recoverable warning models.
+- [x] Add `EmrServerlessProvider` behind `RuntimeRouter`.
+- [x] Build Serverless timeline events from application and job-run timestamps.
+- [x] Resolve Serverless monitoring configuration from job-run overrides with application-level fallback.
+- [x] Add a generic S3 `LogSource` collector for runtime layout outputs.
+- [x] Discover Serverless S3 log objects through `EmrServerlessLogLayout`.
+- [x] Discover Serverless CloudWatch log streams from configured log group and stream prefix.
+- [x] Scan bounded Serverless driver/executor log excerpts through the shared log scanner.
+- [x] Keep EMR on EKS routed to the pending provider until Slice 26 replaces it with real collection.
+- [x] Return an explicit Slice 25 warning when Serverless metrics are requested.
+- [x] Add stubbed collector, generic S3 log-source, router, and end-to-end Serverless provider tests.
+
+Done when:
+
+- [x] Serverless investigations no longer call EC2 collectors.
+- [x] Serverless S3 and CloudWatch log evidence feeds the existing classifier.
+- [x] EKS returned a pending-provider warning until Slice 26 replaced it with real collection.
+- [x] Existing EC2 behavior remains preserved.
+- [x] Tests and lint pass.
+
+## Slice 25: EMR Serverless CloudWatch Metrics
+
+Status: Done
+
+Goal: add EMR Serverless CloudWatch metric evidence for time-window investigations and map it into Harrier's existing running-job resource/data-delay classifier path.
+
+Tasks:
+
+- [x] Add `EmrServerlessMetricsCollector`.
+- [x] Query `AWS/EMRServerless` metrics at one-minute resolution.
+- [x] Use current Serverless dimensions:
+  - [x] Application metrics: `ApplicationId`, `ApplicationName`.
+  - [x] Worker metrics: `ApplicationId`, `ApplicationName`, `WorkerType`, `CapacityAllocationType`.
+  - [x] Job worker metrics: `JobId`, `JobName`, `ApplicationId`, `ApplicationName`, `WorkerType`, `CapacityAllocationType`.
+- [x] Normalize non-ASCII or missing application/job names to `[Unspecified]`.
+- [x] Collect bounded datapoints for:
+  - [x] `RunningJobs`
+  - [x] `PendingCreationWorkerCount`
+  - [x] `WorkerCpuAllocated`
+  - [x] `WorkerCpuUsed`
+  - [x] `WorkerMemoryAllocated`
+  - [x] `WorkerMemoryUsed`
+  - [x] `WorkerEphemeralStorageAllocated`
+  - [x] `WorkerEphemeralStorageUsed`
+  - [x] `WorkerStorageReadBytes`
+  - [x] `WorkerStorageWriteBytes`
+- [x] Derive Serverless resource-pressure flags from pending workers and CPU/memory/storage saturation.
+- [x] Derive Serverless data-delay evidence when the job is active without obvious CloudWatch resource pressure.
+- [x] Correlate Serverless metric windows with log timestamps.
+- [x] Treat missing metrics, invalid windows, and CloudWatch permission failures as recoverable warnings.
+- [x] Wire Serverless metric collection into `EmrServerlessProvider`.
+- [x] Remove the Slice 25 deferred-metrics warning.
+- [x] Add stubbed collector and provider integration tests.
+
+Done when:
+
+- [x] Serverless investigations with a time window collect metric evidence instead of returning a deferred warning.
+- [x] Serverless metric evidence can classify `RUNNING_JOB_RESOURCE_DELAY` and `RUNNING_JOB_DATA_DELAY`.
+- [x] Serverless metric failures do not break metadata/log investigation.
+- [x] Existing EC2 behavior remains preserved.
+- [x] Tests and lint pass.
+
+## Slice 26: EMR On EKS Metadata and Logs
+
+Status: Done
+
+Goal: support EMR Containers job runs.
+
+Tasks:
+
+- [x] Add `emr_eks_collector.py`.
+- [x] Use boto3 `emr-containers`:
+  - [x] `describe_job_run`
+  - [x] `list_job_runs` as needed
+  - [x] `describe_virtual_cluster` when virtual-cluster context is needed
+- [x] Extract:
+  - [x] virtual cluster ID
+  - [x] job run state
+  - [x] retry policy/status
+  - [x] release label
+  - [x] execution role
+  - [x] monitoring config
+- [x] Discover EKS S3 logs:
+  - [x] submitter logs
+  - [x] driver pod logs
+  - [x] executor pod logs
+- [x] Discover EKS CloudWatch logs.
+
+Done when:
+
+- [x] Stubbed EKS job runs produce normalized context.
+- [x] Synthetic EKS driver/executor logs classify through existing rules.
+
+## Slice 27: EKS Pod/Kubernetes Diagnostics
+
+Status: Done
+
+Goal: make EKS useful beyond Spark stack traces.
+
+Tasks:
+
+- [x] Add optional Kubernetes diagnostics interface.
+- [x] Keep diagnostics read-only:
+  - [x] pod phase
+  - [x] container status
+  - [x] restart count
+  - [x] OOMKilled
+  - [x] ImagePullBackOff
+  - [x] Evicted
+  - [x] unschedulable/pending reason
+- [x] Keep this optional, because Harrier may not have cluster API access.
+- [x] Add findings:
+  - [x] `EKS_DRIVER_POD_FAILED`
+  - [x] `EKS_EXECUTOR_POD_EVICTED`
+  - [x] `EKS_POD_PENDING`
+  - [x] `EKS_IMAGE_PULL_FAILURE`
+
+Done when:
+
+- [x] EKS investigations still work without Kubernetes access.
+- [x] With pod evidence, Harrier can distinguish Spark failure from pod scheduling/runtime failure.
+
+## Slice 28: Runtime-Specific Recommendations
+
+Status: Done
+
+Goal: make recommendations fit each runtime.
+
+Tasks:
+
+- [x] Add recommendation types:
+  - [x] `JOB_CONFIG`
+  - [x] `OBSERVABILITY`
+  - [x] `KUBERNETES`
+- [x] Extend existing recommendations with runtime-specific patch hints:
+  - [x] Serverless worker sizing
+  - [x] Serverless monitoring config
+  - [x] EKS pod template/resources
+  - [x] EKS image/dependency fixes
+  - [x] CloudWatch/S3 log enablement
+- [x] Keep PR generation advisory and dry-run first.
+
+Done when:
+
+- [x] Existing EC2 recommendations remain unchanged.
+- [x] Serverless/EKS findings produce relevant validation and rollback steps.
+
+## Slice 29: Tool Contract and Docs Refresh
+
+Status: Done
+
+Goal: make this usable from AWS DevOps Agent.
+
+Tasks:
+
+- [x] Update MCP tool contracts docs.
+- [x] Add prompt examples:
+  - [x] EC2
+  - [x] Serverless
+  - [x] EKS
+- [x] Update architecture docs.
+- [x] Update security model for:
+  - [x] `emr-serverless`
+  - [x] `emr-containers`
+  - [x] `logs`
+  - [x] optional Kubernetes access
+
+Done when:
+
+- [x] Docs clearly show required IDs and permissions for each runtime.
+
+## Slice 30: Demo Lab Serverless Scenarios
+
+Status: Pending
+
+Goal: live validation for the simpler new runtime.
+
+Tasks:
+
+- [ ] Add Terraform for EMR Serverless app.
+- [ ] Add Spark job submission script.
+- [ ] Add scenarios:
+  - [ ] happy path
+  - [ ] executor OOM
+  - [ ] missing dependency
+  - [ ] S3 path missing
+  - [ ] bad input data
+- [ ] Add expected findings.
+- [ ] Extend validation harness with `runtime=emr_serverless`.
+
+Done when:
+
+- [ ] One live Serverless failure validates through Harrier.
+
+## Slice 31: Demo Lab EKS Scenarios
+
+Status: Pending
+
+Goal: live validation for EMR on EKS.
+
+Tasks:
+
+- [ ] Add or document EKS prerequisite.
+- [ ] Add EMR virtual cluster setup.
+- [ ] Add job submission script.
+- [ ] Add scenarios:
+  - [ ] happy path
+  - [ ] executor OOM
+  - [ ] image/dependency failure
+  - [ ] pod pending/resource pressure
+  - [ ] S3 access denied
+- [ ] Extend validation harness with `runtime=emr_eks`.
+
+Done when:
+
+- [ ] One live EKS failure validates through Harrier.

@@ -43,14 +43,18 @@ Required input:
 ```text
 account_id
 region
-cluster_id
+runtime-specific target
 ```
 
 Optional input:
 
 ```text
+runtime: emr_ec2 | emr_serverless | emr_eks
+target
 deploy_mode: client | cluster | unknown
 job_state: running | completed | failed | unknown
+cluster_id
+yarn_application_id
 application_id
 step_id
 time_window
@@ -58,6 +62,106 @@ repo
 database_connection
 diagnostic_signals
 create_pr
+```
+
+`runtime` defaults to `emr_ec2` for backward compatibility.
+
+Runtime target matrix:
+
+| Runtime | Required IDs | Optional IDs/context | Collector status |
+| --- | --- | --- | --- |
+| `emr_ec2` | `account_id`, `region`, `cluster_id` | `step_id`, `yarn_application_id`, `deploy_mode`, `time_window` | Metadata, S3 logs, and CloudWatch metrics implemented. |
+| `emr_serverless` | `account_id`, `region`, `target.serverless_application_id`, `target.job_run_id` | `target.attempt`, `time_window` | Metadata, S3 logs, CloudWatch Logs, and CloudWatch metrics implemented. |
+| `emr_eks` | `account_id`, `region`, `target.virtual_cluster_id`, `target.job_run_id` | `target.eks_cluster_name`, `target.namespace`, `time_window` | Metadata, S3 logs, CloudWatch Logs, and optional Kubernetes pod diagnostics implemented. |
+
+Legacy EMR on EC2 callers may continue to send the flat shape:
+
+```json
+{
+  "account_id": "111122223333",
+  "region": "ap-southeast-2",
+  "cluster_id": "j-1234567890ABC",
+  "step_id": "s-1234567890ABC",
+  "application_id": "application_1748300000000_0001"
+}
+```
+
+New callers should prefer the runtime-aware target shape:
+
+```json
+{
+  "account_id": "111122223333",
+  "region": "ap-southeast-2",
+  "runtime": "emr_ec2",
+  "target": {
+    "cluster_id": "j-1234567890ABC",
+    "step_id": "s-1234567890ABC",
+    "yarn_application_id": "application_1748300000000_0001"
+  }
+}
+```
+
+EMR Serverless target shape:
+
+```json
+{
+  "account_id": "111122223333",
+  "region": "ap-southeast-2",
+  "runtime": "emr_serverless",
+  "target": {
+    "serverless_application_id": "00f1abcd2efg3hij",
+    "job_run_id": "00f1abcd2efg3hij-000001",
+    "attempt": 1
+  }
+}
+```
+
+EMR on EKS target shape:
+
+```json
+{
+  "account_id": "111122223333",
+  "region": "ap-southeast-2",
+  "runtime": "emr_eks",
+  "target": {
+    "virtual_cluster_id": "vc-1234567890abcdef0",
+    "job_run_id": "job-run-123",
+    "eks_cluster_name": "analytics-dev",
+    "namespace": "emr-jobs"
+  }
+}
+```
+
+EMR Serverless requests collect Serverless application/job metadata plus configured S3, CloudWatch Logs, and CloudWatch metric evidence. When `time_window` is supplied, Harrier queries `AWS/EMRServerless` metrics and may return running-job resource/data-delay evidence. EMR on EKS requests collect EMR Containers virtual-cluster/job metadata plus configured S3 and CloudWatch Logs. If Kubernetes access is configured, EKS requests also inspect target-namespace pod state; if it is not configured, Harrier returns a recoverable warning and continues with EMR/log evidence.
+
+`application_id` is retained as a deprecated EC2 alias for `yarn_application_id`. Do not use it for EMR Serverless application IDs.
+
+AWS read permissions by runtime:
+
+| Runtime | Required read permissions |
+| --- | --- |
+| `emr_ec2` | `elasticmapreduce:DescribeCluster`, `elasticmapreduce:DescribeStep`, `elasticmapreduce:ListInstanceGroups`, `elasticmapreduce:ListSteps`, `s3:ListBucket`, `s3:GetObject`, `cloudwatch:GetMetricStatistics` |
+| `emr_serverless` | `emr-serverless:GetApplication`, `emr-serverless:GetJobRun`, `emr-serverless:ListJobRunAttempts`, `s3:ListBucket`, `s3:GetObject`, `logs:DescribeLogStreams`, `logs:GetLogEvents`, `cloudwatch:GetMetricStatistics` |
+| `emr_eks` | `emr-containers:DescribeJobRun`, `emr-containers:ListJobRuns`, `emr-containers:DescribeVirtualCluster`, `s3:ListBucket`, `s3:GetObject`, `logs:DescribeLogStreams`, `logs:GetLogEvents`. Optional Kubernetes diagnostics require read-only `get`, `list`, and `watch` access to pods and events in the target namespace. |
+
+AWS DevOps Agent prompt examples:
+
+EMR on EC2 failed step:
+
+```text
+Use Harrier to investigate EMR cluster j-1234567890ABC in ap-southeast-2. Runtime is EMR on EC2. The failed step is s-1234567890ABC and the YARN application is application_1748300000000_0001. Include supporting evidence, confidence, and whether a dry-run PR-ready fix is available.
+```
+
+EMR Serverless failed job:
+
+```text
+Use Harrier to investigate EMR Serverless application 00f1abcd2efg3hij in ap-southeast-2. The job run id is 00f1abcd2efg3hij-000001 and attempt is 1. Use the window 2026-05-30T01:00:00Z to 2026-05-30T01:30:00Z. Tell me the likely Spark root cause and cite driver, executor, or metric evidence.
+```
+
+EMR on EKS job run:
+
+```text
+Use Harrier to investigate EMR on EKS virtual cluster vc-1234567890abcdef0 in ap-southeast-2. The job run id is job-run-123, EKS cluster name is analytics-dev, and namespace is emr-jobs. Return the current finding, EMR Containers metadata, driver/executor evidence, Kubernetes pod evidence if available, and any recoverable warnings.
 ```
 
 Output:
@@ -238,7 +342,16 @@ KMS
 DB
 CLUSTER
 DAG
+JOB_CONFIG
+OBSERVABILITY
+KUBERNETES
 RUNBOOK
 ```
 
 `DAG` recommendations target Airflow or MWAA orchestration repositories. They may suggest sensors, pools, `max_active_runs`, `execution_timeout`, EMR step argument wiring, context artifact updates, or read-only preflight diagnostics. DAG recommendations are still patch-plan suggestions only; Harrier does not edit DAG source directly unless a future allowlisted machine-edit format is added.
+
+Runtime-specific recommendation types are also patch-plan suggestions:
+
+- `JOB_CONFIG` targets EMR Serverless job/application configuration such as worker sizing, executor memory/cores, dynamic allocation, and maximum capacity.
+- `OBSERVABILITY` targets S3 and CloudWatch Logs enablement for EMR Serverless and EMR on EKS.
+- `KUBERNETES` targets EMR on EKS pod templates, resource requests/limits, scheduling constraints, image tags, and dependency packaging.
