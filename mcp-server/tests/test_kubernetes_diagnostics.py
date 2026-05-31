@@ -1,6 +1,12 @@
+import json
+import sys
 from types import SimpleNamespace
 
-from harrier_mcp.analyzers.kubernetes_diagnostics import KubernetesDiagnosticsCollector
+from harrier_mcp.analyzers.kubernetes_diagnostics import (
+    KubectlPodClient,
+    KubernetesDiagnosticsCollector,
+    create_kubernetes_core_v1_client,
+)
 from harrier_mcp.analyzers.log_classifier import classify_evidence
 
 
@@ -92,6 +98,50 @@ def test_kubernetes_diagnostics_extracts_pod_status_and_findings():
         "EKS_IMAGE_PULL_FAILURE",
         "EXECUTOR_OOM",
     }
+
+
+def test_kubectl_pod_client_parses_json(monkeypatch):
+    calls = []
+
+    def fake_check_output(command, stderr, text):
+        calls.append(command)
+        return json.dumps(
+            {
+                "items": [
+                    pod(
+                        "spark-job-run-123-driver",
+                        labels={"spark-role": "driver"},
+                        phase="Pending",
+                        containers=[
+                            container(
+                                "spark-kubernetes-driver",
+                                waiting={"reason": "ImagePullBackOff"},
+                            )
+                        ],
+                    )
+                ]
+            }
+        )
+
+    monkeypatch.setattr("subprocess.check_output", fake_check_output)
+
+    pods = KubectlPodClient(context="arn:aws:eks:region:acct:cluster/demo").list_namespaced_pod(
+        "emr-jobs",
+        label_selector="emr-containers.amazonaws.com/job.id=job-run-123",
+    )
+
+    assert pods[0]["metadata"]["name"] == "spark-job-run-123-driver"
+    assert calls[0][:3] == ["kubectl", "--context", "arn:aws:eks:region:acct:cluster/demo"]
+    assert "-l" in calls[0]
+
+
+def test_client_factory_falls_back_to_kubectl_when_python_package_missing(monkeypatch):
+    monkeypatch.setitem(sys.modules, "kubernetes", None)
+    monkeypatch.setattr("shutil.which", lambda binary: "/usr/bin/kubectl" if binary == "kubectl" else None)
+
+    client = create_kubernetes_core_v1_client("analytics-dev")
+
+    assert isinstance(client, KubectlPodClient)
 
 
 class FakeCoreV1Client:
