@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import json
+import shutil
+import subprocess
 from collections.abc import Callable
 from typing import Any, Literal, Protocol
 
@@ -82,6 +85,8 @@ def create_kubernetes_core_v1_client(cluster_name: str | None = None) -> Kuberne
         from kubernetes import client as kubernetes_client
         from kubernetes import config as kubernetes_config
     except ImportError:
+        if shutil.which("kubectl"):
+            return KubectlPodClient(context=cluster_name)
         return None
 
     try:
@@ -90,9 +95,37 @@ def create_kubernetes_core_v1_client(cluster_name: str | None = None) -> Kuberne
         try:
             kubernetes_config.load_kube_config(context=cluster_name)
         except Exception:
+            if shutil.which("kubectl"):
+                return KubectlPodClient(context=cluster_name)
             return None
 
     return kubernetes_client.CoreV1Api()
+
+
+class KubectlPodClient:
+    def __init__(self, context: str | None = None) -> None:
+        self._context = context
+
+    def list_namespaced_pod(self, namespace: str, **kwargs):
+        label_selector = kwargs.get("label_selector")
+        command = ["kubectl"]
+        if self._context:
+            command.extend(["--context", self._context])
+        command.extend(["get", "pods", "-n", namespace, "-o", "json"])
+        if label_selector:
+            command.extend(["-l", str(label_selector)])
+
+        try:
+            output = subprocess.check_output(command, stderr=subprocess.PIPE, text=True)
+        except subprocess.CalledProcessError:
+            if not self._context:
+                raise
+            fallback = ["kubectl", "get", "pods", "-n", namespace, "-o", "json"]
+            if label_selector:
+                fallback.extend(["-l", str(label_selector)])
+            output = subprocess.check_output(fallback, stderr=subprocess.PIPE, text=True)
+
+        return json.loads(output).get("items", [])
 
 
 class KubernetesDiagnosticsCollector:
