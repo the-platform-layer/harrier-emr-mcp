@@ -7,7 +7,9 @@ is either advisory or PR-preview-ready.
 
 from __future__ import annotations
 
+from harrier_mcp.models.evidence import EvidenceItem
 from harrier_mcp.models.finding import Finding
+from harrier_mcp.models.investigation import SparkRuntime
 from harrier_mcp.models.recommendation import PatchHint, Recommendation
 
 
@@ -23,7 +25,13 @@ def recommend_for_finding(finding: Finding) -> list[Recommendation]:
     return factory(finding)
 
 
-def recommend_for_findings(findings: list[Finding]) -> list[Recommendation]:
+def recommend_for_findings(
+    findings: list[Finding],
+    *,
+    runtime: SparkRuntime | None = None,
+    evidence: list[EvidenceItem] | None = None,
+    warnings: list[str] | None = None,
+) -> list[Recommendation]:
     """Return deduplicated recommendations for a list of findings."""
     seen: set[str] = set()
     results: list[Recommendation] = []
@@ -32,6 +40,15 @@ def recommend_for_findings(findings: list[Finding]) -> list[Recommendation]:
             if rec.recommendation_id not in seen:
                 seen.add(rec.recommendation_id)
                 results.append(rec)
+    for rec in _runtime_recommendations(
+        findings,
+        runtime=runtime,
+        evidence=evidence or [],
+        warnings=warnings or [],
+    ):
+        if rec.recommendation_id not in seen:
+            seen.add(rec.recommendation_id)
+            results.append(rec)
     return results
 
 
@@ -55,6 +72,10 @@ def _dag_patch_hint(changes: list[str]) -> PatchHint:
         file="dags/",
         changes=changes,
     )
+
+
+def _runtime_rec_id(finding: Finding, suffix: str) -> str:
+    return f"{finding.finding_id}-rec-runtime-{suffix}"
 
 
 # ---------------------------------------------------------------------------
@@ -1525,6 +1546,289 @@ def _metastore_error(finding: Finding) -> list[Recommendation]:
     ]
 
 
+def _eks_pod_runbook(finding: Finding) -> list[Recommendation]:
+    note = _evidence_note(finding)
+    return [
+        Recommendation(
+            recommendation_id=_rec_id(finding, 1),
+            type="RUNBOOK",
+            title="Inspect EMR on EKS pod state before changing Spark code",
+            reason=(
+                "Kubernetes pod status shows the EMR on EKS failure is happening at the "
+                "pod scheduling or runtime layer, not purely inside the Spark stack trace. "
+                "Review the pod description, container waiting or termination reason, "
+                "node pressure, and image reference before changing application logic."
+                + note
+            ),
+            risk="low",
+            pr_ready=False,
+            validation_steps=[
+                "Describe the affected pod in the target namespace and confirm phase, reason, restart count, and container state.",
+                "Check namespace events for scheduling, eviction, or image pull messages around the job-run timestamp.",
+                "Compare the pod role to the EMR Containers job-run state and driver/executor logs.",
+            ],
+            rollback_steps=[],
+        )
+    ]
+
+
+SERVERLESS_WORKER_SIZING_CATEGORIES = {
+    "EXECUTOR_OOM",
+    "DRIVER_OOM",
+    "MEMORY_OVERHEAD",
+    "RUNNING_JOB_RESOURCE_DELAY",
+    "CLUSTER_CAPACITY",
+}
+
+EKS_POD_RESOURCE_CATEGORIES = {
+    "EKS_DRIVER_POD_FAILED",
+    "EKS_EXECUTOR_POD_EVICTED",
+    "EKS_POD_PENDING",
+    "RUNNING_JOB_RESOURCE_DELAY",
+}
+
+EKS_IMAGE_DEPENDENCY_CATEGORIES = {
+    "EKS_IMAGE_PULL_FAILURE",
+    "DEPENDENCY_MISSING",
+    "DEPENDENCY_VERSION_CONFLICT",
+}
+
+
+def _runtime_recommendations(
+    findings: list[Finding],
+    *,
+    runtime: SparkRuntime | None,
+    evidence: list[EvidenceItem],
+    warnings: list[str],
+) -> list[Recommendation]:
+    if runtime == "emr_serverless":
+        return _serverless_recommendations(findings, evidence=evidence, warnings=warnings)
+    if runtime == "emr_eks":
+        return _eks_recommendations(findings, evidence=evidence, warnings=warnings)
+    return []
+
+
+def _serverless_recommendations(
+    findings: list[Finding],
+    *,
+    evidence: list[EvidenceItem],
+    warnings: list[str],
+) -> list[Recommendation]:
+    recommendations: list[Recommendation] = []
+    for finding in findings:
+        if finding.category in SERVERLESS_WORKER_SIZING_CATEGORIES:
+            recommendations.append(_serverless_worker_sizing(finding))
+
+    anchor = findings[0] if findings else None
+    if anchor is not None and _observability_needed(evidence=evidence, warnings=warnings):
+        recommendations.append(_serverless_observability(anchor))
+
+    return recommendations
+
+
+def _eks_recommendations(
+    findings: list[Finding],
+    *,
+    evidence: list[EvidenceItem],
+    warnings: list[str],
+) -> list[Recommendation]:
+    recommendations: list[Recommendation] = []
+    for finding in findings:
+        if finding.category in EKS_POD_RESOURCE_CATEGORIES:
+            recommendations.append(_eks_pod_template_resources(finding))
+        if finding.category in EKS_IMAGE_DEPENDENCY_CATEGORIES:
+            recommendations.append(_eks_image_dependency_fix(finding))
+
+    anchor = findings[0] if findings else None
+    if anchor is not None and _observability_needed(evidence=evidence, warnings=warnings):
+        recommendations.append(_eks_observability(anchor))
+
+    return recommendations
+
+
+def _observability_needed(*, evidence: list[EvidenceItem], warnings: list[str]) -> bool:
+    warning_text = "\n".join(warnings).lower()
+    if "no s3 or cloudwatch log configuration" in warning_text:
+        return True
+    if "log collection skipped" in warning_text:
+        return True
+    if "logs permission_denied" in warning_text or "cloudwatch log discovery" in warning_text:
+        return True
+    return not any(item.source in {"driver_logs", "executor_logs", "controller_logs"} for item in evidence)
+
+
+def _serverless_worker_sizing(finding: Finding) -> Recommendation:
+    note = _evidence_note(finding)
+    return Recommendation(
+        recommendation_id=_runtime_rec_id(finding, "serverless-job-config"),
+        type="JOB_CONFIG",
+        title="Tune EMR Serverless worker sizing for the Spark job",
+        reason=(
+            "This finding came from an EMR Serverless runtime. Worker sizing should be "
+            "reviewed in the job/application configuration instead of using EC2 or YARN "
+            "capacity guidance. Tune executor memory, cores, dynamic allocation bounds, "
+            "and application maximum capacity together so the job has enough headroom "
+            "without over-allocating workers."
+            + note
+        ),
+        risk="low",
+        pr_ready=True,
+        validation_steps=[
+            "Re-submit the job in a non-production Serverless application with the proposed worker sizing.",
+            "Compare WorkerMemoryUsed, WorkerMemoryAllocated, WorkerCpuUsed, and WorkerCpuAllocated for the retry.",
+            "Confirm job duration improves and no executor OOM or pending-worker evidence remains.",
+        ],
+        rollback_steps=[
+            "Revert the Serverless job configuration to the previous executor memory, cores, and dynamic allocation values.",
+            "Re-submit with the prior settings if cost or runtime regresses.",
+        ],
+        patch_hint=PatchHint(
+            file="emr-serverless/job-config.json",
+            changes=[
+                "Set spark.executor.memory and spark.executor.cores to match the selected Serverless worker shape.",
+                "Set spark.dynamicAllocation.enabled=true with reviewed minExecutors and maxExecutors bounds.",
+                "Raise application maximumCapacity only after validating expected concurrency and cost.",
+            ],
+        ),
+    )
+
+
+def _serverless_observability(finding: Finding) -> Recommendation:
+    note = _evidence_note(finding)
+    return Recommendation(
+        recommendation_id=_runtime_rec_id(finding, "serverless-observability"),
+        type="OBSERVABILITY",
+        title="Enable EMR Serverless S3 and CloudWatch log collection",
+        reason=(
+            "Harrier had limited runtime evidence for this EMR Serverless job. Configure "
+            "both S3 log archival and CloudWatch Logs so future investigations can read "
+            "driver and executor evidence without relying only on job state."
+            + note
+        ),
+        risk="low",
+        pr_ready=True,
+        validation_steps=[
+            "Submit a small Serverless job and confirm driver and executor logs appear in the configured S3 prefix.",
+            "Confirm the CloudWatch log group receives streams for the job run and attempt.",
+            "Re-run Harrier and verify the previous log-collection warning is gone.",
+        ],
+        rollback_steps=[
+            "Revert the monitoring configuration patch if the log destination is wrong.",
+            "Retain already-written logs according to the team's retention policy.",
+        ],
+        patch_hint=PatchHint(
+            file="emr-serverless/monitoring-config.json",
+            changes=[
+                "Add monitoringConfiguration.s3MonitoringConfiguration.logUri for the application or job run.",
+                "Enable monitoringConfiguration.cloudWatchLoggingConfiguration with a reviewed logGroupName.",
+                "Set a stable logStreamNamePrefix that includes environment and workload identifiers.",
+            ],
+        ),
+    )
+
+
+def _eks_pod_template_resources(finding: Finding) -> Recommendation:
+    note = _evidence_note(finding)
+    return Recommendation(
+        recommendation_id=_runtime_rec_id(finding, "eks-pod-template-resources"),
+        type="KUBERNETES",
+        title="Tune EMR on EKS pod template resources and scheduling constraints",
+        reason=(
+            "Kubernetes evidence indicates the Spark pod failed, was evicted, or stayed "
+            "pending. Review the EMR on EKS pod template, resource requests and limits, "
+            "node selectors, tolerations, and namespace quota before changing Spark logic."
+            + note
+        ),
+        risk="medium",
+        pr_ready=True,
+        validation_steps=[
+            "Submit the job to a non-production virtual cluster using the updated pod template.",
+            "Confirm driver and executor pods move to Running without Unschedulable, Evicted, or OOMKilled reasons.",
+            "Check namespace ResourceQuota and node allocatable CPU/memory before increasing executor counts.",
+        ],
+        rollback_steps=[
+            "Revert the pod template resource, selector, and toleration changes.",
+            "Submit the job with the previous pod template to confirm the behavior returns to the baseline.",
+        ],
+        patch_hint=PatchHint(
+            file="emr-eks/pod-template.yaml",
+            changes=[
+                "Set driver and executor resources.requests to values the target node group can schedule.",
+                "Set resources.limits with headroom for Spark memory overhead and Python/native memory.",
+                "Avoid overly narrow nodeSelector, affinity, or toleration settings unless the node group is dedicated.",
+            ],
+        ),
+    )
+
+
+def _eks_image_dependency_fix(finding: Finding) -> Recommendation:
+    note = _evidence_note(finding)
+    return Recommendation(
+        recommendation_id=_runtime_rec_id(finding, "eks-image-dependencies"),
+        type="KUBERNETES",
+        title="Fix the EMR on EKS image or bundled dependencies",
+        reason=(
+            "The finding points to an EMR on EKS container image or dependency problem. "
+            "Pin the EMR base image, verify the repository/tag is readable by the cluster, "
+            "and package Python or JVM dependencies into the image or Spark submit assets."
+            + note
+        ),
+        risk="medium",
+        pr_ready=True,
+        validation_steps=[
+            "Build the image in CI and verify the exact tag can be pulled from the target ECR registry.",
+            "Run a non-production EMR on EKS job with the new image and confirm the driver imports the required dependencies.",
+            "Check Kubernetes pod status for ImagePullBackOff, ErrImagePull, and dependency stack traces.",
+        ],
+        rollback_steps=[
+            "Revert the image tag and dependency changes to the last known-good image.",
+            "Re-submit a small smoke job with the previous image to confirm rollback health.",
+        ],
+        patch_hint=PatchHint(
+            file="emr-eks/Dockerfile",
+            changes=[
+                "Pin the FROM image to the reviewed EMR release label image tag.",
+                "Install required Python wheels or JVM jars during image build instead of relying on mutable runtime downloads.",
+                "Update the EMR on EKS job configuration to reference the immutable image digest or release tag.",
+            ],
+        ),
+    )
+
+
+def _eks_observability(finding: Finding) -> Recommendation:
+    note = _evidence_note(finding)
+    return Recommendation(
+        recommendation_id=_runtime_rec_id(finding, "eks-observability"),
+        type="OBSERVABILITY",
+        title="Enable EMR on EKS S3 and CloudWatch log destinations",
+        reason=(
+            "Harrier had limited runtime logs for this EMR on EKS job. Configure S3 and "
+            "CloudWatch monitoring on the job run so submitter, driver pod, and executor "
+            "pod logs are available for future investigations."
+            + note
+        ),
+        risk="low",
+        pr_ready=True,
+        validation_steps=[
+            "Submit a small EMR on EKS job and confirm submitter, driver, and executor logs appear in S3.",
+            "Confirm CloudWatch log streams are created under the expected virtual-cluster and job-run prefix.",
+            "Re-run Harrier and verify it discovers driver and executor evidence without Kubernetes-only fallback.",
+        ],
+        rollback_steps=[
+            "Revert the monitoring configuration patch if log destinations or retention settings are incorrect.",
+            "Keep previously written logs under the team's retention policy.",
+        ],
+        patch_hint=PatchHint(
+            file="emr-eks/job-monitoring-config.json",
+            changes=[
+                "Set monitoringConfiguration.s3MonitoringConfiguration.logUri for the EMR on EKS job run.",
+                "Set monitoringConfiguration.cloudWatchMonitoringConfiguration.logGroupName and logStreamNamePrefix.",
+                "Keep persistentAppUI enabled for failed-job debugging when allowed by retention policy.",
+            ],
+        ),
+    )
+
+
 def _unknown(finding: Finding) -> list[Recommendation]:
     note = _evidence_note(finding)
     return [
@@ -1605,5 +1909,9 @@ _FACTORIES: dict[str, object] = {
     "OUTPUT_PATH_CONFLICT": _output_path_conflict,
     "PYTHON_WORKER_CRASH": _python_worker_crash,
     "METASTORE_ERROR": _metastore_error,
+    "EKS_DRIVER_POD_FAILED": _eks_pod_runbook,
+    "EKS_EXECUTOR_POD_EVICTED": _eks_pod_runbook,
+    "EKS_POD_PENDING": _eks_pod_runbook,
+    "EKS_IMAGE_PULL_FAILURE": _eks_pod_runbook,
     "UNKNOWN": _unknown,
 }

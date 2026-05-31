@@ -1,5 +1,6 @@
 import pytest
 
+from harrier_mcp.models.evidence import EvidenceItem
 from harrier_mcp.models.finding import Finding, FindingCategory
 from harrier_mcp.recommendations.engine import recommend_for_finding, recommend_for_findings
 
@@ -59,6 +60,10 @@ def finding(
         "OUTPUT_PATH_CONFLICT",
         "PYTHON_WORKER_CRASH",
         "METASTORE_ERROR",
+        "EKS_DRIVER_POD_FAILED",
+        "EKS_EXECUTOR_POD_EVICTED",
+        "EKS_POD_PENDING",
+        "EKS_IMAGE_PULL_FAILURE",
         "UNKNOWN",
     ],
 )
@@ -163,7 +168,8 @@ def test_no_recommendation_applies_changes_directly():
         "DB_CONNECTION_FAILURE", "DB_LOCK_TIMEOUT", "DB_PARTITION_HOTSPOT", "DB_LARGE_JOIN_SPILL",
         "DB_BAD_SQL_PLAN", "DB_QUERY_PERFORMANCE", "DB_MISSING_INDEX", "LIVY_SESSION_FAILURE",
         "BOOTSTRAP_FAILURE", "CLUSTER_CAPACITY", "OUTPUT_PATH_CONFLICT", "PYTHON_WORKER_CRASH",
-        "METASTORE_ERROR", "UNKNOWN",
+        "METASTORE_ERROR", "EKS_DRIVER_POD_FAILED", "EKS_EXECUTOR_POD_EVICTED",
+        "EKS_POD_PENDING", "EKS_IMAGE_PULL_FAILURE", "UNKNOWN",
     ]
     for category in all_categories:
         for rec in recommend_for_finding(finding(category)):
@@ -312,6 +318,101 @@ def test_recommend_for_findings_single_finding():
     assert len(recs) >= 1
 
 
+def test_ec2_runtime_context_does_not_change_base_recommendations():
+    findings = [finding("EXECUTOR_OOM", finding_id="finding-001")]
+
+    base = recommend_for_findings(findings)
+    ec2 = recommend_for_findings(
+        findings,
+        runtime="emr_ec2",
+        evidence=[],
+        warnings=["EMR Serverless log collection skipped: no S3 or CloudWatch log configuration."],
+    )
+
+    assert [item.model_dump() for item in ec2] == [item.model_dump() for item in base]
+
+
+def test_serverless_runtime_adds_worker_sizing_and_observability_recommendations():
+    recs = recommend_for_findings(
+        [finding("EXECUTOR_OOM", finding_id="finding-001")],
+        runtime="emr_serverless",
+        evidence=[],
+        warnings=[
+            "EMR Serverless log collection skipped: no S3 or CloudWatch log configuration was available."
+        ],
+    )
+
+    runtime_recs = [item for item in recs if item.type in {"JOB_CONFIG", "OBSERVABILITY"}]
+    assert {item.type for item in runtime_recs} == {"JOB_CONFIG", "OBSERVABILITY"}
+    assert all(item.pr_ready for item in runtime_recs)
+    assert all(item.patch_hint is not None for item in runtime_recs)
+    assert all(item.validation_steps for item in runtime_recs)
+    assert all(item.rollback_steps for item in runtime_recs)
+    assert any("Serverless worker" in item.title for item in runtime_recs)
+    assert any("S3 and CloudWatch" in item.title for item in runtime_recs)
+
+
+def test_eks_runtime_adds_kubernetes_patch_hints_for_pods_and_images():
+    recs = recommend_for_findings(
+        [
+            finding("EKS_POD_PENDING", finding_id="finding-001"),
+            finding("EKS_IMAGE_PULL_FAILURE", finding_id="finding-002"),
+        ],
+        runtime="emr_eks",
+        evidence=[
+            EvidenceItem(
+                id="ev-k8s-001",
+                source="kubernetes",
+                signal="EKS pod pending: Unschedulable",
+            )
+        ],
+        warnings=[],
+    )
+
+    runtime_recs = [item for item in recs if item.type == "KUBERNETES"]
+    assert len(runtime_recs) == 2
+    assert all(item.pr_ready for item in runtime_recs)
+    assert all(item.patch_hint is not None for item in runtime_recs)
+    assert all(item.validation_steps for item in runtime_recs)
+    assert all(item.rollback_steps for item in runtime_recs)
+    assert any("pod template" in item.title.lower() for item in runtime_recs)
+    assert any("image" in item.title.lower() for item in runtime_recs)
+
+
+def test_eks_runtime_adds_observability_when_logs_are_missing():
+    recs = recommend_for_findings(
+        [finding("EKS_DRIVER_POD_FAILED", finding_id="finding-001")],
+        runtime="emr_eks",
+        evidence=[EvidenceItem(id="ev-k8s-001", source="kubernetes", signal="driver pod failed")],
+        warnings=[
+            "EMR on EKS log collection skipped: no S3 or CloudWatch log configuration was available."
+        ],
+    )
+
+    observability = [item for item in recs if item.type == "OBSERVABILITY"]
+    assert len(observability) == 1
+    assert observability[0].pr_ready is True
+    assert observability[0].patch_hint is not None
+    assert "cloudwatch" in " ".join(observability[0].patch_hint.changes).lower()
+
+
+def test_runtime_recommendations_stay_advisory_patch_plans():
+    recs = recommend_for_findings(
+        [finding("EKS_IMAGE_PULL_FAILURE", finding_id="finding-001")],
+        runtime="emr_eks",
+        evidence=[],
+        warnings=["EMR on EKS log collection skipped: no S3 or CloudWatch log configuration."],
+    )
+
+    for rec in [item for item in recs if item.type in {"KUBERNETES", "OBSERVABILITY"}]:
+        assert rec.pr_ready is True
+        assert rec.patch_hint is not None
+        text = " ".join([rec.title, rec.reason, *rec.patch_hint.changes]).lower()
+        assert "kubectl apply" not in text
+        assert "terraform apply" not in text
+        assert "run in production" not in text
+
+
 # ---------------------------------------------------------------------------
 # Type field matches expected recommendation type per category
 # ---------------------------------------------------------------------------
@@ -330,6 +431,10 @@ def test_recommend_for_findings_single_finding():
         ("DB_PARTITION_HOTSPOT", "DB"),
         ("DB_CONNECTION_FAILURE", "DB"),
         ("METASTORE_ERROR", "RUNBOOK"),
+        ("EKS_DRIVER_POD_FAILED", "RUNBOOK"),
+        ("EKS_EXECUTOR_POD_EVICTED", "RUNBOOK"),
+        ("EKS_POD_PENDING", "RUNBOOK"),
+        ("EKS_IMAGE_PULL_FAILURE", "RUNBOOK"),
         ("BOOTSTRAP_FAILURE", "RUNBOOK"),
         ("UNKNOWN", "RUNBOOK"),
     ],
@@ -343,7 +448,17 @@ def test_primary_recommendation_type(category, expected_type):
 
 @pytest.mark.parametrize(
     "category",
-    ["HDFS_FULL", "DB_CONNECTION_FAILURE", "DB_LOCK_TIMEOUT", "LIVY_SESSION_FAILURE", "UNKNOWN"],
+    [
+        "HDFS_FULL",
+        "DB_CONNECTION_FAILURE",
+        "DB_LOCK_TIMEOUT",
+        "LIVY_SESSION_FAILURE",
+        "EKS_DRIVER_POD_FAILED",
+        "EKS_EXECUTOR_POD_EVICTED",
+        "EKS_POD_PENDING",
+        "EKS_IMAGE_PULL_FAILURE",
+        "UNKNOWN",
+    ],
 )
 def test_operational_categories_are_not_pr_ready(category):
     recs = recommend_for_finding(finding(category))

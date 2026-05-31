@@ -6,7 +6,6 @@ import gzip
 import re
 import zlib
 from collections.abc import Callable
-from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, Literal
 
@@ -14,15 +13,14 @@ import boto3
 from botocore.exceptions import ClientError
 from pydantic import BaseModel, Field
 
-from harrier_mcp.models.evidence import EvidenceItem, EvidenceSeverity
+from harrier_mcp.analyzers.log_scanner import scan_log_text
+from harrier_mcp.models.evidence import EvidenceItem
 from harrier_mcp.models.investigation import SparkDeployMode
-from harrier_mcp.safety.prompt_injection import is_suspicious_evidence_text
-from harrier_mcp.safety.redaction import redact
+from harrier_mcp.runtimes.log_layouts import EmrEc2LogLayout
 
 
 DEFAULT_MAX_BYTES_PER_LOG = 64 * 1024
 DEFAULT_MAX_LOGS_TO_READ = 20
-DEFAULT_EXCERPT_CHARS = 900
 
 LogRole = Literal["step", "controller", "driver", "executor", "container", "unknown"]
 WarningCode = Literal[
@@ -46,127 +44,6 @@ PERMISSION_ERROR_CODES = {
 }
 NOT_FOUND_ERROR_CODES = {"NoSuchBucket", "NoSuchKey", "NotFound", "404"}
 APPLICATION_ID_RE = re.compile(r"application_\d+_\d+")
-
-
-@dataclass(frozen=True)
-class PatternRule:
-    name: str
-    regex: re.Pattern[str]
-    signal: str
-    severity: EvidenceSeverity
-
-
-PATTERN_RULES = [
-    PatternRule(
-        name="executor_oom",
-        regex=re.compile(r"(?i)(outofmemoryerror|container killed by yarn for exceeding memory|java heap space)"),
-        signal="Log contains an out-of-memory or YARN memory kill signal.",
-        severity="critical",
-    ),
-    PatternRule(
-        name="s3_access_denied",
-        regex=re.compile(r"(?i)(accessdenied|access denied|403 forbidden)"),
-        signal="Log contains an S3 or AWS access denied signal.",
-        severity="high",
-    ),
-    PatternRule(
-        name="s3_path_missing",
-        regex=re.compile(
-            r"(?i)(nosuchkey|no such key|path_not_found|"
-            r"path does not exist|input path does not exist)"
-        ),
-        signal="Log contains an S3 path missing or object-not-found signal.",
-        severity="medium",
-    ),
-    PatternRule(
-        name="kms_access_denied",
-        regex=re.compile(r"(?i)(kms.*access.?denied|access.?denied.*kms|kms:decrypt)"),
-        signal="Log contains a KMS access denied signal.",
-        severity="high",
-    ),
-    PatternRule(
-        name="missing_dependency",
-        regex=re.compile(r"(?i)(modulenotfounderror|classnotfoundexception|nosuchmethoderror|noclassdeffounderror)"),
-        signal="Log contains a missing or incompatible dependency signal.",
-        severity="high",
-    ),
-    PatternRule(
-        name="bad_input_data",
-        regex=re.compile(r"(?i)(malformed|corrupt|cannot parse|schema mismatch|bad record)"),
-        signal="Log contains a malformed input or schema mismatch signal.",
-        severity="medium",
-    ),
-    PatternRule(
-        name="data_skew",
-        regex=re.compile(r"(?i)(data skew|skew ratio|hot partition|long.?tail task|straggler task)"),
-        signal="Log contains a data skew or long-tail task signal.",
-        severity="high",
-    ),
-    PatternRule(
-        name="shuffle_spill",
-        regex=re.compile(r"(?i)(shuffle spill|memory bytes spilled|disk bytes spilled)"),
-        signal="Log contains a shuffle spill signal.",
-        severity="medium",
-    ),
-    PatternRule(
-        name="executor_lost",
-        regex=re.compile(r"(?i)(executor lost|lost executor|container.*exited|container.*killed)"),
-        signal="Log contains executor loss or container exit evidence.",
-        severity="high",
-    ),
-    PatternRule(
-        name="python_worker_crash",
-        regex=re.compile(
-            r"(?i)(python worker.{0,80}(exited|crashed|died)|"
-            r"an exception was thrown from the python worker|"
-            r"pythonexception|python udf.{0,80}(failed|error|exception))"
-        ),
-        signal="Log contains a Python worker crash or unhandled UDF exception.",
-        severity="high",
-    ),
-    PatternRule(
-        name="output_path_conflict",
-        regex=re.compile(
-            r"(?i)(path.{0,120}already exists|already exists.{0,120}path|"
-            r"analysisexception.{0,80}already exists|\[path_already_exists\])"
-        ),
-        signal="Log contains an output path conflict (path already exists).",
-        severity="medium",
-    ),
-    PatternRule(
-        name="hdfs_full",
-        regex=re.compile(r"(?i)(no space left on device|disk.?full|hdfs.*space)"),
-        signal="Log contains local disk or HDFS capacity pressure.",
-        severity="high",
-    ),
-    PatternRule(
-        name="db_issue",
-        regex=re.compile(
-            r"(?i)(psqlexception|jdbc|deadlock|lock timeout|connection refused|too many connections|"
-            r"bad sql plan|sequential scan|seq scan|nested loop|bad join order|explain.*json|"
-            r"stale statistics|missing index|large join|join spill|hash join spill|work_mem)"
-        ),
-        signal="Log contains JDBC or database error evidence.",
-        severity="high",
-    ),
-    PatternRule(
-        name="livy_session_failure",
-        regex=re.compile(r"(?i)(livy).{0,160}(session.*failed|session.*dead|session.*error|batch.*failed|spark batch)"),
-        signal="Log contains Livy session failure evidence.",
-        severity="high",
-    ),
-    PatternRule(
-        name="metastore_error",
-        regex=re.compile(
-            r"(?i)(table or view not found|\[table_or_view_not_found\]|"
-            r"nosuchTableException|nosuchDatabaseException|"
-            r"entitynotfoundexception.{0,80}(table|database)|"
-            r"glue.{0,80}metastore|table.{0,40}not found in (database|catalog|glue))"
-        ),
-        signal="Log contains a Glue Data Catalog or Hive metastore table-not-found signal.",
-        severity="medium",
-    ),
-]
 
 
 class S3LogWarning(BaseModel):
@@ -271,15 +148,20 @@ class S3LogCollector:
                 max_bytes_per_log=max_bytes_per_log,
             )
 
-        cluster_prefix = _cluster_prefix(parsed.prefix, cluster_id)
+        layout = EmrEc2LogLayout()
+        cluster_prefix = layout.s3_cluster_prefix(parsed.prefix, cluster_id)
         warnings: list[S3LogWarning] = []
         client = self._client_for(region)
         objects = self._list_objects(client, parsed.bucket, cluster_prefix, warnings)
-        summaries = [
-            _log_object_summary(parsed.bucket, obj, step_id, application_id)
-            for obj in objects
-            if obj.get("Key")
-        ]
+        summaries = _log_summaries_from_layout(
+            layout,
+            bucket=parsed.bucket,
+            objects=objects,
+            cluster_id=cluster_id,
+            prefix=parsed.prefix,
+            step_id=step_id,
+            application_id=application_id,
+        )
 
         step_logs = [item for item in summaries if item.role == "step"]
         controller_logs = [item for item in summaries if item.role == "controller"]
@@ -293,11 +175,15 @@ class S3LogCollector:
                 max_bytes_per_log,
             )
         if effective_application_id != application_id:
-            summaries = [
-                _log_object_summary(parsed.bucket, obj, step_id, effective_application_id)
-                for obj in objects
-                if obj.get("Key")
-            ]
+            summaries = _log_summaries_from_layout(
+                layout,
+                bucket=parsed.bucket,
+                objects=objects,
+                cluster_id=cluster_id,
+                prefix=parsed.prefix,
+                step_id=step_id,
+                application_id=effective_application_id,
+            )
             step_logs = [item for item in summaries if item.role == "step"]
             controller_logs = [item for item in summaries if item.role == "controller"]
         container_logs = [item for item in summaries if item.role in {"container", "executor"}]
@@ -400,7 +286,14 @@ class S3LogCollector:
             if text is None:
                 continue
 
-            if is_suspicious_evidence_text(text):
+            scan_result = scan_log_text(
+                text=text,
+                source=_evidence_source(log),
+                source_uri=log.source_uri,
+                evidence_index=evidence_index,
+                id_prefix="ev-s3-log",
+            )
+            if scan_result.prompt_injection_detected:
                 warnings.append(
                     S3LogWarning(
                         code="PROMPT_INJECTION_DETECTED",
@@ -409,22 +302,8 @@ class S3LogCollector:
                     )
                 )
 
-            for rule in PATTERN_RULES:
-                match = rule.regex.search(text)
-                if not match:
-                    continue
-                evidence.append(
-                    EvidenceItem(
-                        id=f"ev-s3-log-{evidence_index:03d}",
-                        source=_evidence_source(log),
-                        source_uri=log.source_uri,
-                        severity=rule.severity,
-                        signal=rule.signal,
-                        excerpt=redact(_excerpt_around(text, match)),
-                        redacted=True,
-                    )
-                )
-                evidence_index += 1
+            evidence.extend(scan_result.evidence)
+            evidence_index = scan_result.next_index
 
         return evidence
 
@@ -472,29 +351,36 @@ class S3LogCollector:
         return self._client or self._client_factory(region)
 
 
-def _cluster_prefix(prefix: str, cluster_id: str) -> str:
-    clean_prefix = prefix.strip("/")
-    if clean_prefix.endswith(cluster_id):
-        return f"{clean_prefix}/"
-    if clean_prefix:
-        return f"{clean_prefix}/{cluster_id}/"
-    return f"{cluster_id}/"
-
-
-def _log_object_summary(
+def _log_summaries_from_layout(
+    layout: EmrEc2LogLayout,
+    *,
     bucket: str,
-    obj: dict[str, Any],
+    objects: list[dict[str, Any]],
+    cluster_id: str,
+    prefix: str,
     step_id: str | None,
     application_id: str | None,
-) -> LogObjectSummary:
-    key = obj["Key"]
+) -> list[LogObjectSummary]:
+    result = layout.discover_s3_sources(
+        bucket=bucket,
+        objects=objects,
+        cluster_id=cluster_id,
+        prefix=prefix,
+        step_id=step_id,
+        yarn_application_id=application_id,
+    )
+    return [_log_object_summary_from_source(source) for source in result.sources]
+
+
+def _log_object_summary_from_source(source) -> LogObjectSummary:
+    key = source.key or ""
     return LogObjectSummary(
         key=key,
-        size=obj.get("Size", 0),
-        last_modified=obj.get("LastModified"),
-        role=_classify_log_role(key, step_id, application_id),
-        source_uri=f"s3://{bucket}/{key}",
-        gzip=key.endswith(".gz"),
+        size=source.size,
+        last_modified=source.last_modified,
+        role=source.role,
+        source_uri=source.source_uri,
+        gzip=source.gzip,
     )
 
 
@@ -610,12 +496,6 @@ def _decode_gzip(payload: bytes) -> str:
             return gzip.decompress(payload).decode("utf-8", errors="replace")
         except (OSError, EOFError, zlib.error):
             return payload.decode("utf-8", errors="replace")
-
-
-def _excerpt_around(text: str, match: re.Match[str]) -> str:
-    start = max(0, match.start() - DEFAULT_EXCERPT_CHARS // 3)
-    end = min(len(text), match.end() + DEFAULT_EXCERPT_CHARS)
-    return text[start:end].strip()
 
 
 def _evidence_source(log: LogObjectSummary) -> str:

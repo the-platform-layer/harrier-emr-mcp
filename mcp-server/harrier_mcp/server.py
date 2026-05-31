@@ -16,6 +16,7 @@ from harrier_mcp.models.investigation import (
     RunningJobDiagnosticSignals,
     SparkDeployMode,
     SparkJobState,
+    SparkRuntime,
     TimeWindow,
 )
 from harrier_mcp.models.tool_contracts import (
@@ -64,9 +65,12 @@ def create_mcp_server(config: HarrierConfig | None = None) -> FastMCP:
     def _start_emr_investigation(
         account_id: str,
         region: str,
-        cluster_id: str,
+        runtime: SparkRuntime = "emr_ec2",
+        target: dict[str, Any] | None = None,
+        cluster_id: str | None = None,
         deploy_mode: SparkDeployMode = "unknown",
         job_state: SparkJobState = "unknown",
+        yarn_application_id: str | None = None,
         application_id: str | None = None,
         step_id: str | None = None,
         time_window: TimeWindow | None = None,
@@ -81,9 +85,12 @@ def create_mcp_server(config: HarrierConfig | None = None) -> FastMCP:
             StartInvestigationRequest(
                 account_id=account_id,
                 region=region,
+                runtime=runtime,
+                target=target,
                 cluster_id=cluster_id,
                 deploy_mode=deploy_mode,
                 job_state=job_state,
+                yarn_application_id=yarn_application_id,
                 application_id=application_id,
                 step_id=step_id,
                 time_window=time_window,

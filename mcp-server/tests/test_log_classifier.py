@@ -57,6 +57,10 @@ def ev(
         ("RUNNING_JOB_DATA_DELAY", "Still running with active stage long-tail tasks and oversized partition", "spark"),
         ("RUNNING_JOB_RESOURCE_DELAY", "Still running with pending containers and resource pressure", "metrics"),
         ("RUNNING_JOB_DB_DELAY", "Spark JDBC stage is active and database query has been active 900 seconds", "db"),
+        ("EKS_DRIVER_POD_FAILED", "EKS driver pod failed: pod driver phase=Failed reason=Error", "kubernetes"),
+        ("EKS_EXECUTOR_POD_EVICTED", "EKS executor pod evicted: pod exec-1 phase=Failed reason=Evicted", "kubernetes"),
+        ("EKS_POD_PENDING", "EKS pod pending: pod driver phase=Pending pending_reason=Unschedulable", "kubernetes"),
+        ("EKS_IMAGE_PULL_FAILURE", "EKS image pull failure: pod driver waiting reason ImagePullBackOff", "kubernetes"),
     ],
 )
 def test_classifier_fixture_categories(expected_category, text, source):

@@ -46,6 +46,38 @@ class ClassificationRule:
 
 RULES: tuple[ClassificationRule, ...] = (
     ClassificationRule(
+        category="EKS_IMAGE_PULL_FAILURE",
+        regex=re.compile(r"(?is)(eks image pull failure|imagepullbackoff|errimagepull|invalidimagename|registryunavailable)"),
+        summary="An EMR on EKS pod cannot pull or validate its container image.",
+        affected_component="kubernetes-image",
+        severity="high",
+        base_confidence=0.9,
+    ),
+    ClassificationRule(
+        category="EKS_DRIVER_POD_FAILED",
+        regex=re.compile(r"(?is)(eks driver pod failed|driver pod.{0,160}(failed|error|crashloopbackoff|oomkilled|terminated))"),
+        summary="The EMR on EKS Spark driver pod failed before or during job execution.",
+        affected_component="kubernetes-driver-pod",
+        severity="critical",
+        base_confidence=0.92,
+    ),
+    ClassificationRule(
+        category="EKS_EXECUTOR_POD_EVICTED",
+        regex=re.compile(r"(?is)(eks executor pod evicted|executor pod.{0,160}evicted|role=executor.{0,160}evicted)"),
+        summary="A Spark executor pod was evicted by Kubernetes, usually due to node resource pressure.",
+        affected_component="kubernetes-executor-pod",
+        severity="high",
+        base_confidence=0.9,
+    ),
+    ClassificationRule(
+        category="EKS_POD_PENDING",
+        regex=re.compile(r"(?is)(eks pod pending|pod .{0,120}pending|unschedulable|0/\d+ nodes are available|insufficient (cpu|memory))"),
+        summary="An EMR on EKS pod is pending or unschedulable instead of running.",
+        affected_component="kubernetes-scheduler",
+        severity="high",
+        base_confidence=0.88,
+    ),
+    ClassificationRule(
         category="KMS_ACCESS_DENIED",
         regex=re.compile(
             r"(?is)((kms|kms:decrypt|kms key).{0,120}(access.?denied|not authorized|denied)"
@@ -84,7 +116,7 @@ RULES: tuple[ClassificationRule, ...] = (
     ),
     ClassificationRule(
         category="DRIVER_OOM",
-        regex=re.compile(r"(?is)(driver|driver_logs).{0,160}(outofmemoryerror|java heap space|gc overhead limit exceeded|killed by yarn for exceeding memory)"),
+        regex=re.compile(r"(?is)(driver|driver_logs).{0,160}(outofmemoryerror|java heap space|gc overhead limit exceeded|killed by yarn for exceeding memory|oomkilled)"),
         summary="The Spark driver ran out of memory.",
         affected_component="spark-driver",
         severity="critical",
@@ -93,7 +125,7 @@ RULES: tuple[ClassificationRule, ...] = (
     ),
     ClassificationRule(
         category="EXECUTOR_OOM",
-        regex=re.compile(r"(?is)(executor|container).{0,160}(outofmemoryerror|java heap space|killed by yarn for exceeding memory|exceeding physical memory)"),
+        regex=re.compile(r"(?is)(executor|container).{0,160}(outofmemoryerror|java heap space|killed by yarn for exceeding memory|exceeding physical memory|oomkilled)"),
         summary="A Spark executor or YARN container ran out of memory.",
         affected_component="spark-executor",
         severity="critical",

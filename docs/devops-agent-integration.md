@@ -125,16 +125,16 @@ Do not allowlist write-capable behavior in broad production Agent Spaces. Prefer
 ## Manual Investigation Flow
 
 1. User asks AWS DevOps Agent to investigate an EMR/Spark issue.
-2. Agent calls `harrier_start_emr_investigation` with account, region, cluster id, and optional step id, application id, time window, deploy mode, repo, or database connection alias.
-3. Harrier gathers same-account EMR metadata, S3 archived logs, CloudWatch metrics, and available normalized evidence.
+2. Agent calls `harrier_start_emr_investigation` with account, region, runtime, runtime-specific target IDs, and optional time window, deploy mode, repo, or database connection alias.
+3. Harrier gathers same-account runtime metadata, configured logs, CloudWatch metrics where supported, and available normalized evidence.
 4. Agent summarizes the returned root cause and confidence.
 5. Agent calls `harrier_get_evidence` or `harrier_get_investigation_report` when the user asks for proof or a complete report.
 6. Agent calls `harrier_prepare_pr` with `dry_run=true` when the user asks for a fix.
 
-Example prompt:
+EMR on EC2 prompt:
 
 ```text
-Investigate EMR cluster j-1234567890 in ap-southeast-2. The failed step is s-ABC123. Tell me the likely Spark root cause, supporting evidence, and whether a PR-ready fix is available.
+Investigate EMR cluster j-1234567890ABC in ap-southeast-2. Runtime is EMR on EC2. The failed step is s-ABC123 and the YARN application is application_1748300000000_0001. Tell me the likely Spark root cause, supporting evidence, confidence, and whether a PR-ready fix is available.
 ```
 
 Spark engineers can also start from a YARN application id:
@@ -144,6 +144,18 @@ Use Harrier to investigate Spark application application_1234567890000_0042 on E
 ```
 
 When only `application_id` is known, include `cluster_id`, `region`, and deploy mode when available. A `step_id` is still useful for EMR step failure metadata and client-mode driver logs, but it is not required for cluster-mode YARN container log collection.
+
+EMR Serverless prompt:
+
+```text
+Use Harrier to investigate EMR Serverless application 00f1abcd2efg3hij in ap-southeast-2. The job run id is 00f1abcd2efg3hij-000001 and attempt is 1. Use the time window 2026-05-30T01:00:00Z to 2026-05-30T01:30:00Z. Return the likely root cause, driver/executor or metric evidence, warnings, and any dry-run PR-ready recommendations.
+```
+
+EMR on EKS prompt:
+
+```text
+Use Harrier to investigate EMR on EKS virtual cluster vc-1234567890abcdef0 in ap-southeast-2. The job run id is job-run-123, EKS cluster name is analytics-dev, and namespace is emr-jobs. Return the current finding, EMR Containers metadata, driver/executor evidence, Kubernetes pod evidence if available, and any recoverable warnings.
+```
 
 ## Alarm-Triggered Flow
 
