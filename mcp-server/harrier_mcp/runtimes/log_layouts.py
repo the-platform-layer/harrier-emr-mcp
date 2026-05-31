@@ -65,6 +65,30 @@ class EmrServerlessLogLayout:
             return _join_prefix(base, "attempts", str(attempt), trailing=True)
         return _join_prefix(base, trailing=True)
 
+    def s3_job_prefixes(
+        self,
+        *,
+        prefix: str = "",
+        serverless_application_id: str,
+        job_run_id: str,
+        attempt: int | None = None,
+    ) -> list[str]:
+        base = self.s3_job_prefix(
+            prefix=prefix,
+            serverless_application_id=serverless_application_id,
+            job_run_id=job_run_id,
+            attempt=None,
+        )
+        if attempt is None:
+            return [base]
+        attempt_prefix = self.s3_job_prefix(
+            prefix=prefix,
+            serverless_application_id=serverless_application_id,
+            job_run_id=job_run_id,
+            attempt=attempt,
+        )
+        return [attempt_prefix, base]
+
     def discover_s3_sources(
         self,
         *,
@@ -108,7 +132,7 @@ class EmrServerlessLogLayout:
         attempt: int | None = None,
         log_stream_prefix: str = "",
     ) -> LogLayoutResult:
-        expected = self.s3_job_prefix(
+        expected_prefixes = self.s3_job_prefixes(
             prefix=log_stream_prefix,
             serverless_application_id=serverless_application_id,
             job_run_id=job_run_id,
@@ -127,7 +151,7 @@ class EmrServerlessLogLayout:
                     },
                 )
                 for stream in log_streams
-                if stream.startswith(expected)
+                if any(stream.startswith(expected) for expected in expected_prefixes)
             ]
         )
 

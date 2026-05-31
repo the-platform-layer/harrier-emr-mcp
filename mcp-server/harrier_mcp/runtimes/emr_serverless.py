@@ -225,31 +225,45 @@ class EmrServerlessProvider:
             return [], [], []
 
         parsed = parse_s3_uri(metadata.s3_log_uri)
-        prefix = self._layout.s3_job_prefix(
+        discoveries = []
+        layout_result = None
+        for prefix in self._layout.s3_job_prefixes(
             prefix=parsed.prefix,
             serverless_application_id=_application_id(metadata),
             job_run_id=_job_run_id(metadata),
             attempt=metadata.attempt,
-        )
-        discovery = self._s3_log_source_collector.list_objects(
-            bucket=parsed.bucket,
-            prefix=prefix,
-            region=request.region,
-        )
-        layout_result = self._layout.discover_s3_sources(
-            bucket=parsed.bucket,
-            objects=discovery.objects,
-            prefix=parsed.prefix,
-            serverless_application_id=_application_id(metadata),
-            job_run_id=_job_run_id(metadata),
-            attempt=metadata.attempt,
-        )
+        ):
+            discovery = self._s3_log_source_collector.list_objects(
+                bucket=parsed.bucket,
+                prefix=prefix,
+                region=request.region,
+            )
+            discoveries.append(discovery)
+            candidate = self._layout.discover_s3_sources(
+                bucket=parsed.bucket,
+                objects=discovery.objects,
+                prefix=parsed.prefix,
+                serverless_application_id=_application_id(metadata),
+                job_run_id=_job_run_id(metadata),
+                attempt=metadata.attempt if "/attempts/" in prefix else None,
+            )
+            if candidate.sources or layout_result is None:
+                layout_result = candidate
+            if candidate.sources:
+                break
+
+        if layout_result is None:
+            return [], [], []
         collection = self._s3_log_source_collector.collect_logs(
             log_sources=layout_result.sources,
             region=request.region,
         )
         warnings = [
-            *(warning_text("EMR Serverless S3 log discovery", warning) for warning in discovery.warnings),
+            *(
+                warning_text("EMR Serverless S3 log discovery", warning)
+                for discovery in discoveries
+                for warning in discovery.warnings
+            ),
             *layout_result.warnings,
             *(warning_text("EMR Serverless S3 logs", warning) for warning in collection.warnings),
         ]

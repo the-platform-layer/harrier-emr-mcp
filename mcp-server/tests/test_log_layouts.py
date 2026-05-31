@@ -59,6 +59,15 @@ def test_serverless_layout_discovers_attempt_specific_driver_and_executor_source
         job_run_id="00f1job",
         attempt=2,
     ) == "serverless/applications/00f1app/jobs/00f1job/attempts/2/"
+    assert layout.s3_job_prefixes(
+        prefix="serverless",
+        serverless_application_id="00f1app",
+        job_run_id="00f1job",
+        attempt=2,
+    ) == [
+        "serverless/applications/00f1app/jobs/00f1job/attempts/2/",
+        "serverless/applications/00f1app/jobs/00f1job/",
+    ]
     assert [source.role for source in result.sources] == ["driver", "executor"]
     assert result.sources[0].metadata["serverless_application_id"] == "00f1app"
     assert result.sources[1].source_uri.endswith("/SPARK_EXECUTOR/1/stdout.gz")
@@ -80,6 +89,33 @@ def test_serverless_layout_discovers_cloudwatch_streams():
     assert [source.role for source in result.sources] == ["driver", "executor"]
     assert result.sources[0].backend == "cloudwatch"
     assert result.sources[0].log_group == "/aws/emr-serverless"
+
+
+def test_serverless_layout_discovers_current_cloudwatch_streams_when_attempt_is_known():
+    layout = EmrServerlessLogLayout()
+    result = layout.discover_cloudwatch_sources(
+        log_group="/aws/emr-serverless",
+        serverless_application_id="00f1app",
+        job_run_id="00f1job",
+        attempt=1,
+        log_stream_prefix="harrier-demo/executor_oom/run-123",
+        log_streams=[
+            (
+                "harrier-demo/executor_oom/run-123/applications/00f1app/jobs/00f1job/"
+                "SPARK_DRIVER/stderr"
+            ),
+            (
+                "harrier-demo/executor_oom/run-123/applications/00f1app/jobs/00f1job/"
+                "SPARK_EXECUTOR/1/stdout"
+            ),
+            (
+                "harrier-demo/executor_oom/run-123/applications/00f1app/jobs/00f1job/"
+                "attempts/1/SPARK_DRIVER/stdout"
+            ),
+        ],
+    )
+
+    assert [source.role for source in result.sources] == ["driver", "executor", "driver"]
 
 
 def test_eks_layout_discovers_submitter_driver_and_executor_sources():
