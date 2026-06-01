@@ -144,6 +144,10 @@ AWS read permissions by runtime:
 | `emr_serverless` | `emr-serverless:GetApplication`, `emr-serverless:GetJobRun`, `emr-serverless:ListJobRunAttempts`, `s3:ListBucket`, `s3:GetObject`, `logs:DescribeLogStreams`, `logs:GetLogEvents`, `cloudwatch:GetMetricStatistics` |
 | `emr_eks` | `emr-containers:DescribeJobRun`, `emr-containers:ListJobRuns`, `emr-containers:DescribeVirtualCluster`, `s3:ListBucket`, `s3:GetObject`, `logs:DescribeLogStreams`, `logs:GetLogEvents`. Optional Kubernetes diagnostics require read-only `get`, `list`, and `watch` access to pods and events in the target namespace. |
 
+Permission and missing-resource behavior is recoverable unless the request itself is invalid. Harrier should return a completed investigation with warnings when an AWS collector receives `AccessDenied`, `ResourceNotFound`, missing logs, missing metrics, or missing Kubernetes access. The `warnings` field is part of the Agent-facing contract and should be shown to operators when evidence is incomplete.
+
+EKS Kubernetes diagnostics are optional. Harrier first tries the Python Kubernetes client, then falls back to `kubectl` when it is available on `PATH`. If neither path has readable cluster configuration, EKS investigations continue with EMR Containers, S3, and CloudWatch evidence only.
+
 AWS DevOps Agent prompt examples:
 
 EMR on EC2 failed step:

@@ -8,6 +8,16 @@ pip install -e ".[dev]"
 python3 -m pytest
 ```
 
+Optional EMR on EKS pod diagnostics can use either the Python Kubernetes client or `kubectl`.
+
+For Python client testing:
+
+```bash
+pip install -e ".[dev,eks]"
+```
+
+For `kubectl` fallback testing, make sure `kubectl` is on `PATH` and the current kubeconfig can read pods in the target EMR on EKS namespace. Harrier will still investigate EMR on EKS metadata and logs when Kubernetes access is unavailable; it reports the missing pod access as a recoverable warning.
+
 Run the local MCP server:
 
 ```bash

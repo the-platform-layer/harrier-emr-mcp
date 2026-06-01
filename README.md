@@ -6,12 +6,16 @@ AWS DevOps Agent is the user-facing interface. Harrier exposes MCP tools only; i
 
 ## Scope
 
-Drop 1 focuses on Amazon EMR on EC2:
+Harrier supports Amazon EMR on EC2, EMR Serverless, and EMR on EKS:
 
 - EMR cluster and step metadata
+- EMR Serverless application and job-run metadata
+- EMR Containers virtual-cluster and job-run metadata
 - YARN application correlation
-- S3 archived EMR logs
-- CloudWatch EMR metrics
+- S3 archived EMR, Serverless, and EKS logs
+- CloudWatch EMR and Serverless metrics
+- CloudWatch Logs for Serverless and EKS jobs
+- optional read-only Kubernetes pod diagnostics for EMR on EKS
 - Spark driver and executor/container log analysis
 - Long-running Spark job delay diagnosis while a step/application is still running
 - Evidence-backed RCA and PR-ready recommendations
@@ -36,7 +40,7 @@ Slice 12 adds GitHub PR creation for `dry_run=false`. The tool requires `allow_p
 
 Slice 13 completes AWS DevOps Agent integration documentation and the Harrier troubleshooting skill. The docs cover Streamable HTTP registration, auth options, Agent Space setup, tool allowlisting, example prompts, PR flow, repo boundaries, prompt-injection handling, and secret safety.
 
-Later drops will add EMR Serverless and EMR on EKS support.
+Later slices add runtime-aware EMR Serverless and EMR on EKS collectors, log layouts, optional Kubernetes pod diagnostics, runtime-specific recommendations, and demo-lab validation coverage.
 
 ## Repository Boundary
 
