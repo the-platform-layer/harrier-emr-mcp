@@ -25,7 +25,7 @@ from harrier_mcp.models.evidence import EvidenceItem
 from harrier_mcp.models.finding import Finding
 from harrier_mcp.models.investigation import SparkDeployMode, SparkJobState
 from harrier_mcp.models.recommendation import Recommendation
-from harrier_mcp.models.report import InvestigationReport
+from harrier_mcp.models.report import DiagnosisReport, InvestigationReport
 from harrier_mcp.models.tool_contracts import (
     EvidenceSummary,
     RecommendationSummary,
@@ -330,6 +330,11 @@ def _report(
         investigation_id=investigation_id,
         executive_summary=_executive_summary(root_cause),
         technical_summary=_technical_summary(root_cause, evidence, findings, warnings),
+        diagnosis_report=DiagnosisReport.initial_triage(
+            runtime=request.runtime,
+            root_cause_category=root_cause.category,
+            root_cause_confidence=root_cause.confidence,
+        ),
         root_cause={
             **root_cause.model_dump(mode="json"),
             "deploy_mode": deploy_mode,
@@ -359,6 +364,7 @@ def _response_from_report(
         investigation_id=report.investigation_id,
         status="completed",
         root_cause=root_cause,
+        diagnosis_report=report.diagnosis_report,
         evidence_summary=[
             EvidenceSummary(source=item.source, signal=item.signal, severity=item.severity)
             for item in report.evidence[:10]

@@ -8,6 +8,7 @@ from harrier_mcp.models.evidence import EvidenceItem, EvidenceSeverity
 from harrier_mcp.models.finding import FindingCategory
 from harrier_mcp.models.investigation import InvestigationInput, RepoContext
 from harrier_mcp.models.recommendation import RecommendationType
+from harrier_mcp.models.report import DiagnosisReport
 
 
 class StrictModel(BaseModel):
@@ -42,6 +43,7 @@ class StartInvestigationResponse(StrictModel):
     investigation_id: str
     status: Literal["running", "completed", "failed"]
     root_cause: RootCauseSummary
+    diagnosis_report: DiagnosisReport | None = None
     evidence_summary: list[EvidenceSummary] = Field(default_factory=list)
     recommendations: list[RecommendationSummary] = Field(default_factory=list)
     next_tools: list[str] = Field(default_factory=list)
@@ -58,6 +60,7 @@ class GetInvestigationReportResponse(StrictModel):
     investigation_id: str
     executive_summary: str
     technical_summary: str
+    diagnosis_report: DiagnosisReport | None = None
     timeline: list[dict[str, Any]] = Field(default_factory=list)
     evidence: list[EvidenceItem] = Field(default_factory=list)
     findings: list[dict[str, Any]] = Field(default_factory=list)

@@ -2,6 +2,51 @@
   "investigation_id": "inv-local-001",
   "executive_summary": "Harrier identified S3_ACCESS_DENIED with 86% confidence.",
   "technical_summary": "Primary finding: S3 permissions prevent the job from reading or writing an object path. Evidence items: 1. Findings: 1. Warnings: 0.",
+  "diagnosis_report": {
+    "title": "Harrier Initial Diagnosis Report",
+    "phase": "Initial Triage",
+    "notice": "These are initial triage checks, not the final root-cause analysis. Harrier uses them to decide which area to investigate in detail next.",
+    "final_root_cause_analysis": false,
+    "likely_area": null,
+    "most_suspicious_signal": "S3_ACCESS_DENIED",
+    "confidence": "High",
+    "area_summaries": [
+      {
+        "area": "Infrastructure",
+        "status": "UNKNOWN",
+        "summary": "Initial triage has not evaluated this area yet.",
+        "checks": []
+      },
+      {
+        "area": "Data",
+        "status": "UNKNOWN",
+        "summary": "Initial triage has not evaluated this area yet.",
+        "checks": []
+      },
+      {
+        "area": "Spark Runtime",
+        "status": "UNKNOWN",
+        "summary": "Initial triage has not evaluated this area yet.",
+        "checks": []
+      },
+      {
+        "area": "Observability",
+        "status": "UNKNOWN",
+        "summary": "Initial triage has not evaluated this area yet.",
+        "checks": []
+      },
+      {
+        "area": "Configuration",
+        "status": "UNKNOWN",
+        "summary": "Initial triage has not evaluated this area yet.",
+        "checks": []
+      }
+    ],
+    "next_steps": [
+      "Use this initial triage map to choose the detailed investigation path.",
+      "Do not treat this checklist as the final root-cause analysis."
+    ]
+  },
   "root_cause": {
     "category": "S3_ACCESS_DENIED",
     "summary": "S3 permissions prevent the job from reading or writing an object path.",
