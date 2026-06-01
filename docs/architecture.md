@@ -61,6 +61,32 @@ Runtime capability matrix:
 | EMR Serverless | Implemented through `emr-serverless`. | Implemented through configured S3 and CloudWatch Logs. | Implemented through `AWS/EMRServerless`. | Not applicable. |
 | EMR on EKS | Implemented through `emr-containers`. | Implemented through configured S3 and CloudWatch Logs. | Deferred; Slice 26 returns a recoverable warning when a time window is supplied. | Optional read-only pod diagnostics implemented. |
 
+## Diagnosis Report Layer
+
+After collection, classification, and recommendations, Harrier builds a runtime-neutral Initial Diagnosis Report. This report is a human-facing triage map, not the final root-cause analysis.
+
+The diagnosis layer converts existing findings, evidence, and recoverable warnings into:
+
+- top-level areas: Infrastructure, Data, Spark Runtime, Observability, Configuration, and Kubernetes for EMR on EKS
+- status values: `PASS`, `ISSUE`, `WARN`, `UNKNOWN`, and `NOT_CHECKED`
+- evidence cards that separate observed facts from interpretation
+- bounded log excerpts rendered in fenced `log` blocks
+- explicit inconclusive checks with reasons such as `LOGS_UNAVAILABLE`, `METRICS_UNAVAILABLE`, and `KUBERNETES_ACCESS_UNAVAILABLE`
+- runtime-specific visual check trees for EC2, Serverless, and EKS
+- `human_report_markdown`, which AWS DevOps Agent can show directly to operators
+
+The renderer is generated from the same structured fields that are stored in `InvestigationReport`, so Agent UI rendering and plain Markdown output stay consistent.
+
+Runtime check tree differences:
+
+| Runtime | Runtime-specific checks |
+| --- | --- |
+| EMR on EC2 | IAM/S3/KMS, cluster capacity, HDFS/local storage, ResourceManager/YARN, driver, executors, shuffle, memory, dependencies. |
+| EMR Serverless | execution role, application/job run state, driver worker, executor workers, worker sizing, Serverless S3 logs, CloudWatch logs, Serverless metrics. |
+| EMR on EKS | execution role/IRSA, virtual cluster, namespace, driver pod, executor pods, image pull, scheduling, evictions, Spark runtime, optional Kubernetes access. |
+
+Golden Markdown snapshots in `mcp-server/tests/golden/diagnosis_reports/` protect the public report shape for representative EC2, Serverless, EKS, IAM/access-denied, and unknown-evidence cases.
+
 ## Runtime-Specific Recommendations
 
 Harrier's base recommendation engine remains finding-driven and runtime-neutral, so existing EMR on EC2 findings continue to produce the same recommendations. When `harrier_start_emr_investigation` has runtime context, it can append runtime-specific patch-plan hints:

@@ -824,7 +824,7 @@ def _area_summary_text(
 
 
 def _inconclusive_checks(checks: dict[str, DiagnosisCheck]) -> list[DiagnosisUnknown]:
-    return [
+    unknowns = [
         DiagnosisUnknown(
             check_id=check.check_id,
             area=check.area,
@@ -835,6 +835,20 @@ def _inconclusive_checks(checks: dict[str, DiagnosisCheck]) -> list[DiagnosisUnk
         for check in checks.values()
         if check.status == DiagnosisStatus.UNKNOWN
     ]
+    unknowns.sort(key=_unknown_sort_key)
+    return unknowns
+
+
+def _unknown_sort_key(item: DiagnosisUnknown) -> tuple[int, str]:
+    reason_rank = {
+        DiagnosisUnknownReason.LOGS_UNAVAILABLE: 0,
+        DiagnosisUnknownReason.METRICS_UNAVAILABLE: 1,
+        DiagnosisUnknownReason.KUBERNETES_ACCESS_UNAVAILABLE: 2,
+        DiagnosisUnknownReason.JOB_FAILED_BEFORE_PHASE: 3,
+        DiagnosisUnknownReason.NOT_APPLICABLE: 4,
+        DiagnosisUnknownReason.EVIDENCE_INCOMPLETE: 5,
+    }
+    return reason_rank.get(item.reason, 99), item.check_id
 
 
 def _next_steps(

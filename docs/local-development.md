@@ -24,6 +24,26 @@ Run the local MCP server:
 ../scripts/local-run.sh
 ```
 
+Diagnosis report golden snapshots live in:
+
+```text
+mcp-server/tests/golden/diagnosis_reports/
+```
+
+Run the golden tests with:
+
+```bash
+cd mcp-server
+python3 -m pytest tests/test_diagnosis_golden_reports.py
+```
+
+When a deliberate renderer change alters the human report format, regenerate the snapshots and review the diff:
+
+```bash
+cd mcp-server
+HARRIER_UPDATE_GOLDENS=1 python3 -m pytest tests/test_diagnosis_golden_reports.py
+```
+
 Local investigation reports are written to the OS temp directory by default:
 
 ```text
