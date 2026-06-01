@@ -93,21 +93,13 @@ AccessDenied while reading s3://demo-bucket/raw/events.csv
 
 ## 6. Inconclusive Checks
 
-| Check | Area | Why Inconclusive | What Would Confirm It |
+| Area | Open Checks | Why Still Open | Confirmation Focus |
 |---|---|---|---|
-| Spark configuration | Configuration | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Review Spark memory, shuffle, retry, and AQE configuration. |
-| Input path | Data | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Verify the referenced S3/table input exists for this run. |
-| Output path | Data | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Check whether the output path already exists or is blocked. |
-| Input records/schema | Data | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Inspect bad-record, schema, CSV, JSON, or Parquet parse evidence. |
-| SQL/database path | Data | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Review SQL, JDBC, metastore, and database-side diagnostics. |
-| Bootstrap actions | Infrastructure | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Inspect EMR bootstrap action logs and exit codes. |
-| Cluster capacity | Infrastructure | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Review YARN pending containers and cluster resource availability. |
-| IAM role | Infrastructure | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Check the EMR EC2 instance profile and step execution permissions. |
-| KMS access | Infrastructure | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Verify KMS key policy and IAM permissions for encrypted inputs or outputs. |
-| HDFS/local storage | Infrastructure | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Check node local disks, HDFS capacity, and shuffle spill locations. |
-| CloudWatch metrics | Observability | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Collect CloudWatch metrics for the failure window. |
-| Dependencies | Spark Runtime | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Review Python modules, JARs, and classpath compatibility. |
-| Additional checks | Mixed | 6 more UNKNOWN checks omitted from this preview. | Review the structured report. |
+| Infrastructure | Bootstrap actions, Cluster capacity, IAM role, KMS access; +1 more | Initial triage has not evaluated 5 checks in this area yet. | Inspect EMR bootstrap action logs and exit codes. Review YARN pending containers and cluster resource availability. Also review 3 other checks. |
+| Data | Input path, Output path, Input records/schema, SQL/database path | Initial triage has not evaluated 4 checks in this area yet. | Verify the referenced S3/table input exists for this run. Check whether the output path already exists or is blocked. Also review 2 other checks. |
+| Spark Runtime | Dependencies, Driver, Executors, Memory; +3 more | Initial triage has not evaluated 7 checks in this area yet. | Review Python modules, JARs, and classpath compatibility. Review driver logs, exit reason, and Spark application events. Also review 5 other checks. |
+| Observability | CloudWatch metrics | Initial triage has not evaluated 1 check in this area yet. | Collect CloudWatch metrics for the failure window. |
+| Configuration | Spark configuration | Initial triage has not evaluated 1 check in this area yet. | Review Spark memory, shuffle, retry, and AQE configuration. |
 
 ## 7. What Harrier Will Explore Next
 
