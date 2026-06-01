@@ -25,7 +25,7 @@ from harrier_mcp.models.evidence import EvidenceItem
 from harrier_mcp.models.finding import Finding
 from harrier_mcp.models.investigation import SparkDeployMode, SparkJobState
 from harrier_mcp.models.recommendation import Recommendation
-from harrier_mcp.models.report import DiagnosisReport, InvestigationReport
+from harrier_mcp.models.report import InvestigationReport
 from harrier_mcp.models.tool_contracts import (
     EvidenceSummary,
     RecommendationSummary,
@@ -34,6 +34,7 @@ from harrier_mcp.models.tool_contracts import (
     StartInvestigationResponse,
 )
 from harrier_mcp.recommendations.engine import recommend_for_findings
+from harrier_mcp.reporting.diagnosis import build_diagnosis_report
 from harrier_mcp.runtimes.base import collect_runtime_evidence
 from harrier_mcp.runtimes.router import RuntimeRouter
 from harrier_mcp.storage.local import InvestigationStore, get_default_store
@@ -330,8 +331,11 @@ def _report(
         investigation_id=investigation_id,
         executive_summary=_executive_summary(root_cause),
         technical_summary=_technical_summary(root_cause, evidence, findings, warnings),
-        diagnosis_report=DiagnosisReport.initial_triage(
+        diagnosis_report=build_diagnosis_report(
             runtime=request.runtime,
+            findings=findings,
+            evidence=evidence,
+            warnings=warnings,
             root_cause_category=root_cause.category,
             root_cause_confidence=root_cause.confidence,
         ),

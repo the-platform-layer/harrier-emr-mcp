@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from datetime import datetime
 from enum import Enum
 
 from pydantic import BaseModel, Field
@@ -37,6 +38,15 @@ class DiagnosisConfidence(str, Enum):
     LOW = "Low"
 
 
+class DiagnosisUnknownReason(str, Enum):
+    EVIDENCE_INCOMPLETE = "EVIDENCE_INCOMPLETE"
+    LOGS_UNAVAILABLE = "LOGS_UNAVAILABLE"
+    METRICS_UNAVAILABLE = "METRICS_UNAVAILABLE"
+    KUBERNETES_ACCESS_UNAVAILABLE = "KUBERNETES_ACCESS_UNAVAILABLE"
+    JOB_FAILED_BEFORE_PHASE = "JOB_FAILED_BEFORE_PHASE"
+    NOT_APPLICABLE = "NOT_APPLICABLE"
+
+
 INITIAL_TRIAGE_NOTICE = (
     "These are initial triage checks, not the final root-cause analysis. "
     "Harrier uses them to decide which area to investigate in detail next."
@@ -50,6 +60,8 @@ class DiagnosisCheck(BaseModel):
     status: DiagnosisStatus = DiagnosisStatus.UNKNOWN
     summary: str = "This check has not been evaluated yet."
     evidence_ids: list[str] = Field(default_factory=list)
+    unknown_reason: DiagnosisUnknownReason | None = DiagnosisUnknownReason.EVIDENCE_INCOMPLETE
+    confirmation_hint: str | None = None
 
 
 class DiagnosisAreaSummary(BaseModel):
@@ -57,6 +69,27 @@ class DiagnosisAreaSummary(BaseModel):
     status: DiagnosisStatus = DiagnosisStatus.UNKNOWN
     summary: str = "Initial triage has not evaluated this area yet."
     checks: list[DiagnosisCheck] = Field(default_factory=list)
+
+
+class DiagnosisUnknown(BaseModel):
+    check_id: str
+    area: DiagnosisArea
+    reason: DiagnosisUnknownReason
+    detail: str
+    confirmation_hint: str | None = None
+
+
+class LogExcerpt(BaseModel):
+    source_type: str
+    runtime: str
+    source_uri: str | None = None
+    timestamp_start: datetime | None = None
+    timestamp_end: datetime | None = None
+    matched_pattern: str
+    excerpt_lines: list[str] = Field(default_factory=list)
+    truncated: bool = False
+    omitted_line_count: int = 0
+    fenced_excerpt: str = ""
 
 
 class DiagnosisReport(BaseModel):
@@ -68,6 +101,8 @@ class DiagnosisReport(BaseModel):
     most_suspicious_signal: str | None = None
     confidence: DiagnosisConfidence = DiagnosisConfidence.LOW
     area_summaries: list[DiagnosisAreaSummary] = Field(default_factory=list)
+    log_excerpts: list[LogExcerpt] = Field(default_factory=list)
+    inconclusive_checks: list[DiagnosisUnknown] = Field(default_factory=list)
     next_steps: list[str] = Field(default_factory=list)
 
     @classmethod
