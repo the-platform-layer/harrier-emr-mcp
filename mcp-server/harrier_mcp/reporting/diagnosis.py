@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime
 from typing import Literal
 
 from harrier_mcp.models.evidence import EvidenceItem
@@ -16,7 +15,9 @@ from harrier_mcp.models.report import (
     DiagnosisStatus,
     DiagnosisUnknown,
     DiagnosisUnknownReason,
+    EvidenceCard,
     LogExcerpt,
+    VisualCheckNode,
 )
 
 
@@ -135,18 +136,29 @@ def build_diagnosis_report(
     _apply_findings(checks, findings, runtime)
     _apply_warning_unknowns(checks, warnings, runtime)
 
-    return DiagnosisReport(
+    area_summaries = _area_summaries(definitions, checks)
+    log_excerpts = build_log_excerpts(evidence=evidence, runtime=runtime)
+    inconclusive_checks = _inconclusive_checks(checks)
+    report = DiagnosisReport(
         title="Harrier Initial Diagnosis Report",
         notice=INITIAL_TRIAGE_NOTICE,
         final_root_cause_analysis=False,
         likely_area=_likely_area(root_cause_category, runtime),
         most_suspicious_signal=_suspicious_signal(root_cause_category),
         confidence=_diagnosis_confidence(root_cause_confidence),
-        area_summaries=_area_summaries(definitions, checks),
-        log_excerpts=build_log_excerpts(evidence=evidence, runtime=runtime),
-        inconclusive_checks=_inconclusive_checks(checks),
+        area_summaries=area_summaries,
+        evidence_cards=build_evidence_cards(
+            findings=findings,
+            evidence=evidence,
+            area_summaries=area_summaries,
+            runtime=runtime,
+        ),
+        visual_check_tree=build_visual_check_tree(area_summaries),
+        log_excerpts=log_excerpts,
+        inconclusive_checks=inconclusive_checks,
         next_steps=_next_steps(root_cause_category, runtime, checks),
     )
+    return report.model_copy(update={"human_report_markdown": render_human_report(report)})
 
 
 def build_log_excerpts(
@@ -173,6 +185,294 @@ def build_log_excerpts(
         )
         for item in candidates[:max_excerpts]
     ]
+
+
+def build_evidence_cards(
+    *,
+    findings: list[Finding],
+    evidence: list[EvidenceItem],
+    area_summaries: list[DiagnosisAreaSummary],
+    runtime: str,
+    max_cards: int = 10,
+) -> list[EvidenceCard]:
+    evidence_by_id = {item.id: item for item in evidence}
+    cards: list[EvidenceCard] = []
+
+    for finding in findings:
+        if finding.category == "UNKNOWN":
+            continue
+        cards.append(
+            _finding_evidence_card(
+                index=len(cards) + 1,
+                finding=finding,
+                evidence_by_id=evidence_by_id,
+                runtime=runtime,
+            )
+        )
+        if len(cards) >= max_cards:
+            return cards
+
+    for check in _checks_by_status(area_summaries, DiagnosisStatus.PASS):
+        cards.append(_passing_check_card(index=len(cards) + 1, check=check))
+        if len(cards) >= max_cards:
+            break
+
+    return cards
+
+
+def build_visual_check_tree(
+    area_summaries: list[DiagnosisAreaSummary],
+) -> list[VisualCheckNode]:
+    return [
+        VisualCheckNode(
+            node_id=f"area.{_slug(area.area.value)}",
+            label=area.area.value,
+            status=area.status,
+            children=[
+                VisualCheckNode(
+                    node_id=check.check_id,
+                    label=check.name,
+                    status=check.status,
+                )
+                for check in area.checks
+            ],
+        )
+        for area in area_summaries
+    ]
+
+
+def render_human_report(report: DiagnosisReport) -> str:
+    sections = [
+        f"# {report.title}",
+        "",
+        f"> {report.notice}",
+        "> These checks are the map for the next detailed investigation, not the final RCA.",
+    ]
+    section_number = 1
+
+    def add_section(title: str, body: str) -> None:
+        nonlocal section_number
+        sections.extend(["", f"## {section_number}. {title}", "", body])
+        section_number += 1
+
+    add_section("Quick Readout", _quick_readout_table(report))
+    add_section("Initial Triage Board", _triage_board_table(report))
+    add_section("Visual Check Map", _visual_tree_text(report.visual_check_tree))
+
+    if report.evidence_cards:
+        add_section("Evidence Cards", _evidence_cards_markdown(report))
+
+    if report.log_excerpts:
+        add_section("Log Excerpts", _log_excerpts_markdown(report))
+
+    if report.inconclusive_checks:
+        add_section("Inconclusive Checks", _unknowns_table(report))
+
+    if report.next_steps:
+        add_section("What Harrier Will Explore Next", _next_steps_markdown(report))
+
+    add_section("Plain-English Readout", _plain_english_readout(report))
+    return "\n".join(sections).rstrip() + "\n"
+
+
+def _finding_evidence_card(
+    *,
+    index: int,
+    finding: Finding,
+    evidence_by_id: dict[str, EvidenceItem],
+    runtime: str,
+) -> EvidenceCard:
+    targets = _finding_targets(finding.category, runtime)
+    primary_target = targets[0] if targets else None
+    definition = _definition_by_id(runtime, primary_target.check_id) if primary_target else None
+    related_evidence = [
+        evidence_by_id[evidence_id]
+        for evidence_id in finding.evidence_ids
+        if evidence_id in evidence_by_id
+    ]
+    first_evidence = related_evidence[0] if related_evidence else None
+    status = DiagnosisStatus(primary_target.status) if primary_target else DiagnosisStatus.ISSUE
+    area = definition.area if definition else None
+
+    return EvidenceCard(
+        card_id=f"evidence-card-{index:03d}",
+        title=f"{_status_badge(status)} {_humanize_category(finding.category)}",
+        status=status,
+        area=area,
+        source=first_evidence.source if first_evidence else None,
+        source_uri=first_evidence.source_uri if first_evidence else None,
+        signal=first_evidence.signal if first_evidence else finding.summary,
+        why_it_matters=_why_it_matters(finding.category, area),
+        observed=_observed_text(first_evidence, finding),
+        interpretation=finding.summary,
+        related_finding_id=finding.finding_id,
+        evidence_ids=finding.evidence_ids,
+        confidence=_diagnosis_confidence(finding.confidence),
+        suggested_next_check=definition.confirmation_hint if definition else None,
+    )
+
+
+def _passing_check_card(*, index: int, check: DiagnosisCheck) -> EvidenceCard:
+    return EvidenceCard(
+        card_id=f"evidence-card-{index:03d}",
+        title=f"{_status_badge(DiagnosisStatus.PASS)} No issue signal: {check.name}",
+        status=DiagnosisStatus.PASS,
+        area=check.area,
+        signal=check.summary,
+        why_it_matters="This helps narrow the detailed investigation away from this check for now.",
+        observed=check.summary,
+        interpretation=f"Initial triage did not find an issue signal for {check.name}.",
+        evidence_ids=check.evidence_ids,
+        suggested_next_check=check.confirmation_hint,
+    )
+
+
+def _quick_readout_table(report: DiagnosisReport) -> str:
+    likely_area = report.likely_area.value if report.likely_area else "Not isolated yet"
+    suspicious_signal = report.most_suspicious_signal or "No single signal yet"
+    return "\n".join(
+        [
+            "| Item | Result |",
+            "|---|---|",
+            f"| Likely investigation path | {_area_badge(report.likely_area)} {likely_area} |",
+            f"| Most suspicious signal | `{suspicious_signal}` |",
+            f"| Confidence | {_confidence_badge(report.confidence)} |",
+            "| Report phase | Initial triage, not final RCA |",
+        ]
+    )
+
+
+def _triage_board_table(report: DiagnosisReport) -> str:
+    rows = ["| Area | Status | Initial Read |", "|---|---:|---|"]
+    rows.extend(
+        f"| {area.area.value} | {_status_badge(area.status)} | {area.summary} |"
+        for area in report.area_summaries
+    )
+    return "\n".join(rows)
+
+
+def _evidence_cards_markdown(report: DiagnosisReport) -> str:
+    blocks = []
+    for index, card in enumerate(report.evidence_cards, start=1):
+        source = card.source or "derived check"
+        source_uri = card.source_uri or "not attached"
+        confidence = f" | Confidence: {card.confidence.value}" if card.confidence else ""
+        blocks.append(
+            "\n".join(
+                [
+                    f"### Evidence {index}: {card.title}",
+                    "",
+                    f"Source: `{source}` | Location: `{source_uri}`{confidence}",
+                    "",
+                    f"**Observed:** {card.observed}",
+                    "",
+                    f"**Interpretation:** {card.interpretation}",
+                    "",
+                    f"**Why it matters:** {card.why_it_matters}",
+                    "",
+                    f"**Next check:** {card.suggested_next_check or 'No specific next check attached.'}",
+                ]
+            )
+        )
+    return "\n\n".join(blocks)
+
+
+def _log_excerpts_markdown(report: DiagnosisReport) -> str:
+    blocks = []
+    for index, excerpt in enumerate(report.log_excerpts, start=1):
+        source = excerpt.source_uri or "source unavailable"
+        truncated = (
+            f" Truncated after omitting {excerpt.omitted_line_count} line(s)."
+            if excerpt.truncated
+            else ""
+        )
+        blocks.append(
+            "\n".join(
+                [
+                    f"### Log Excerpt {index}: {excerpt.source_type}",
+                    "",
+                    f"Source: `{source}`",
+                    "",
+                    f"Matched signal: {excerpt.matched_pattern}.{truncated}",
+                    "",
+                    excerpt.fenced_excerpt,
+                ]
+            )
+        )
+    return "\n\n".join(blocks)
+
+
+def _unknowns_table(report: DiagnosisReport) -> str:
+    rows = ["| Check | Area | Why Inconclusive | What Would Confirm It |", "|---|---|---|---|"]
+    for item in report.inconclusive_checks[:12]:
+        rows.append(
+            "| "
+            f"`{item.check_id}` | {item.area.value} | {item.reason.value}: {item.detail} | "
+            f"{item.confirmation_hint or 'Collect more evidence for this check.'} |"
+        )
+    if len(report.inconclusive_checks) > 12:
+        rows.append(
+            f"| Additional checks | Mixed | {len(report.inconclusive_checks) - 12} more UNKNOWN checks omitted from this preview. | Review the structured report. |"
+        )
+    return "\n".join(rows)
+
+
+def _next_steps_markdown(report: DiagnosisReport) -> str:
+    return "\n".join(f"{index}. {step}" for index, step in enumerate(report.next_steps, start=1))
+
+
+def _plain_english_readout(report: DiagnosisReport) -> str:
+    issue_areas = [
+        area.area.value for area in report.area_summaries if area.status == DiagnosisStatus.ISSUE
+    ]
+    warn_areas = [
+        area.area.value for area in report.area_summaries if area.status == DiagnosisStatus.WARN
+    ]
+    if issue_areas:
+        return (
+            "The initial checks point first at "
+            f"{', '.join(issue_areas)}. Harrier should deep-dive the checks marked ISSUE, "
+            "then use the WARN and UNKNOWN checks to confirm whether the first signal is primary "
+            "or secondary."
+        )
+    if warn_areas:
+        return (
+            "The initial checks did not find a hard failure, but warning signals appeared in "
+            f"{', '.join(warn_areas)}. Harrier should collect more evidence before calling a final root cause."
+        )
+    return (
+        "The initial checks have not isolated a likely failure area yet. Harrier should collect the "
+        "missing evidence listed in the inconclusive checks before making a final root-cause call."
+    )
+
+
+def _visual_tree_text(nodes: list[VisualCheckNode]) -> str:
+    lines = ["```text", "Initial Triage"]
+    for index, node in enumerate(nodes):
+        is_last = index == len(nodes) - 1
+        lines.extend(_render_tree_node(node, prefix="", is_last=is_last))
+    lines.append("```")
+    return "\n".join(lines)
+
+
+def _render_tree_node(
+    node: VisualCheckNode,
+    *,
+    prefix: str,
+    is_last: bool,
+) -> list[str]:
+    connector = "└─" if is_last else "├─"
+    lines = [f"{prefix}{connector} {node.label} {_status_badge(node.status)}"]
+    child_prefix = f"{prefix}{'   ' if is_last else '│  '}"
+    for index, child in enumerate(node.children):
+        lines.extend(
+            _render_tree_node(
+                child,
+                prefix=child_prefix,
+                is_last=index == len(node.children) - 1,
+            )
+        )
+    return lines
 
 
 def _apply_findings(
@@ -302,12 +602,15 @@ def _mark_observability_passes(
 ) -> None:
     has_s3_logs = any(_is_s3_log_evidence(item) for item in evidence)
     has_cloudwatch_logs = any(_is_cloudwatch_log_evidence(item) for item in evidence)
-    has_any_logs = any(_is_log_like_evidence(item) for item in evidence)
+    has_runtime_logs = any(
+        _is_log_like_evidence(item) and item.source != "kubernetes"
+        for item in evidence
+    )
     has_metrics = any(item.source == "metrics" for item in evidence)
     has_kubernetes = any(item.source == "kubernetes" for item in evidence)
 
     if runtime == "emr_ec2":
-        if has_any_logs:
+        if has_runtime_logs:
             _update_check(
                 checks,
                 "observability.logs",
@@ -337,7 +640,7 @@ def _mark_observability_passes(
             DiagnosisStatus.PASS,
             summary="Harrier collected CloudWatch log evidence for the initial triage.",
         )
-    elif has_any_logs:
+    elif has_runtime_logs:
         log_check = "observability.s3_logs" if runtime != "emr_ec2" else "observability.logs"
         _update_check(
             checks,
@@ -656,9 +959,9 @@ def _diagnosis_confidence(score: float | None) -> DiagnosisConfidence:
     return DiagnosisConfidence.LOW
 
 
-def _evidence_sort_key(evidence: EvidenceItem) -> tuple[int, datetime]:
+def _evidence_sort_key(evidence: EvidenceItem) -> tuple[int, float]:
     severity_rank = {"low": 1, "medium": 2, "high": 3, "critical": 4}
-    timestamp = evidence.timestamp or datetime.min
+    timestamp = evidence.timestamp.timestamp() if evidence.timestamp else 0.0
     return severity_rank.get(evidence.severity, 0), timestamp
 
 
@@ -674,6 +977,83 @@ def _status_rank(status: DiagnosisStatus) -> int:
 
 def _is_pass_or_issue(check: DiagnosisCheck) -> bool:
     return check.status in {DiagnosisStatus.PASS, DiagnosisStatus.WARN, DiagnosisStatus.ISSUE}
+
+
+def _checks_by_status(
+    area_summaries: list[DiagnosisAreaSummary],
+    status: DiagnosisStatus,
+) -> list[DiagnosisCheck]:
+    return [
+        check
+        for area in area_summaries
+        for check in area.checks
+        if check.status == status
+    ]
+
+
+def _status_badge(status: DiagnosisStatus) -> str:
+    return {
+        DiagnosisStatus.PASS: "🟢 PASS",
+        DiagnosisStatus.ISSUE: "🔴 ISSUE",
+        DiagnosisStatus.WARN: "🟡 WARN",
+        DiagnosisStatus.UNKNOWN: "⚪ UNKNOWN",
+        DiagnosisStatus.NOT_CHECKED: "🔵 NOT CHECKED",
+    }[status]
+
+
+def _area_badge(area: DiagnosisArea | None) -> str:
+    if area is None:
+        return "⚪"
+    return {
+        DiagnosisArea.INFRASTRUCTURE: "🛠️",
+        DiagnosisArea.DATA: "📊",
+        DiagnosisArea.SPARK_RUNTIME: "⚡",
+        DiagnosisArea.OBSERVABILITY: "🔎",
+        DiagnosisArea.CONFIGURATION: "⚙️",
+        DiagnosisArea.KUBERNETES: "☸️",
+    }[area]
+
+
+def _confidence_badge(confidence: DiagnosisConfidence) -> str:
+    return {
+        DiagnosisConfidence.HIGH: "🟢 High",
+        DiagnosisConfidence.MEDIUM_HIGH: "🟡 Medium-High",
+        DiagnosisConfidence.MEDIUM: "🟡 Medium",
+        DiagnosisConfidence.LOW: "⚪ Low",
+    }[confidence]
+
+
+def _humanize_category(category: str) -> str:
+    return category.replace("_", " ").title()
+
+
+def _why_it_matters(category: str, area: DiagnosisArea | None) -> str:
+    category_text = _humanize_category(category).lower()
+    if area == DiagnosisArea.INFRASTRUCTURE:
+        return f"{category_text} can prevent the job from reaching or safely using runtime resources."
+    if area == DiagnosisArea.DATA:
+        return f"{category_text} can make an otherwise healthy Spark job fail on input, output, SQL, or catalog state."
+    if area == DiagnosisArea.KUBERNETES:
+        return f"{category_text} can stop EMR on EKS before Spark gets a stable driver or executor pod."
+    if area == DiagnosisArea.SPARK_RUNTIME:
+        return f"{category_text} points to Spark execution behavior after the job started running."
+    if area == DiagnosisArea.CONFIGURATION:
+        return f"{category_text} may require runtime configuration or sizing changes before retrying."
+    return f"{category_text} is relevant to the next detailed investigation path."
+
+
+def _observed_text(evidence: EvidenceItem | None, finding: Finding) -> str:
+    if evidence is None:
+        return finding.summary
+    if evidence.excerpt:
+        first_line = next((line.strip() for line in evidence.excerpt.splitlines() if line.strip()), "")
+        if first_line:
+            return _truncate_line(first_line, 240)
+    return evidence.signal
+
+
+def _slug(value: str) -> str:
+    return value.lower().replace(" / ", "-").replace("/", "-").replace(" ", "-")
 
 
 def _unique_strings(values: list[str]) -> list[str]:

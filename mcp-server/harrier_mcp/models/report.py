@@ -92,6 +92,30 @@ class LogExcerpt(BaseModel):
     fenced_excerpt: str = ""
 
 
+class EvidenceCard(BaseModel):
+    card_id: str
+    title: str
+    status: DiagnosisStatus
+    area: DiagnosisArea | None = None
+    source: str | None = None
+    source_uri: str | None = None
+    signal: str
+    why_it_matters: str
+    observed: str
+    interpretation: str
+    related_finding_id: str | None = None
+    evidence_ids: list[str] = Field(default_factory=list)
+    confidence: DiagnosisConfidence | None = None
+    suggested_next_check: str | None = None
+
+
+class VisualCheckNode(BaseModel):
+    node_id: str
+    label: str
+    status: DiagnosisStatus
+    children: list["VisualCheckNode"] = Field(default_factory=list)
+
+
 class DiagnosisReport(BaseModel):
     title: str = "Harrier Initial Diagnosis Report"
     phase: DiagnosisPhase = DiagnosisPhase.INITIAL_TRIAGE
@@ -101,9 +125,12 @@ class DiagnosisReport(BaseModel):
     most_suspicious_signal: str | None = None
     confidence: DiagnosisConfidence = DiagnosisConfidence.LOW
     area_summaries: list[DiagnosisAreaSummary] = Field(default_factory=list)
+    evidence_cards: list[EvidenceCard] = Field(default_factory=list)
+    visual_check_tree: list[VisualCheckNode] = Field(default_factory=list)
     log_excerpts: list[LogExcerpt] = Field(default_factory=list)
     inconclusive_checks: list[DiagnosisUnknown] = Field(default_factory=list)
     next_steps: list[str] = Field(default_factory=list)
+    human_report_markdown: str = ""
 
     @classmethod
     def initial_triage(
