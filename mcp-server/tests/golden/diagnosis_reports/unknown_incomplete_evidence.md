@@ -62,18 +62,18 @@ Initial Triage
 
 | Check | Area | Why Inconclusive | What Would Confirm It |
 |---|---|---|---|
-| `observability.cloudwatch_logs` | Observability | LOGS_UNAVAILABLE: Log evidence was unavailable, unreadable, or not configured for this investigation. | Confirm EMR on EKS CloudWatch logs are enabled and readable. |
-| `observability.s3_logs` | Observability | LOGS_UNAVAILABLE: Log evidence was unavailable, unreadable, or not configured for this investigation. | Confirm EMR on EKS S3 monitoring logs are enabled and readable. |
-| `observability.metrics` | Observability | METRICS_UNAVAILABLE: Metric evidence was unavailable or incomplete for this investigation. | Collect runtime metrics for the EMR on EKS job window when available. |
-| `kubernetes.driver_pod` | Kubernetes | KUBERNETES_ACCESS_UNAVAILABLE: Read-only Kubernetes pod diagnostics were unavailable or incomplete. | Inspect driver pod phase, container status, and termination reason. |
-| `kubernetes.evictions` | Kubernetes | KUBERNETES_ACCESS_UNAVAILABLE: Read-only Kubernetes pod diagnostics were unavailable or incomplete. | Inspect pod eviction reasons and node pressure signals. |
-| `kubernetes.executor_pods` | Kubernetes | KUBERNETES_ACCESS_UNAVAILABLE: Read-only Kubernetes pod diagnostics were unavailable or incomplete. | Inspect executor pod phase, restarts, evictions, and termination reasons. |
-| `kubernetes.image_pull` | Kubernetes | KUBERNETES_ACCESS_UNAVAILABLE: Read-only Kubernetes pod diagnostics were unavailable or incomplete. | Inspect pod waiting reasons such as ImagePullBackOff or ErrImagePull. |
-| `kubernetes.namespace` | Kubernetes | KUBERNETES_ACCESS_UNAVAILABLE: Read-only Kubernetes pod diagnostics were unavailable or incomplete. | Confirm the namespace exists and is usable by EMR on EKS. |
-| `kubernetes.scheduling` | Kubernetes | KUBERNETES_ACCESS_UNAVAILABLE: Read-only Kubernetes pod diagnostics were unavailable or incomplete. | Inspect pending pods, unschedulable reasons, and node resource pressure. |
-| `observability.kubernetes_access` | Observability | KUBERNETES_ACCESS_UNAVAILABLE: Read-only Kubernetes pod diagnostics were unavailable or incomplete. | Confirm read-only Kubernetes pod diagnostics are available. |
-| `configuration.pod_template_resources` | Configuration | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Review pod template, requests, limits, and executor resources. |
-| `configuration.spark_config` | Configuration | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Review Spark memory, shuffle, retry, and AQE configuration. |
+| CloudWatch logs | Observability | LOGS_UNAVAILABLE: Log evidence was unavailable, unreadable, or not configured for this investigation. | Confirm EMR on EKS CloudWatch logs are enabled and readable. |
+| S3 logs | Observability | LOGS_UNAVAILABLE: Log evidence was unavailable, unreadable, or not configured for this investigation. | Confirm EMR on EKS S3 monitoring logs are enabled and readable. |
+| EKS/Spark metrics | Observability | METRICS_UNAVAILABLE: Metric evidence was unavailable or incomplete for this investigation. | Collect runtime metrics for the EMR on EKS job window when available. |
+| Driver pod | Kubernetes | KUBERNETES_ACCESS_UNAVAILABLE: Read-only Kubernetes pod diagnostics were unavailable or incomplete. | Inspect driver pod phase, container status, and termination reason. |
+| Evictions | Kubernetes | KUBERNETES_ACCESS_UNAVAILABLE: Read-only Kubernetes pod diagnostics were unavailable or incomplete. | Inspect pod eviction reasons and node pressure signals. |
+| Executor pods | Kubernetes | KUBERNETES_ACCESS_UNAVAILABLE: Read-only Kubernetes pod diagnostics were unavailable or incomplete. | Inspect executor pod phase, restarts, evictions, and termination reasons. |
+| Image pull | Kubernetes | KUBERNETES_ACCESS_UNAVAILABLE: Read-only Kubernetes pod diagnostics were unavailable or incomplete. | Inspect pod waiting reasons such as ImagePullBackOff or ErrImagePull. |
+| Namespace | Kubernetes | KUBERNETES_ACCESS_UNAVAILABLE: Read-only Kubernetes pod diagnostics were unavailable or incomplete. | Confirm the namespace exists and is usable by EMR on EKS. |
+| Scheduling | Kubernetes | KUBERNETES_ACCESS_UNAVAILABLE: Read-only Kubernetes pod diagnostics were unavailable or incomplete. | Inspect pending pods, unschedulable reasons, and node resource pressure. |
+| Kubernetes access | Observability | KUBERNETES_ACCESS_UNAVAILABLE: Read-only Kubernetes pod diagnostics were unavailable or incomplete. | Confirm read-only Kubernetes pod diagnostics are available. |
+| Pod template/resources | Configuration | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Review pod template, requests, limits, and executor resources. |
+| Spark configuration | Configuration | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Review Spark memory, shuffle, retry, and AQE configuration. |
 | Additional checks | Mixed | 11 more UNKNOWN checks omitted from this preview. | Review the structured report. |
 
 ## 5. What Harrier Will Explore Next

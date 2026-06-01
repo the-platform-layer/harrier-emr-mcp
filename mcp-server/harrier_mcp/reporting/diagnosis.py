@@ -405,9 +405,10 @@ def _log_excerpts_markdown(report: DiagnosisReport) -> str:
 def _unknowns_table(report: DiagnosisReport) -> str:
     rows = ["| Check | Area | Why Inconclusive | What Would Confirm It |", "|---|---|---|---|"]
     for item in report.inconclusive_checks[:12]:
+        check_name = item.name or _humanize_check_id(item.check_id)
         rows.append(
             "| "
-            f"`{item.check_id}` | {item.area.value} | {item.reason.value}: {item.detail} | "
+            f"{check_name} | {item.area.value} | {item.reason.value}: {item.detail} | "
             f"{item.confirmation_hint or 'Collect more evidence for this check.'} |"
         )
     if len(report.inconclusive_checks) > 12:
@@ -827,6 +828,7 @@ def _inconclusive_checks(checks: dict[str, DiagnosisCheck]) -> list[DiagnosisUnk
     unknowns = [
         DiagnosisUnknown(
             check_id=check.check_id,
+            name=check.name,
             area=check.area,
             reason=check.unknown_reason or DiagnosisUnknownReason.EVIDENCE_INCOMPLETE,
             detail=check.summary,
@@ -849,6 +851,11 @@ def _unknown_sort_key(item: DiagnosisUnknown) -> tuple[int, str]:
         DiagnosisUnknownReason.EVIDENCE_INCOMPLETE: 5,
     }
     return reason_rank.get(item.reason, 99), item.check_id
+
+
+def _humanize_check_id(check_id: str) -> str:
+    label = check_id.rsplit(".", 1)[-1].replace("_", " ").strip()
+    return label[:1].upper() + label[1:] if label else check_id
 
 
 def _next_steps(

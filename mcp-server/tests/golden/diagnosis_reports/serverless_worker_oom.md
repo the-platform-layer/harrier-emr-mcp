@@ -99,18 +99,18 @@ job failed
 
 | Check | Area | Why Inconclusive | What Would Confirm It |
 |---|---|---|---|
-| `configuration.monitoring` | Configuration | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Review S3 and CloudWatch monitoring configuration. |
-| `data.input_path` | Data | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Verify the referenced S3/table input exists for this run. |
-| `data.output_path` | Data | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Check whether the output path already exists or is blocked. |
-| `data.records` | Data | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Inspect bad-record, schema, CSV, JSON, or Parquet parse evidence. |
-| `data.sql` | Data | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Review SQL, JDBC, metastore, and database-side diagnostics. |
-| `infra.application` | Infrastructure | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Describe the EMR Serverless application and state details. |
-| `infra.execution_role` | Infrastructure | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Inspect the EMR Serverless job execution role and S3/KMS permissions. |
-| `infra.job_run` | Infrastructure | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Describe the EMR Serverless job run and attempt state. |
-| `observability.metrics` | Observability | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Collect EMR Serverless CloudWatch metrics for the failure window. |
-| `observability.s3_logs` | Observability | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Confirm EMR Serverless S3 monitoring logs are enabled and readable. |
-| `spark.dependencies` | Spark Runtime | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Review Python modules, JARs, and classpath compatibility. |
-| `spark.driver_worker` | Spark Runtime | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Review EMR Serverless Spark driver logs and worker state. |
+| Monitoring configuration | Configuration | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Review S3 and CloudWatch monitoring configuration. |
+| Input path | Data | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Verify the referenced S3/table input exists for this run. |
+| Output path | Data | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Check whether the output path already exists or is blocked. |
+| Input records/schema | Data | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Inspect bad-record, schema, CSV, JSON, or Parquet parse evidence. |
+| SQL/database path | Data | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Review SQL, JDBC, metastore, and database-side diagnostics. |
+| Serverless application | Infrastructure | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Describe the EMR Serverless application and state details. |
+| Execution role / S3 access | Infrastructure | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Inspect the EMR Serverless job execution role and S3/KMS permissions. |
+| Serverless job run | Infrastructure | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Describe the EMR Serverless job run and attempt state. |
+| Serverless metrics | Observability | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Collect EMR Serverless CloudWatch metrics for the failure window. |
+| S3 logs | Observability | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Confirm EMR Serverless S3 monitoring logs are enabled and readable. |
+| Dependencies | Spark Runtime | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Review Python modules, JARs, and classpath compatibility. |
+| Driver worker | Spark Runtime | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Review EMR Serverless Spark driver logs and worker state. |
 | Additional checks | Mixed | 1 more UNKNOWN checks omitted from this preview. | Review the structured report. |
 
 ## 7. What Harrier Will Explore Next
