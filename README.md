@@ -48,10 +48,6 @@ This repo contains only the production MCP server, deployment infrastructure for
 
 Demo infrastructure, Spark jobs, sample data, scenario runners, expected findings, and validation harnesses live in `harrier-emr-demo-lab`.
 
-Track current build state in [PROGRESS.md](PROGRESS.md).
-
-Track slice implementation tasks in [TASKS.md](TASKS.md).
-
 Recurring issue findings and durable fixes are archived in [knowledgebase/](knowledgebase/). See [docs/known-issue-archive.md](docs/known-issue-archive.md) for the workflow that turns an `UNKNOWN` or recurring incident into a reviewed KB record, classifier rule, recommendation, demo scenario, and regression test.
 
 ## Deployment Target
