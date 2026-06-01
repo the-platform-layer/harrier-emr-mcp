@@ -1,6 +1,7 @@
 import pytest
 
 from harrier_mcp.analyzers.log_classifier import classify_evidence
+from harrier_mcp.analyzers.log_scanner import scan_log_text
 from harrier_mcp.models.evidence import EvidenceItem
 
 
@@ -104,6 +105,46 @@ def test_unrelated_not_found_near_s3_output_path_is_not_s3_path_missing():
     ])
 
     assert result.primary_finding.category == "UNKNOWN"
+
+
+def test_classifier_ignores_demo_slug_without_access_denied_error():
+    result = classify_evidence([
+        ev(
+            "spark-submit --arg --denied-input "
+            "s3://demo-bucket/blocked/s3_access_denied/run/input.csv",
+            source="executor_logs",
+        )
+    ])
+
+    assert result.primary_finding.category == "UNKNOWN"
+
+
+def test_log_scanner_ignores_launch_container_memory_handlers():
+    result = scan_log_text(
+        text=(
+            "$JAVA_HOME/bin/java -server -Xmx2048m "
+            "'-XX:OnOutOfMemoryError=kill -9 %p' "
+            "--arg '--denied-input' "
+            "--arg 's3://demo-bucket/blocked/s3_access_denied/run/input.csv' "
+            "CLASSPATH=/usr/share/aws/redshift/jdbc/RedshiftJDBC.jar"
+        ),
+        source="executor_logs",
+        source_uri="s3://logs/container/launch_container.sh.gz",
+    )
+
+    assert result.evidence == []
+
+
+def test_log_scanner_still_matches_real_out_of_memory_errors():
+    result = scan_log_text(
+        text="executor 3 failed with java.lang.OutOfMemoryError: Java heap space",
+        source="executor_logs",
+        source_uri="s3://logs/container/stderr.gz",
+    )
+
+    assert [item.signal for item in result.evidence] == [
+        "Log contains an out-of-memory or YARN memory kill signal."
+    ]
 
 
 def test_confidence_increases_with_multiple_evidence_items():
