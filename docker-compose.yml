@@ -1,0 +1,24 @@
+services:
+  harrier:
+    build:
+      context: ./mcp-server
+    image: harrier-emr-mcp:local
+    ports:
+      - "8000:8000"
+    environment:
+      HARRIER_MCP_TRANSPORT: streamable-http
+      HARRIER_MCP_HOST: 0.0.0.0
+      HARRIER_MCP_PORT: "8000"
+      HARRIER_MCP_PATH: /mcp
+      HARRIER_STORAGE_BACKEND: local
+      HARRIER_LOCAL_STORE_DIR: /data/investigations
+      AWS_REGION: ap-southeast-2
+      HARRIER_ALLOW_PR_CREATION: "false"
+    volumes:
+      - ./.harrier-local:/data
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+

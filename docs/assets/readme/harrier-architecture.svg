@@ -1,0 +1,137 @@
+<svg width="1400" height="820" viewBox="0 0 1400 820" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title desc">
+  <title id="title">Harrier EMR MCP Architecture</title>
+  <desc id="desc">Architecture diagram showing AWS DevOps Agent calling Harrier MCP Server, which routes investigations to EMR on EC2, EMR Serverless, and EMR on EKS evidence sources, then returns diagnosis reports and recommendations.</desc>
+  <defs>
+    <linearGradient id="header" x1="90" y1="52" x2="1310" y2="52" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#0f766e"/>
+      <stop offset="1" stop-color="#15803d"/>
+    </linearGradient>
+    <linearGradient id="server" x1="456" y1="172" x2="944" y2="548" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#f0fdfa"/>
+      <stop offset="1" stop-color="#ecfdf5"/>
+    </linearGradient>
+    <filter id="softShadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="14" stdDeviation="18" flood-color="#0f172a" flood-opacity="0.11"/>
+    </filter>
+    <marker id="arrow" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto">
+      <path d="M2 2L10 6L2 10V2Z" fill="#0f766e"/>
+    </marker>
+    <style>
+      .bg { fill: #f8fafc; }
+      .panel { fill: #ffffff; stroke: #dbe5e1; stroke-width: 2; filter: url(#softShadow); }
+      .panelSoft { fill: #ffffff; stroke: #dbe5e1; stroke-width: 2; }
+      .server { fill: url(#server); stroke: #14b8a6; stroke-width: 3; filter: url(#softShadow); }
+      .runtime { fill: #ffffff; stroke: #99f6e4; stroke-width: 2; }
+      .source { fill: #f8fafc; stroke: #d1d5db; stroke-width: 1.5; }
+      .output { fill: #f0fdf4; stroke: #bbf7d0; stroke-width: 2; }
+      .safety { fill: #0f766e; }
+      .title { font: 700 34px Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #0f172a; }
+      .subtitle { font: 500 18px Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #475569; }
+      .h2 { font: 700 22px Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #0f172a; }
+      .h3 { font: 700 17px Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #0f172a; }
+      .body { font: 500 15px Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #475569; }
+      .small { font: 600 13px Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #64748b; }
+      .white { fill: #ffffff; }
+      .line { stroke: #0f766e; stroke-width: 3; marker-end: url(#arrow); }
+      .lineThin { stroke: #5eead4; stroke-width: 2.5; marker-end: url(#arrow); }
+      .mutedLine { stroke: #cbd5e1; stroke-width: 2; }
+    </style>
+  </defs>
+
+  <rect class="bg" width="1400" height="820" rx="32"/>
+  <rect x="72" y="48" width="1256" height="96" rx="26" fill="#ffffff" stroke="#dbe5e1" stroke-width="2"/>
+  <rect x="72" y="48" width="12" height="96" rx="6" fill="url(#header)"/>
+  <text x="112" y="91" class="title">Harrier EMR MCP Architecture</text>
+  <text x="112" y="122" class="subtitle">Evidence-backed initial diagnosis for EMR on EC2, EMR Serverless, and EMR on EKS.</text>
+
+  <rect x="72" y="296" width="250" height="168" rx="22" class="panel"/>
+  <circle cx="126" cy="352" r="28" fill="#ccfbf1" stroke="#14b8a6" stroke-width="2"/>
+  <path d="M116 352H136M126 342V362" stroke="#0f766e" stroke-width="3" stroke-linecap="round"/>
+  <text x="166" y="344" class="h2">AWS DevOps</text>
+  <text x="166" y="373" class="h2">Agent</text>
+  <text x="102" y="416" class="body">or any MCP client</text>
+  <text x="102" y="442" class="small">Prompts investigation</text>
+
+  <line x1="322" y1="380" x2="430" y2="380" class="line"/>
+
+  <rect x="430" y="172" width="540" height="420" rx="28" class="server"/>
+  <text x="482" y="222" class="h2">Harrier MCP Server</text>
+  <text x="482" y="249" class="body">Headless runtime-aware investigation engine</text>
+
+  <rect x="482" y="286" width="178" height="70" rx="16" class="panelSoft"/>
+  <text x="512" y="316" class="h3">Runtime Router</text>
+  <text x="512" y="339" class="small">chooses provider</text>
+
+  <rect x="740" y="286" width="178" height="70" rx="16" class="panelSoft"/>
+  <text x="770" y="316" class="h3">Evidence</text>
+  <text x="770" y="339" class="small">bounded collection</text>
+
+  <rect x="482" y="402" width="178" height="70" rx="16" class="panelSoft"/>
+  <text x="512" y="432" class="h3">Classifier</text>
+  <text x="512" y="455" class="small">signals + confidence</text>
+
+  <rect x="740" y="402" width="178" height="70" rx="16" class="panelSoft"/>
+  <text x="770" y="432" class="h3">Human Report</text>
+  <text x="770" y="455" class="small">triage map + excerpts</text>
+
+  <line x1="660" y1="321" x2="738" y2="321" class="lineThin"/>
+  <line x1="829" y1="356" x2="829" y2="400" class="lineThin"/>
+  <line x1="740" y1="437" x2="662" y2="437" class="lineThin"/>
+  <line x1="571" y1="402" x2="571" y2="358" class="lineThin"/>
+
+  <rect x="510" y="516" width="380" height="42" rx="21" class="safety"/>
+  <text x="542" y="542" class="small white">bounded reads</text>
+  <circle cx="660" cy="537" r="4" fill="#99f6e4"/>
+  <text x="684" y="542" class="small white">redaction</text>
+  <circle cx="770" cy="537" r="4" fill="#99f6e4"/>
+  <text x="794" y="542" class="small white">dry-run first</text>
+
+  <line x1="700" y1="172" x2="700" y2="118" class="mutedLine"/>
+
+  <g>
+    <rect x="430" y="638" width="156" height="112" rx="18" class="runtime"/>
+    <text x="466" y="675" class="h3">EMR on EC2</text>
+    <text x="462" y="707" class="small">EMR APIs</text>
+    <text x="462" y="730" class="small">YARN + S3 logs</text>
+
+    <rect x="622" y="638" width="156" height="112" rx="18" class="runtime"/>
+    <text x="648" y="675" class="h3">Serverless</text>
+    <text x="654" y="707" class="small">Job runs</text>
+    <text x="654" y="730" class="small">CW + S3 logs</text>
+
+    <rect x="814" y="638" width="156" height="112" rx="18" class="runtime"/>
+    <text x="850" y="675" class="h3">EMR on EKS</text>
+    <text x="846" y="707" class="small">Containers API</text>
+    <text x="846" y="730" class="small">Pods optional</text>
+  </g>
+
+  <line x1="571" y1="592" x2="508" y2="636" class="lineThin"/>
+  <line x1="700" y1="592" x2="700" y2="636" class="lineThin"/>
+  <line x1="829" y1="592" x2="892" y2="636" class="lineThin"/>
+
+  <rect x="1026" y="184" width="302" height="396" rx="24" class="panel"/>
+  <text x="1072" y="230" class="h2">Investigation Output</text>
+  <text x="1072" y="258" class="body">Made for human triage</text>
+
+  <rect x="1072" y="300" width="210" height="48" rx="14" class="output"/>
+  <text x="1100" y="330" class="h3">Initial Triage Board</text>
+
+  <rect x="1072" y="370" width="210" height="48" rx="14" class="output"/>
+  <text x="1100" y="400" class="h3">Visual Check Map</text>
+
+  <rect x="1072" y="440" width="210" height="48" rx="14" class="output"/>
+  <text x="1100" y="470" class="h3">Evidence Cards</text>
+
+  <rect x="1072" y="510" width="210" height="48" rx="14" class="output"/>
+  <text x="1100" y="540" class="h3">Dry-run PR Preview</text>
+
+  <line x1="970" y1="380" x2="1024" y2="380" class="line"/>
+
+  <rect x="72" y="612" width="250" height="138" rx="22" class="panel"/>
+  <text x="112" y="657" class="h2">Evidence Sources</text>
+  <text x="112" y="690" class="body">S3 logs, CloudWatch,</text>
+  <text x="112" y="716" class="body">Spark/YARN, EMR APIs,</text>
+  <text x="112" y="742" class="body">and Kubernetes when available.</text>
+
+  <line x1="322" y1="681" x2="428" y2="681" class="line"/>
+</svg>

@@ -1,0 +1,16 @@
+{
+  "account_id": "111122223333",
+  "region": "ap-southeast-2",
+  "runtime": "emr_serverless",
+  "target": {
+    "serverless_application_id": "00f0000000000000",
+    "job_run_id": "00g0000000000000",
+    "attempt": 1
+  },
+  "job_state": "failed",
+  "time_window": {
+    "start": "2026-06-01T05:00:00Z",
+    "end": "2026-06-01T05:30:00Z"
+  }
+}
+

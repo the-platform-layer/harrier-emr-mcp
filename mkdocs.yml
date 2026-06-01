@@ -1,0 +1,34 @@
+site_name: Harrier EMR MCP
+site_description: Evidence-backed EMR, Spark, and Kubernetes diagnosis for AWS DevOps Agent.
+repo_url: https://github.com/the-platform-layer/harrier-emr-mcp
+theme:
+  name: material
+  palette:
+    - scheme: default
+      primary: green
+      accent: teal
+nav:
+  - Home: docs/index.md
+  - Getting Started:
+      - Installation: docs/installation.md
+      - Local Quickstart: docs/local-quickstart.md
+      - Configuration: docs/configuration.md
+  - Reference:
+      - MCP Tool Contracts: docs/mcp-tool-contracts.md
+      - Runtime Support Matrix: docs/runtime-support.md
+      - Diagnosis Reports: docs/diagnosis-showcase.md
+      - AWS Permissions: docs/aws-permissions.md
+  - Operations:
+      - DevOps Agent Integration: docs/devops-agent-integration.md
+      - Security Model: docs/security-model.md
+      - Prompt And Secret Handling: docs/prompt-and-secret-handling.md
+      - Troubleshooting: docs/troubleshooting.md
+  - Development:
+      - Architecture: docs/architecture.md
+      - Architecture Decisions: docs/adr/README.md
+      - Headless MCP Server ADR: docs/adr/0001-headless-mcp-server.md
+      - Local Development: docs/local-development.md
+      - Known Issue Archive: docs/known-issue-archive.md
+      - Release Process: docs/release-process.md
+      - Compatibility: docs/compatibility.md
+      - GitHub Labels: docs/labels.md

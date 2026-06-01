@@ -1,0 +1,42 @@
+{
+  "investigation_id": "inv-local-sample-resource-delay",
+  "status": "completed",
+  "root_cause": {
+    "category": "RUNNING_JOB_RESOURCE_DELAY",
+    "summary": "The Spark job is still running and appears delayed by cluster resource pressure or executor allocation constraints.",
+    "confidence": 0.8,
+    "affected_component": "cluster"
+  },
+  "evidence_summary": [
+    {
+      "source": "yarn",
+      "signal": "6 YARN container(s) pending.",
+      "severity": "high"
+    },
+    {
+      "source": "metrics",
+      "signal": "YARN memory availability is low (7.5%).",
+      "severity": "high"
+    },
+    {
+      "source": "spark",
+      "signal": "2 executor failure(s) during the running job.",
+      "severity": "medium"
+    }
+  ],
+  "recommendations": [
+    {
+      "type": "SPARK_CONFIG",
+      "title": "Tune executor sizing, memory overhead, and dynamic allocation limits",
+      "risk": "medium",
+      "pr_ready": true
+    },
+    {
+      "type": "RUNBOOK",
+      "title": "Validate EMR cluster capacity before increasing workload concurrency",
+      "risk": "medium",
+      "pr_ready": false
+    }
+  ]
+}
+

@@ -1,0 +1,15 @@
+{
+  "investigation_id": "inv-serverless-sample",
+  "evidence": [
+    {
+      "id": "ev-serverless-log-001",
+      "source": "driver_logs",
+      "source_uri": "s3://demo-logs/serverless/applications/00f/jobs/00g/SPARK_DRIVER/stdout.gz",
+      "severity": "medium",
+      "signal": "Log contains a malformed input or schema mismatch signal.",
+      "excerpt": "CSV malformed; schema mismatch with corrupt record",
+      "linked_finding": "finding-001"
+    }
+  ]
+}
+
