@@ -3,10 +3,15 @@
 Use Harrier MCP when an AWS DevOps Agent investigation, alarm, incident, ticket, or user request mentions:
 
 - Amazon EMR on EC2
+- Amazon EMR Serverless
+- Amazon EMR on EKS
 - Spark, PySpark, Spark SQL, YARN, Livy, or EMR steps
 - Spark drivers, executors, containers, or application IDs
+- EMR Serverless application IDs or job run IDs
+- EMR Containers virtual cluster IDs or job run IDs
 - S3 archived EMR logs
-- CloudWatch EMR metrics
+- CloudWatch EMR or Serverless metrics
+- Kubernetes pod status for EMR on EKS
 - executor OOM, driver OOM, memory overhead, executor loss, data skew, shuffle spill, bad input data, missing dependencies, S3/KMS access denial, HDFS/storage pressure, JDBC/DB delay, DB locks, bad SQL plans, or long-running jobs
 
 Harrier is headless. AWS DevOps Agent is the operator interface.
@@ -31,14 +36,21 @@ Required input:
 ```text
 account_id
 region
-cluster_id
+runtime-specific target
 ```
 
 Add any known context:
 
 ```text
-step_id
-application_id
+runtime: emr_ec2 | emr_serverless | emr_eks
+target.cluster_id
+target.step_id
+target.yarn_application_id
+target.serverless_application_id
+target.job_run_id
+target.virtual_cluster_id
+target.eks_cluster_name
+target.namespace
 time_window
 deploy_mode: client | cluster | unknown
 job_state: running | completed | failed | unknown
@@ -46,7 +58,7 @@ repo
 database_connection
 ```
 
-For failed jobs, include the EMR step id and approximate failure window when available.
+For EMR on EC2 failed jobs, include the EMR step id and approximate failure window when available. For EMR Serverless, include the application id and job run id. For EMR on EKS, include the virtual cluster id and job run id; include EKS cluster name and namespace when Kubernetes pod diagnostics may be available.
 
 For running jobs, include `job_state=running` and ask Harrier to explain why the job is delayed before it fails.
 
@@ -103,6 +115,18 @@ Manual failed-step investigation:
 Use Harrier to investigate EMR cluster j-1234567890 in ap-southeast-2. Step s-ABC123 failed around 2026-05-28T03:15Z. Give me the likely root cause, evidence, and next tools.
 ```
 
+EMR Serverless investigation:
+
+```text
+Use Harrier to investigate EMR Serverless application 00f1abcd2efg3hij in ap-southeast-2. The job run id is 00f1abcd2efg3hij-000001 and attempt is 1. Give me the likely root cause, evidence, warnings, and whether a dry-run PR-ready fix is available.
+```
+
+EMR on EKS investigation:
+
+```text
+Use Harrier to investigate EMR on EKS virtual cluster vc-1234567890abcdef0 in ap-southeast-2. The job run id is job-run-123, EKS cluster name is analytics-dev, and namespace is emr-jobs. Include Kubernetes pod evidence if available and warnings if pod access is unavailable.
+```
+
 Running job delay investigation:
 
 ```text
@@ -136,6 +160,7 @@ Create the Harrier PR for investigation inv-20260528T010203 in acme/spark-jobs. 
 - Do not create PRs that add passwords, tokens, access keys, JDBC passwords, private keys, or API keys.
 - Prefer references to AWS Secrets Manager, IAM roles, and environment-injected secret names.
 - Do not ask Harrier to resize clusters, kill jobs, change IAM, apply DB migrations, or mutate data directly.
+- Do not ask Harrier to update EMR Serverless applications, submit jobs, change Kubernetes resources, restart pods, or push images directly.
 - For DB findings, request read-only diagnostics and PR-ready recommendations only.
 
 ## Demo Boundary

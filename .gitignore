@@ -11,3 +11,14 @@ __pycache__/
 *.tfstate.*
 terraform.tfvars
 .env
+
+# Local LLM/session planning state
+PROGRESS.md
+TASKS.md
+STATUS.md
+BUILD-STATE.md
+CODEX_TASKS.md
+CLAUDE.md
+AGENTS.md
+.claude/
+.codex/
