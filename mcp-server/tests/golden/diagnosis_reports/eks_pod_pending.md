@@ -90,7 +90,7 @@ Source: `derived check` | Location: `not attached`
 
 Source: `kubernetes://analytics-dev/emr-jobs/pods/driver`
 
-Matched signal: EKS pod pending: pod driver phase=Pending pending_reason=Unschedulable..
+Matched signal: EKS pod pending: pod driver phase=Pending pending_reason=Unschedulable.
 
 ```log
 pod=driver phase=Pending reason=Unschedulable
@@ -98,21 +98,14 @@ pod=driver phase=Pending reason=Unschedulable
 
 ## 6. Inconclusive Checks
 
-| Check | Area | Why Inconclusive | What Would Confirm It |
+| Area | Open Checks | Why Still Open | Confirmation Focus |
 |---|---|---|---|
-| Pod template/resources | Configuration | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Review pod template, requests, limits, and executor resources. |
-| Spark configuration | Configuration | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Review Spark memory, shuffle, retry, and AQE configuration. |
-| Input path | Data | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Verify the referenced S3/table input exists for this run. |
-| Output path | Data | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Check whether the output path already exists or is blocked. |
-| Input records/schema | Data | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Inspect bad-record, schema, CSV, JSON, or Parquet parse evidence. |
-| SQL/database path | Data | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Review SQL, JDBC, metastore, and database-side diagnostics. |
-| Execution role / IRSA | Infrastructure | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Inspect the EMR on EKS execution role, IRSA, S3, and KMS permissions. |
-| Virtual cluster | Infrastructure | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Describe the EMR Containers virtual cluster and state. |
-| Driver pod | Kubernetes | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Inspect driver pod phase, container status, and termination reason. |
-| Evictions | Kubernetes | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Inspect pod eviction reasons and node pressure signals. |
-| Executor pods | Kubernetes | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Inspect executor pod phase, restarts, evictions, and termination reasons. |
-| Image pull | Kubernetes | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Inspect pod waiting reasons such as ImagePullBackOff or ErrImagePull. |
-| Additional checks | Mixed | 9 more UNKNOWN checks omitted from this preview. | Review the structured report. |
+| Infrastructure | Execution role / IRSA, Virtual cluster | Initial triage has not evaluated 2 checks in this area yet. | Inspect the EMR on EKS execution role, IRSA, S3, and KMS permissions. Describe the EMR Containers virtual cluster and state. |
+| Data | Input path, Output path, Input records/schema, SQL/database path | Initial triage has not evaluated 4 checks in this area yet. | Verify the referenced S3/table input exists for this run. Check whether the output path already exists or is blocked. Also review 2 other checks. |
+| Kubernetes | Driver pod, Evictions, Executor pods, Image pull; +1 more | Initial triage has not evaluated 5 checks in this area yet. | Inspect driver pod phase, container status, and termination reason. Inspect pod eviction reasons and node pressure signals. Also review 3 other checks. |
+| Spark Runtime | Dependencies, Driver, Executors, Memory; +1 more | Initial triage has not evaluated 5 checks in this area yet. | Review Python modules, JARs, images, and classpath compatibility. Review Spark driver logs and driver pod evidence. Also review 3 other checks. |
+| Observability | CloudWatch logs, EKS/Spark metrics, S3 logs | Initial triage has not evaluated 3 checks in this area yet. | Confirm EMR on EKS CloudWatch logs are enabled and readable. Collect runtime metrics for the EMR on EKS job window when available. Also review 1 other check. |
+| Configuration | Pod template/resources, Spark configuration | Initial triage has not evaluated 2 checks in this area yet. | Review pod template, requests, limits, and executor resources. Review Spark memory, shuffle, retry, and AQE configuration. |
 
 ## 7. What Harrier Will Explore Next
 

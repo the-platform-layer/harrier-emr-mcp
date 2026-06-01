@@ -82,7 +82,7 @@ Source: `derived check` | Location: `not attached`
 
 Source: `cloudwatch:///aws/emr-serverless/jobs/executor/stderr`
 
-Matched signal: Log contains an out-of-memory or YARN memory kill signal.. Truncated after omitting 1 line(s).
+Matched signal: Log contains an out-of-memory or YARN memory kill signal. Truncated after omitting 1 line(s).
 
 ```log
 executor 1 java.lang.OutOfMemoryError: Java heap space xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx ... [truncated]
@@ -97,21 +97,13 @@ job failed
 
 ## 6. Inconclusive Checks
 
-| Check | Area | Why Inconclusive | What Would Confirm It |
+| Area | Open Checks | Why Still Open | Confirmation Focus |
 |---|---|---|---|
-| Monitoring configuration | Configuration | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Review S3 and CloudWatch monitoring configuration. |
-| Input path | Data | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Verify the referenced S3/table input exists for this run. |
-| Output path | Data | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Check whether the output path already exists or is blocked. |
-| Input records/schema | Data | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Inspect bad-record, schema, CSV, JSON, or Parquet parse evidence. |
-| SQL/database path | Data | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Review SQL, JDBC, metastore, and database-side diagnostics. |
-| Serverless application | Infrastructure | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Describe the EMR Serverless application and state details. |
-| Execution role / S3 access | Infrastructure | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Inspect the EMR Serverless job execution role and S3/KMS permissions. |
-| Serverless job run | Infrastructure | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Describe the EMR Serverless job run and attempt state. |
-| Serverless metrics | Observability | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Collect EMR Serverless CloudWatch metrics for the failure window. |
-| S3 logs | Observability | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Confirm EMR Serverless S3 monitoring logs are enabled and readable. |
-| Dependencies | Spark Runtime | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Review Python modules, JARs, and classpath compatibility. |
-| Driver worker | Spark Runtime | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Review EMR Serverless Spark driver logs and worker state. |
-| Additional checks | Mixed | 1 more UNKNOWN checks omitted from this preview. | Review the structured report. |
+| Infrastructure | Serverless application, Execution role / S3 access, Serverless job run | Initial triage has not evaluated 3 checks in this area yet. | Describe the EMR Serverless application and state details. Inspect the EMR Serverless job execution role and S3/KMS permissions. Also review 1 other check. |
+| Data | Input path, Output path, Input records/schema, SQL/database path | Initial triage has not evaluated 4 checks in this area yet. | Verify the referenced S3/table input exists for this run. Check whether the output path already exists or is blocked. Also review 2 other checks. |
+| Spark Runtime | Dependencies, Driver worker, Shuffle | Initial triage has not evaluated 3 checks in this area yet. | Review Python modules, JARs, and classpath compatibility. Review EMR Serverless Spark driver logs and worker state. Also review 1 other check. |
+| Observability | Serverless metrics, S3 logs | Initial triage has not evaluated 2 checks in this area yet. | Collect EMR Serverless CloudWatch metrics for the failure window. Confirm EMR Serverless S3 monitoring logs are enabled and readable. |
+| Configuration | Monitoring configuration | Initial triage has not evaluated 1 check in this area yet. | Review S3 and CloudWatch monitoring configuration. |
 
 ## 7. What Harrier Will Explore Next
 

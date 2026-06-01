@@ -111,7 +111,15 @@ def test_diagnosis_mapping_flags_ec2_infra_issue_without_false_data_failure():
             source_uri="s3://logs/executor/stderr.gz",
             signal="AccessDenied while reading s3://demo-bucket/raw/events.csv",
             excerpt="AccessDenied while reading s3://demo-bucket/raw/events.csv",
-        )
+        ),
+        _evidence(
+            "ev-noise",
+            source="executor_logs",
+            source_uri="s3://logs/executor/launch_container.sh.gz",
+            signal="Log contains an out-of-memory or YARN memory kill signal.",
+            excerpt="launch java -Xmx4743m",
+            severity="critical",
+        ),
     ]
     findings = [
         _finding(
@@ -138,6 +146,9 @@ def test_diagnosis_mapping_flags_ec2_infra_issue_without_false_data_failure():
     assert _area(report, DiagnosisArea.INFRASTRUCTURE).status == DiagnosisStatus.ISSUE
     assert _area(report, DiagnosisArea.DATA).status == DiagnosisStatus.UNKNOWN
     assert report.log_excerpts[0].source_type == "executor log"
+    assert len(report.log_excerpts) == 1
+    assert "AccessDenied while reading" in report.log_excerpts[0].fenced_excerpt
+    assert "-Xmx4743m" not in report.human_report_markdown
     assert report.evidence_cards[0].related_finding_id == "finding-001"
     assert report.evidence_cards[0].title.startswith("🔴 ISSUE")
     assert report.visual_check_tree[0].label == "Infrastructure"
@@ -264,7 +275,9 @@ def test_unknown_reasons_are_explicit_for_missing_logs_metrics_and_kubernetes_ac
         DiagnosisUnknownReason.KUBERNETES_ACCESS_UNAVAILABLE
     )
     assert any(item.check_id == "kubernetes.driver_pod" for item in report.inconclusive_checks)
-    assert "| Driver pod | Kubernetes |" in report.human_report_markdown
+    assert "| Kubernetes | Driver pod, Evictions, Executor pods, Image pull; +2 more |" in (
+        report.human_report_markdown
+    )
     assert "| `kubernetes.driver_pod` | Kubernetes |" not in report.human_report_markdown
 
 

@@ -42,6 +42,12 @@ class FindingTarget:
     status: FindingStatus = "ISSUE"
 
 
+@dataclass(frozen=True)
+class UnknownAreaGroup:
+    area: str
+    items: list[DiagnosisUnknown]
+
+
 CHECK_DEFINITIONS: dict[str, tuple[CheckDefinition, ...]] = {
     "emr_ec2": (
         CheckDefinition("infra.iam", "IAM role", DiagnosisArea.INFRASTRUCTURE, "Check the EMR EC2 instance profile and step execution permissions."),
@@ -137,7 +143,11 @@ def build_diagnosis_report(
     _apply_warning_unknowns(checks, warnings, runtime)
 
     area_summaries = _area_summaries(definitions, checks)
-    log_excerpts = build_log_excerpts(evidence=evidence, runtime=runtime)
+    log_excerpts = build_log_excerpts(
+        evidence=evidence,
+        runtime=runtime,
+        focus_evidence_ids=_finding_evidence_ids(findings),
+    )
     inconclusive_checks = _inconclusive_checks(checks)
     report = DiagnosisReport(
         title="Harrier Initial Diagnosis Report",
@@ -165,6 +175,7 @@ def build_log_excerpts(
     *,
     evidence: list[EvidenceItem],
     runtime: str,
+    focus_evidence_ids: set[str] | None = None,
     max_excerpts: int = MAX_LOG_EXCERPTS,
     max_lines: int = MAX_LOG_EXCERPT_LINES,
     max_line_chars: int = MAX_LOG_EXCERPT_LINE_CHARS,
@@ -174,6 +185,8 @@ def build_log_excerpts(
         for item in evidence
         if item.excerpt and _is_log_like_evidence(item)
     ]
+    if focus_evidence_ids:
+        candidates = [item for item in candidates if item.id in focus_evidence_ids]
     candidates.sort(key=_evidence_sort_key, reverse=True)
 
     return [
@@ -185,6 +198,15 @@ def build_log_excerpts(
         )
         for item in candidates[:max_excerpts]
     ]
+
+
+def _finding_evidence_ids(findings: list[Finding]) -> set[str]:
+    return {
+        evidence_id
+        for finding in findings
+        if finding.category != "UNKNOWN"
+        for evidence_id in finding.evidence_ids
+    }
 
 
 def build_evidence_cards(
@@ -381,6 +403,7 @@ def _log_excerpts_markdown(report: DiagnosisReport) -> str:
     blocks = []
     for index, excerpt in enumerate(report.log_excerpts, start=1):
         source = excerpt.source_uri or "source unavailable"
+        matched_pattern = excerpt.matched_pattern.rstrip(".")
         truncated = (
             f" Truncated after omitting {excerpt.omitted_line_count} line(s)."
             if excerpt.truncated
@@ -393,7 +416,7 @@ def _log_excerpts_markdown(report: DiagnosisReport) -> str:
                     "",
                     f"Source: `{source}`",
                     "",
-                    f"Matched signal: {excerpt.matched_pattern}.{truncated}",
+                    f"Matched signal: {matched_pattern}.{truncated}",
                     "",
                     excerpt.fenced_excerpt,
                 ]
@@ -403,19 +426,74 @@ def _log_excerpts_markdown(report: DiagnosisReport) -> str:
 
 
 def _unknowns_table(report: DiagnosisReport) -> str:
-    rows = ["| Check | Area | Why Inconclusive | What Would Confirm It |", "|---|---|---|---|"]
-    for item in report.inconclusive_checks[:12]:
-        check_name = item.name or _humanize_check_id(item.check_id)
+    rows = ["| Area | Open Checks | Why Still Open | Confirmation Focus |", "|---|---|---|---|"]
+    for group in _unknowns_by_area(report):
         rows.append(
             "| "
-            f"{check_name} | {item.area.value} | {item.reason.value}: {item.detail} | "
-            f"{item.confirmation_hint or 'Collect more evidence for this check.'} |"
-        )
-    if len(report.inconclusive_checks) > 12:
-        rows.append(
-            f"| Additional checks | Mixed | {len(report.inconclusive_checks) - 12} more UNKNOWN checks omitted from this preview. | Review the structured report. |"
+            f"{group.area} | {_open_check_names(group.items)} | "
+            f"{_unknown_reason_summary(group.items)} | {_confirmation_focus(group.items)} |"
         )
     return "\n".join(rows)
+
+
+def _unknowns_by_area(report: DiagnosisReport) -> list[UnknownAreaGroup]:
+    grouped: list[UnknownAreaGroup] = []
+    for summary in report.area_summaries:
+        items = [
+            item
+            for item in report.inconclusive_checks
+            if item.area == summary.area
+        ]
+        if items:
+            grouped.append(UnknownAreaGroup(area=summary.area.value, items=items))
+    return grouped
+
+
+def _open_check_names(items: list[DiagnosisUnknown]) -> str:
+    names = [item.name or _humanize_check_id(item.check_id) for item in items]
+    visible = names[:4]
+    suffix = f"; +{len(names) - len(visible)} more" if len(names) > len(visible) else ""
+    return ", ".join(visible) + suffix
+
+
+def _unknown_reason_summary(items: list[DiagnosisUnknown]) -> str:
+    reasons = {item.reason for item in items}
+    if reasons == {DiagnosisUnknownReason.EVIDENCE_INCOMPLETE}:
+        return (
+            "Initial triage has not evaluated "
+            f"{_count_label(len(items), 'check')} in this area yet."
+        )
+    if reasons == {DiagnosisUnknownReason.LOGS_UNAVAILABLE}:
+        return "Log evidence is missing or unreadable for these checks."
+    if reasons == {DiagnosisUnknownReason.METRICS_UNAVAILABLE}:
+        return "Metric evidence is missing or incomplete for these checks."
+    if reasons == {DiagnosisUnknownReason.KUBERNETES_ACCESS_UNAVAILABLE}:
+        return "Read-only Kubernetes pod diagnostics are unavailable for these checks."
+    if reasons == {DiagnosisUnknownReason.NOT_APPLICABLE}:
+        return "These checks may not apply to this run."
+    if reasons == {DiagnosisUnknownReason.JOB_FAILED_BEFORE_PHASE}:
+        return "The job failed before Harrier could evaluate these checks."
+    labels = ", ".join(sorted(reason.value for reason in reasons))
+    return f"Mixed missing evidence: {labels}."
+
+
+def _confirmation_focus(items: list[DiagnosisUnknown]) -> str:
+    hints = []
+    for item in items:
+        if item.confirmation_hint and item.confirmation_hint not in hints:
+            hints.append(item.confirmation_hint)
+    if not hints:
+        return "Collect more evidence for these checks."
+    visible = hints[:2]
+    remaining = len(hints) - len(visible)
+    suffix = f" Also review {_count_label(remaining, 'other check')}." if remaining else ""
+    return " ".join(visible) + suffix
+
+
+def _count_label(count: int, singular: str, plural: str | None = None) -> str:
+    if count == 1:
+        return f"1 {singular}"
+    return f"{count} {plural or singular + 's'}"
 
 
 def _next_steps_markdown(report: DiagnosisReport) -> str:

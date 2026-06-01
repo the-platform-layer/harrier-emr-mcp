@@ -60,21 +60,14 @@ Initial Triage
 
 ## 4. Inconclusive Checks
 
-| Check | Area | Why Inconclusive | What Would Confirm It |
+| Area | Open Checks | Why Still Open | Confirmation Focus |
 |---|---|---|---|
-| CloudWatch logs | Observability | LOGS_UNAVAILABLE: Log evidence was unavailable, unreadable, or not configured for this investigation. | Confirm EMR on EKS CloudWatch logs are enabled and readable. |
-| S3 logs | Observability | LOGS_UNAVAILABLE: Log evidence was unavailable, unreadable, or not configured for this investigation. | Confirm EMR on EKS S3 monitoring logs are enabled and readable. |
-| EKS/Spark metrics | Observability | METRICS_UNAVAILABLE: Metric evidence was unavailable or incomplete for this investigation. | Collect runtime metrics for the EMR on EKS job window when available. |
-| Driver pod | Kubernetes | KUBERNETES_ACCESS_UNAVAILABLE: Read-only Kubernetes pod diagnostics were unavailable or incomplete. | Inspect driver pod phase, container status, and termination reason. |
-| Evictions | Kubernetes | KUBERNETES_ACCESS_UNAVAILABLE: Read-only Kubernetes pod diagnostics were unavailable or incomplete. | Inspect pod eviction reasons and node pressure signals. |
-| Executor pods | Kubernetes | KUBERNETES_ACCESS_UNAVAILABLE: Read-only Kubernetes pod diagnostics were unavailable or incomplete. | Inspect executor pod phase, restarts, evictions, and termination reasons. |
-| Image pull | Kubernetes | KUBERNETES_ACCESS_UNAVAILABLE: Read-only Kubernetes pod diagnostics were unavailable or incomplete. | Inspect pod waiting reasons such as ImagePullBackOff or ErrImagePull. |
-| Namespace | Kubernetes | KUBERNETES_ACCESS_UNAVAILABLE: Read-only Kubernetes pod diagnostics were unavailable or incomplete. | Confirm the namespace exists and is usable by EMR on EKS. |
-| Scheduling | Kubernetes | KUBERNETES_ACCESS_UNAVAILABLE: Read-only Kubernetes pod diagnostics were unavailable or incomplete. | Inspect pending pods, unschedulable reasons, and node resource pressure. |
-| Kubernetes access | Observability | KUBERNETES_ACCESS_UNAVAILABLE: Read-only Kubernetes pod diagnostics were unavailable or incomplete. | Confirm read-only Kubernetes pod diagnostics are available. |
-| Pod template/resources | Configuration | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Review pod template, requests, limits, and executor resources. |
-| Spark configuration | Configuration | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Review Spark memory, shuffle, retry, and AQE configuration. |
-| Additional checks | Mixed | 11 more UNKNOWN checks omitted from this preview. | Review the structured report. |
+| Infrastructure | Execution role / IRSA, Virtual cluster | Initial triage has not evaluated 2 checks in this area yet. | Inspect the EMR on EKS execution role, IRSA, S3, and KMS permissions. Describe the EMR Containers virtual cluster and state. |
+| Data | Input path, Output path, Input records/schema, SQL/database path | Initial triage has not evaluated 4 checks in this area yet. | Verify the referenced S3/table input exists for this run. Check whether the output path already exists or is blocked. Also review 2 other checks. |
+| Kubernetes | Driver pod, Evictions, Executor pods, Image pull; +2 more | Read-only Kubernetes pod diagnostics are unavailable for these checks. | Inspect driver pod phase, container status, and termination reason. Inspect pod eviction reasons and node pressure signals. Also review 4 other checks. |
+| Spark Runtime | Dependencies, Driver, Executors, Memory; +1 more | Initial triage has not evaluated 5 checks in this area yet. | Review Python modules, JARs, images, and classpath compatibility. Review Spark driver logs and driver pod evidence. Also review 3 other checks. |
+| Observability | CloudWatch logs, S3 logs, EKS/Spark metrics, Kubernetes access | Mixed missing evidence: KUBERNETES_ACCESS_UNAVAILABLE, LOGS_UNAVAILABLE, METRICS_UNAVAILABLE. | Confirm EMR on EKS CloudWatch logs are enabled and readable. Confirm EMR on EKS S3 monitoring logs are enabled and readable. Also review 2 other checks. |
+| Configuration | Pod template/resources, Spark configuration | Initial triage has not evaluated 2 checks in this area yet. | Review pod template, requests, limits, and executor resources. Review Spark memory, shuffle, retry, and AQE configuration. |
 
 ## 5. What Harrier Will Explore Next
 
