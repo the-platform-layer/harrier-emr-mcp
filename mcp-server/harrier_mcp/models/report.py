@@ -73,6 +73,7 @@ class DiagnosisAreaSummary(BaseModel):
 
 class DiagnosisUnknown(BaseModel):
     check_id: str
+    name: str = ""
     area: DiagnosisArea
     reason: DiagnosisUnknownReason
     detail: str

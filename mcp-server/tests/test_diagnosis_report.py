@@ -264,6 +264,8 @@ def test_unknown_reasons_are_explicit_for_missing_logs_metrics_and_kubernetes_ac
         DiagnosisUnknownReason.KUBERNETES_ACCESS_UNAVAILABLE
     )
     assert any(item.check_id == "kubernetes.driver_pod" for item in report.inconclusive_checks)
+    assert "| Driver pod | Kubernetes |" in report.human_report_markdown
+    assert "| `kubernetes.driver_pod` | Kubernetes |" not in report.human_report_markdown
 
 
 def test_log_excerpts_are_limited_and_fenced():

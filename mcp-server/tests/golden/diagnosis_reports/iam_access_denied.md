@@ -95,18 +95,18 @@ AccessDenied while reading s3://demo-bucket/raw/events.csv
 
 | Check | Area | Why Inconclusive | What Would Confirm It |
 |---|---|---|---|
-| `configuration.spark_config` | Configuration | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Review Spark memory, shuffle, retry, and AQE configuration. |
-| `data.input_path` | Data | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Verify the referenced S3/table input exists for this run. |
-| `data.output_path` | Data | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Check whether the output path already exists or is blocked. |
-| `data.records` | Data | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Inspect bad-record, schema, CSV, JSON, or Parquet parse evidence. |
-| `data.sql` | Data | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Review SQL, JDBC, metastore, and database-side diagnostics. |
-| `infra.bootstrap` | Infrastructure | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Inspect EMR bootstrap action logs and exit codes. |
-| `infra.cluster_capacity` | Infrastructure | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Review YARN pending containers and cluster resource availability. |
-| `infra.iam` | Infrastructure | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Check the EMR EC2 instance profile and step execution permissions. |
-| `infra.kms` | Infrastructure | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Verify KMS key policy and IAM permissions for encrypted inputs or outputs. |
-| `infra.storage` | Infrastructure | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Check node local disks, HDFS capacity, and shuffle spill locations. |
-| `observability.metrics` | Observability | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Collect CloudWatch metrics for the failure window. |
-| `spark.dependencies` | Spark Runtime | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Review Python modules, JARs, and classpath compatibility. |
+| Spark configuration | Configuration | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Review Spark memory, shuffle, retry, and AQE configuration. |
+| Input path | Data | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Verify the referenced S3/table input exists for this run. |
+| Output path | Data | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Check whether the output path already exists or is blocked. |
+| Input records/schema | Data | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Inspect bad-record, schema, CSV, JSON, or Parquet parse evidence. |
+| SQL/database path | Data | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Review SQL, JDBC, metastore, and database-side diagnostics. |
+| Bootstrap actions | Infrastructure | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Inspect EMR bootstrap action logs and exit codes. |
+| Cluster capacity | Infrastructure | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Review YARN pending containers and cluster resource availability. |
+| IAM role | Infrastructure | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Check the EMR EC2 instance profile and step execution permissions. |
+| KMS access | Infrastructure | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Verify KMS key policy and IAM permissions for encrypted inputs or outputs. |
+| HDFS/local storage | Infrastructure | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Check node local disks, HDFS capacity, and shuffle spill locations. |
+| CloudWatch metrics | Observability | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Collect CloudWatch metrics for the failure window. |
+| Dependencies | Spark Runtime | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Review Python modules, JARs, and classpath compatibility. |
 | Additional checks | Mixed | 6 more UNKNOWN checks omitted from this preview. | Review the structured report. |
 
 ## 7. What Harrier Will Explore Next

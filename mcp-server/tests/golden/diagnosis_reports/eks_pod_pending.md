@@ -100,18 +100,18 @@ pod=driver phase=Pending reason=Unschedulable
 
 | Check | Area | Why Inconclusive | What Would Confirm It |
 |---|---|---|---|
-| `configuration.pod_template_resources` | Configuration | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Review pod template, requests, limits, and executor resources. |
-| `configuration.spark_config` | Configuration | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Review Spark memory, shuffle, retry, and AQE configuration. |
-| `data.input_path` | Data | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Verify the referenced S3/table input exists for this run. |
-| `data.output_path` | Data | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Check whether the output path already exists or is blocked. |
-| `data.records` | Data | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Inspect bad-record, schema, CSV, JSON, or Parquet parse evidence. |
-| `data.sql` | Data | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Review SQL, JDBC, metastore, and database-side diagnostics. |
-| `infra.execution_role_irsa` | Infrastructure | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Inspect the EMR on EKS execution role, IRSA, S3, and KMS permissions. |
-| `infra.virtual_cluster` | Infrastructure | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Describe the EMR Containers virtual cluster and state. |
-| `kubernetes.driver_pod` | Kubernetes | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Inspect driver pod phase, container status, and termination reason. |
-| `kubernetes.evictions` | Kubernetes | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Inspect pod eviction reasons and node pressure signals. |
-| `kubernetes.executor_pods` | Kubernetes | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Inspect executor pod phase, restarts, evictions, and termination reasons. |
-| `kubernetes.image_pull` | Kubernetes | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Inspect pod waiting reasons such as ImagePullBackOff or ErrImagePull. |
+| Pod template/resources | Configuration | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Review pod template, requests, limits, and executor resources. |
+| Spark configuration | Configuration | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Review Spark memory, shuffle, retry, and AQE configuration. |
+| Input path | Data | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Verify the referenced S3/table input exists for this run. |
+| Output path | Data | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Check whether the output path already exists or is blocked. |
+| Input records/schema | Data | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Inspect bad-record, schema, CSV, JSON, or Parquet parse evidence. |
+| SQL/database path | Data | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Review SQL, JDBC, metastore, and database-side diagnostics. |
+| Execution role / IRSA | Infrastructure | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Inspect the EMR on EKS execution role, IRSA, S3, and KMS permissions. |
+| Virtual cluster | Infrastructure | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Describe the EMR Containers virtual cluster and state. |
+| Driver pod | Kubernetes | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Inspect driver pod phase, container status, and termination reason. |
+| Evictions | Kubernetes | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Inspect pod eviction reasons and node pressure signals. |
+| Executor pods | Kubernetes | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Inspect executor pod phase, restarts, evictions, and termination reasons. |
+| Image pull | Kubernetes | EVIDENCE_INCOMPLETE: This check has not been evaluated yet. | Inspect pod waiting reasons such as ImagePullBackOff or ErrImagePull. |
 | Additional checks | Mixed | 9 more UNKNOWN checks omitted from this preview. | Review the structured report. |
 
 ## 7. What Harrier Will Explore Next
