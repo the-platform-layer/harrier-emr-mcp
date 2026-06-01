@@ -1,0 +1,17 @@
+{
+  "account_id": "111122223333",
+  "region": "ap-southeast-2",
+  "runtime": "emr_ec2",
+  "cluster_id": "j-LOCALRESOURCE",
+  "job_state": "running",
+  "deploy_mode": "cluster",
+  "diagnostic_signals": {
+    "elapsed_minutes": 42,
+    "active_stage_count": 2,
+    "active_task_count": 18,
+    "pending_containers": 6,
+    "yarn_memory_available_percent": 7.5,
+    "executor_failures": 2
+  }
+}
+

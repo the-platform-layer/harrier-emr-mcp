@@ -1,0 +1,50 @@
+PYTHON ?= python3
+PIP ?= pip
+PORT ?= 8000
+LOCAL_SAMPLE ?= examples/local/running-resource-delay.json
+
+.PHONY: help setup test lint run smoke docker compose-up compose-down local-sample clean
+
+help:
+	@printf "Harrier EMR MCP developer commands\n\n"
+	@printf "  make setup         Install local development dependencies\n"
+	@printf "  make test          Run the MCP test suite\n"
+	@printf "  make lint          Run ruff\n"
+	@printf "  make run           Start the local MCP server\n"
+	@printf "  make smoke         Run local smoke tests\n"
+	@printf "  make docker        Build the local Docker image\n"
+	@printf "  make compose-up    Start Harrier with Docker Compose\n"
+	@printf "  make local-sample  Run a no-AWS sample investigation\n"
+	@printf "  make clean         Remove local caches and generated sample output\n"
+
+setup:
+	cd mcp-server && $(PIP) install -e ".[dev]"
+
+test:
+	cd mcp-server && $(PYTHON) -m pytest -q
+
+lint:
+	cd mcp-server && $(PYTHON) -m ruff check .
+
+run:
+	HARRIER_MCP_PORT=$(PORT) ./scripts/local-run.sh
+
+smoke:
+	./scripts/smoke-test.sh
+
+docker:
+	docker build --platform linux/amd64 -t harrier-emr-mcp:local mcp-server
+
+compose-up:
+	docker compose up --build
+
+compose-down:
+	docker compose down
+
+local-sample:
+	PYTHONPATH=mcp-server $(PYTHON) scripts/run-local-sample.py $(LOCAL_SAMPLE)
+
+clean:
+	rm -rf .harrier-local mcp-server/.pytest_cache mcp-server/.ruff_cache
+	find . -name __pycache__ -type d -prune -exec rm -rf {} +
+

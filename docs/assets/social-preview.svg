@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640" role="img" aria-labelledby="title desc">
+  <title id="title">Harrier EMR MCP social preview</title>
+  <desc id="desc">Open-source Harrier preview for EMR, Spark, and AWS DevOps Agent diagnostics.</desc>
+  <rect width="1280" height="640" fill="#0b1220"/>
+  <rect x="72" y="72" width="1136" height="496" rx="32" fill="#111827" stroke="#334155" stroke-width="2"/>
+  <text x="120" y="180" fill="#f8fafc" font-family="Inter, Arial, sans-serif" font-size="76" font-weight="800">Harrier EMR MCP</text>
+  <text x="124" y="245" fill="#a7f3d0" font-family="Inter, Arial, sans-serif" font-size="34" font-weight="600">Human-readable EMR, Spark, and Kubernetes diagnosis</text>
+  <g font-family="Inter, Arial, sans-serif" font-size="28" font-weight="700">
+    <rect x="126" y="336" width="250" height="72" rx="14" fill="#064e3b"/>
+    <text x="154" y="382" fill="#dcfce7">Infra checks</text>
+    <rect x="420" y="336" width="250" height="72" rx="14" fill="#0f766e"/>
+    <text x="448" y="382" fill="#ccfbf1">Data checks</text>
+    <rect x="714" y="336" width="250" height="72" rx="14" fill="#1e3a8a"/>
+    <text x="742" y="382" fill="#dbeafe">Spark checks</text>
+  </g>
+  <text x="126" y="488" fill="#cbd5e1" font-family="Inter, Arial, sans-serif" font-size="28">Built for AWS DevOps Agent with MCP tools, evidence cards, and PR-ready recommendations.</text>
+</svg>
+

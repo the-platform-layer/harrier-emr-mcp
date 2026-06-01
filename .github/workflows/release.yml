@@ -1,0 +1,76 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: write
+  id-token: write
+
+env:
+  AWS_REGION: ap-southeast-2
+  ECR_REPOSITORY: harrier-emr-mcp
+  ROLE_ARN: arn:aws:iam::633867805930:role/harrier-emr-mcp-github-actions
+
+jobs:
+  release:
+    name: Publish release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+          cache: pip
+
+      - name: Install
+        run: pip install -e ".[dev]"
+        working-directory: mcp-server
+
+      - name: Tests
+        run: python -m pytest -q
+        working-directory: mcp-server
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ env.ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+          mask-aws-account-id: true
+
+      - name: Login to Amazon ECR
+        id: ecr-login
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build and push release image
+        id: image
+        env:
+          REGISTRY: ${{ steps.ecr-login.outputs.registry }}
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          SHORT_SHA="${GITHUB_SHA::8}"
+          IMAGE_BASE="${REGISTRY}/${ECR_REPOSITORY}"
+
+          docker build \
+            --platform linux/amd64 \
+            --tag "${IMAGE_BASE}:${VERSION}" \
+            --tag "${IMAGE_BASE}:${SHORT_SHA}" \
+            --tag "${IMAGE_BASE}:latest" \
+            mcp-server/
+
+          docker push "${IMAGE_BASE}:${VERSION}"
+          docker push "${IMAGE_BASE}:${SHORT_SHA}"
+          docker push "${IMAGE_BASE}:latest"
+
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "image=${IMAGE_BASE}:${VERSION}" >> "$GITHUB_OUTPUT"
+
+      - name: Create GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          body_path: .github/RELEASE_TEMPLATE.md
+

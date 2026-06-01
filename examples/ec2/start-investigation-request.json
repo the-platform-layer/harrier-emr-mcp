@@ -1,0 +1,17 @@
+{
+  "account_id": "111122223333",
+  "region": "ap-southeast-2",
+  "runtime": "emr_ec2",
+  "target": {
+    "cluster_id": "j-XXXXXXXXXXXXX",
+    "step_id": "s-XXXXXXXXXXXXX",
+    "yarn_application_id": "application_0000000000000_0001"
+  },
+  "deploy_mode": "cluster",
+  "job_state": "failed",
+  "time_window": {
+    "start": "2026-06-01T05:00:00Z",
+    "end": "2026-06-01T05:30:00Z"
+  }
+}
+

@@ -1,12 +1,16 @@
-name: Deploy
+name: Deploy Demo
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
+    inputs:
+      image_tag:
+        description: Image tag to deploy. Defaults to the current commit SHA.
+        required: false
+        type: string
 
 permissions:
   contents: read
+  id-token: write
 
 env:
   AWS_REGION: ap-southeast-2
@@ -17,35 +21,27 @@ env:
   ROLE_ARN: arn:aws:iam::633867805930:role/harrier-emr-mcp-github-actions
 
 jobs:
-  test:
-    name: Test
+  deploy:
+    name: Build and deploy demo service
     runs-on: ubuntu-latest
+    environment: demo
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-python@v5
         with:
           python-version: "3.10"
+          cache: pip
 
       - name: Install
         run: pip install -e ".[dev]"
         working-directory: mcp-server
 
-      - name: Run tests
-        run: python -m pytest -v
+      - name: Tests
+        run: python -m pytest -q
         working-directory: mcp-server
 
-  deploy:
-    name: Build and deploy
-    needs: test
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      id-token: write   # required for OIDC token exchange
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Configure AWS credentials (OIDC)
+      - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ env.ROLE_ARN }}
@@ -60,8 +56,9 @@ jobs:
         id: build
         env:
           REGISTRY: ${{ steps.ecr-login.outputs.registry }}
+          INPUT_TAG: ${{ inputs.image_tag }}
         run: |
-          IMAGE_TAG="${GITHUB_SHA::8}"
+          IMAGE_TAG="${INPUT_TAG:-${GITHUB_SHA::8}}"
           IMAGE_URI="${REGISTRY}/${ECR_REPOSITORY}:${IMAGE_TAG}"
           IMAGE_LATEST="${REGISTRY}/${ECR_REPOSITORY}:latest"
 
@@ -77,7 +74,7 @@ jobs:
           echo "image_tag=${IMAGE_TAG}" >> "$GITHUB_OUTPUT"
           echo "image_uri=${IMAGE_URI}" >> "$GITHUB_OUTPUT"
 
-      - name: Register new task definition
+      - name: Register task definition
         id: taskdef
         run: |
           IMAGE="${{ steps.build.outputs.image_uri }}"
@@ -115,9 +112,9 @@ jobs:
             --no-cli-pager \
             --output text > /dev/null
 
-          echo "Waiting for service to stabilise…"
           aws ecs wait services-stable \
             --cluster "${ECS_CLUSTER}" \
             --services "${ECS_SERVICE}"
 
           echo "Deployed: ${{ steps.build.outputs.image_tag }}"
+

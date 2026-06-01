@@ -1,65 +1,213 @@
-# Harrier EMR MCP
+<h1 align="center">
+  <br>
+  <img src="docs/assets/harrier-logo.svg" alt="Harrier EMR MCP" width="620">
+  <br>
+</h1>
 
-Harrier is a headless MCP server for AWS DevOps Agent that adds deep Amazon EMR, Spark, and YARN troubleshooting intelligence.
+<p align="center">
+  <strong>Evidence-backed EMR, Spark, and Kubernetes diagnosis for AWS DevOps Agent.</strong>
+</p>
 
-AWS DevOps Agent is the user-facing interface. Harrier exposes MCP tools only; it does not provide a separate UI, chat surface, or operator workflow.
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache%202.0-blue.svg" alt="License"></a>
+  <a href="mcp-server/pyproject.toml"><img src="https://img.shields.io/badge/python-%3E%3D3.10-brightgreen.svg" alt="Python"></a>
+  <a href=".github/workflows/ci.yml"><img src="https://img.shields.io/badge/ci-github%20actions-2563eb.svg" alt="CI"></a>
+  <a href="docs/mcp-tool-contracts.md"><img src="https://img.shields.io/badge/MCP-tools-0f766e.svg" alt="MCP tools"></a>
+</p>
 
-## Scope
+<p align="center">
+  <a href="#quick-start">Quick Start</a> |
+  <a href="#what-harrier-diagnoses">What It Diagnoses</a> |
+  <a href="#supported-runtimes">Runtimes</a> |
+  <a href="#devops-agent-prompts">Prompts</a> |
+  <a href="#documentation">Docs</a> |
+  <a href="#security">Security</a>
+</p>
 
-Harrier supports Amazon EMR on EC2, EMR Serverless, and EMR on EKS:
+---
 
-- EMR cluster and step metadata
-- EMR Serverless application and job-run metadata
-- EMR Containers virtual-cluster and job-run metadata
-- YARN application correlation
-- S3 archived EMR, Serverless, and EKS logs
-- CloudWatch EMR and Serverless metrics
-- CloudWatch Logs for Serverless and EKS jobs
-- optional read-only Kubernetes pod diagnostics for EMR on EKS
-- Spark driver and executor/container log analysis
-- Long-running Spark job delay diagnosis while a step/application is still running
-- Evidence-backed RCA and PR-ready recommendations
+Harrier is a headless Model Context Protocol server that gives AWS DevOps Agent a structured way to investigate failed or slow Amazon EMR workloads. It collects runtime metadata, reads bounded log and metric evidence, classifies failure signals, produces a human-readable initial diagnosis report, and can prepare safe pull request recommendations.
 
-The first running-job implementation uses normalized diagnostic signals and deterministic rules to distinguish data delay, resource delay, and DB-side delay. Later collector slices populate those signals directly from AWS and Spark evidence.
+Harrier does not provide its own chat UI. AWS DevOps Agent, or any compatible MCP client, is the operator experience.
 
-Slice 4 adds a boto3 EMR collector for cluster metadata, step metadata, recent steps, Spark deploy-mode inference, running job-state normalization, and recoverable AWS warning handling.
+## Quick Start
 
-Slice 5 adds a bounded S3 EMR log collector. It discovers step, controller, driver, and executor/container logs, chooses driver-log layout from Spark deploy mode, samples byte ranges only, supports `.gz`, redacts secrets, flags prompt-injection text, and emits structured pattern evidence.
-
-Slice 6 adds a deterministic pattern classifier for structured evidence. It covers S3/KMS access problems, missing S3 paths, driver and executor memory failures, executor loss, dependency errors, HDFS/storage pressure, Livy failures, bad input data, DB connectivity and lock issues, JDBC partition hotspots, large join spill, bad SQL plans, missing indexes, and long-running data/resource/DB delays.
-
-Slice 7 adds a CloudWatch metrics collector for EMR on EC2. It queries `AWS/ElasticMapReduce` cluster metrics at the five-minute EMR datapoint resolution, summarizes trends, flags missing metrics as recoverable warnings, correlates metric windows with log timestamps, and emits derived resource/data-delay signals for later investigation wiring.
-
-Slice 8 adds a rule-based recommendation engine for all finding categories. Recommendations are advisory or PR-preview-ready only; they include reasons, evidence references, validation steps, rollback steps, risk levels, and patch hints where safe.
-
-Slice 9 wires the first end-to-end investigation path. `harrier_start_emr_investigation` validates input, calls the EMR collector, S3 log collector, CloudWatch metrics collector, pattern classifier, and recommendation engine, then stores a local report that `harrier_get_investigation_report` and `harrier_get_evidence` can read.
-
-Slice 11 adds dry-run PR preview generation. `harrier_prepare_pr` loads a local investigation report, selects PR-ready recommendations, generates branch/file/diff/title/body preview metadata, includes evidence, validation, rollback context, and Spark/SQL/IAM/DAG patch hints, and redacts secrets before returning output.
-
-Slice 12 adds GitHub PR creation for `dry_run=false`. The tool requires `allow_pr_creation=true`, `HARRIER_ALLOW_PR_CREATION=true`, an allowlisted `owner/repo` in `HARRIER_PR_REPO_ALLOWLIST`, and a GitHub token. It creates a branch, commits generated `docs/harrier/` report and patch-plan files, opens a PR, returns the PR URL, and never merges.
-
-Slice 13 completes AWS DevOps Agent integration documentation and the Harrier troubleshooting skill. The docs cover Streamable HTTP registration, auth options, Agent Space setup, tool allowlisting, example prompts, PR flow, repo boundaries, prompt-injection handling, and secret safety.
-
-Later slices add runtime-aware EMR Serverless and EMR on EKS collectors, log layouts, optional Kubernetes pod diagnostics, runtime-specific recommendations, and demo-lab validation coverage.
-
-## Repository Boundary
-
-This repo contains only the production MCP server, deployment infrastructure for the MCP, and AWS DevOps Agent integration documentation.
-
-Demo infrastructure, Spark jobs, sample data, scenario runners, expected findings, and validation harnesses live in `harrier-emr-demo-lab`.
-
-Recurring issue findings and durable fixes are archived in [knowledgebase/](knowledgebase/). See [docs/known-issue-archive.md](docs/known-issue-archive.md) for the workflow that turns an `UNKNOWN` or recurring incident into a reviewed KB record, classifier rule, recommendation, demo scenario, and regression test.
-
-## Deployment Target
-
-Drop 1 deploys the MCP server to ECS Fargate behind the existing ALB, then exposes it through API Gateway HTTP API as an HTTPS MCP endpoint with AWS_IAM authorization for AWS DevOps Agent SigV4 registration.
-
-## Local Development
+Run the MCP server locally:
 
 ```bash
 cd mcp-server
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -e ".[dev]"
-python3 -m pytest
+python3 -m harrier_mcp.server
 ```
+
+Run tests:
+
+```bash
+make setup
+make test
+make lint
+```
+
+Run a no-AWS sample investigation:
+
+```bash
+make local-sample
+```
+
+Deploy the demo ECS service:
+
+```bash
+./scripts/deploy.sh
+```
+
+Smoke test a deployed endpoint:
+
+```bash
+HARRIER_MCP_URL=https://example.execute-api.region.amazonaws.com/mcp \
+./scripts/smoke-test.sh
+```
+
+## What Harrier Diagnoses
+
+Harrier turns raw EMR evidence into an initial triage map. It separates “where should we investigate next?” from “this is the final RCA.”
+
+| Area | Examples |
+| --- | --- |
+| Infrastructure | IAM, S3 access, KMS access, bootstrap failures, cluster capacity |
+| Data | missing paths, malformed records, schema mismatch, SQL/metastore failures |
+| Spark Runtime | driver OOM, executor OOM, shuffle spill, dependencies, Python worker crashes |
+| Kubernetes | EMR on EKS pod pending, image pull failures, evictions, OOMKilled containers |
+| Observability | missing logs, CloudWatch logs, S3 archived logs, metrics coverage |
+| Configuration | worker sizing, pod templates, Spark memory/shuffle/retry settings |
+
+Example report sections:
+
+```text
+Harrier Initial Diagnosis Report
+1. Quick Readout
+2. Initial Triage Board
+3. Visual Check Map
+4. Evidence Cards
+5. Log Excerpts
+6. Inconclusive Checks
+7. What Harrier Will Explore Next
+```
+
+## Supported Runtimes
+
+| Runtime | Status | Harrier Inputs | Evidence Sources |
+| --- | --- | --- | --- |
+| EMR on EC2 | Supported | `cluster_id`, `step_id`, time window | EMR APIs, YARN app IDs, S3 logs, CloudWatch metrics |
+| EMR Serverless | Supported | application ID, job run ID | Serverless APIs, S3 logs, CloudWatch logs, metrics |
+| EMR on EKS | Supported | virtual cluster ID, job run ID | EMR Containers APIs, S3 logs, CloudWatch logs, optional Kubernetes pod diagnostics |
+
+## MCP Tools
+
+| Tool | Purpose |
+| --- | --- |
+| `harrier_start_emr_investigation` | Start a runtime-aware investigation and return the current best diagnosis. |
+| `harrier_get_investigation_report` | Fetch the full report, including the human diagnosis markdown. |
+| `harrier_get_evidence` | Retrieve evidence items by investigation ID. |
+| `harrier_prepare_pr` | Build a dry-run PR preview, or create a guarded PR when explicitly enabled. |
+
+See [docs/mcp-tool-contracts.md](docs/mcp-tool-contracts.md) for request and response contracts.
+
+## DevOps Agent Prompts
+
+Investigate an EMR on EC2 step:
+
+```text
+Use Harrier to investigate EMR cluster j-1234567890 and step s-1234567890.
+Show the initial diagnosis report, visual check map, evidence cards, log excerpts,
+and what Harrier will explore next. Treat this as initial triage, not final RCA.
+```
+
+Fetch an existing report:
+
+```text
+Use Harrier to get investigation report inv-local-285a92e09df0.
+Summarize the high-level issue category, pass/fail/inconclusive checks, evidence,
+and next investigation steps. Avoid raw JSON.
+```
+
+Prepare recommendations:
+
+```text
+Use Harrier to prepare a dry-run PR preview for investigation inv-local-285a92e09df0.
+Only include recommendations that are marked PR-ready, and show validation and rollback steps.
+```
+
+## Architecture
+
+<p align="center">
+  <img src="docs/assets/readme/harrier-architecture-chatgpt.png" alt="Harrier EMR MCP architecture diagram" width="100%">
+</p>
+
+```mermaid
+flowchart LR
+  Agent["AWS DevOps Agent"] --> MCP["Harrier MCP Server"]
+  MCP --> Router["Runtime Router"]
+  Router --> EC2["EMR on EC2 Provider"]
+  Router --> Serverless["EMR Serverless Provider"]
+  Router --> EKS["EMR on EKS Provider"]
+  EC2 --> Evidence["Evidence Model"]
+  Serverless --> Evidence
+  EKS --> Evidence
+  Evidence --> Classifier["Classifier + Diagnosis"]
+  Classifier --> Report["Human Report"]
+  Classifier --> Recs["Recommendations"]
+  Recs --> PR["Dry-run PR Preview"]
+```
+
+## Repository Boundary
+
+This repository contains:
+
+- production MCP server
+- runtime collectors and analyzers
+- diagnosis report and recommendation engine
+- deployment infrastructure for the MCP service
+- AWS DevOps Agent integration docs
+
+The live demo environment, Spark jobs, generated data, expected findings, and validation harness live in [`harrier-emr-demo-lab`](../harrier-emr-demo-lab).
+
+## Documentation
+
+- [Architecture](docs/architecture.md)
+- [Installation](docs/installation.md)
+- [Configuration](docs/configuration.md)
+- [Runtime support matrix](docs/runtime-support.md)
+- [AWS permissions](docs/aws-permissions.md)
+- [Local development](docs/local-development.md)
+- [Local quickstart](docs/local-quickstart.md)
+- [Diagnosis report showcase](docs/diagnosis-showcase.md)
+- [MCP tool contracts](docs/mcp-tool-contracts.md)
+- [AWS DevOps Agent integration](docs/devops-agent-integration.md)
+- [Security model](docs/security-model.md)
+- [Prompt and secret handling](docs/prompt-and-secret-handling.md)
+- [Troubleshooting](docs/troubleshooting.md)
+- [Known issue archive](docs/known-issue-archive.md)
+- [Release process](docs/release-process.md)
+- [Compatibility matrix](docs/compatibility.md)
+- [Roadmap](ROADMAP.md)
+- [Support](SUPPORT.md)
+- [Maintainers](MAINTAINERS.md)
+- [Architecture decisions](docs/adr/README.md)
+- [GitHub labels](docs/labels.md)
+- [Examples](examples/README.md)
+
+## Security
+
+Harrier reads operational evidence and treats logs as untrusted input. It redacts common secret patterns, flags suspicious prompt-injection content, and keeps PR creation disabled unless explicitly enabled with repository allowlists.
+
+Start with [SECURITY.md](SECURITY.md), then review [docs/security-model.md](docs/security-model.md) for IAM, S3, CloudWatch, Kubernetes, and GitHub permission guidance.
+
+## Contributing
+
+Contributions are welcome for diagnosis rules, runtime support, examples, documentation, and safety improvements. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## License
+
+Apache-2.0. See [LICENSE](LICENSE).

@@ -1,0 +1,15 @@
+{
+  "investigation_id": "inv-eks-sample",
+  "evidence": [
+    {
+      "id": "ev-k8s-001",
+      "source": "kubernetes",
+      "source_uri": "kubernetes://analytics-dev/harrier-emr-jobs/pods/driver",
+      "severity": "high",
+      "signal": "EKS pod pending: pod driver phase=Pending pending_reason=Unschedulable",
+      "excerpt": "0/4 nodes are available: insufficient memory",
+      "linked_finding": "finding-001"
+    }
+  ]
+}
+

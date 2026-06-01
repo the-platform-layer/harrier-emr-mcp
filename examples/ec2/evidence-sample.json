@@ -1,0 +1,15 @@
+{
+  "investigation_id": "inv-local-285a92e09df0",
+  "evidence": [
+    {
+      "id": "ev-s3-log-003",
+      "source": "driver_logs",
+      "source_uri": "s3://harrier-demo-logs/emr/j-XXXXXXXXXXXXX/containers/application_0001/stdout.gz",
+      "severity": "high",
+      "signal": "Log contains an S3 or AWS access denied signal.",
+      "excerpt": "AccessDenied while reading s3://demo-bucket/blocked/input.csv",
+      "linked_finding": "finding-001"
+    }
+  ]
+}
+
