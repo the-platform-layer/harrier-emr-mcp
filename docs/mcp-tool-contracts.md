@@ -153,19 +153,19 @@ AWS DevOps Agent prompt examples:
 EMR on EC2 failed step:
 
 ```text
-Use Harrier to investigate EMR cluster j-1234567890ABC in ap-southeast-2. Runtime is EMR on EC2. The failed step is s-1234567890ABC and the YARN application is application_1748300000000_0001. Include supporting evidence, confidence, and whether a dry-run PR-ready fix is available.
+Use Harrier to investigate EMR cluster j-1234567890ABC in ap-southeast-2. Runtime is EMR on EC2. The failed step is s-1234567890ABC and the YARN application is application_1748300000000_0001. Return the human Initial Diagnosis Report with the visual check map, evidence cards, log excerpts, confidence, and whether a dry-run PR-ready fix is available.
 ```
 
 EMR Serverless failed job:
 
 ```text
-Use Harrier to investigate EMR Serverless application 00f1abcd2efg3hij in ap-southeast-2. The job run id is 00f1abcd2efg3hij-000001 and attempt is 1. Use the window 2026-05-30T01:00:00Z to 2026-05-30T01:30:00Z. Tell me the likely Spark root cause and cite driver, executor, or metric evidence.
+Use Harrier to investigate EMR Serverless application 00f1abcd2efg3hij in ap-southeast-2. The job run id is 00f1abcd2efg3hij-000001 and attempt is 1. Use the window 2026-05-30T01:00:00Z to 2026-05-30T01:30:00Z. Return the human Initial Diagnosis Report and show whether the first issue appears in Infrastructure, Data, Spark Runtime, Observability, or Configuration.
 ```
 
 EMR on EKS job run:
 
 ```text
-Use Harrier to investigate EMR on EKS virtual cluster vc-1234567890abcdef0 in ap-southeast-2. The job run id is job-run-123, EKS cluster name is analytics-dev, and namespace is emr-jobs. Return the current finding, EMR Containers metadata, driver/executor evidence, Kubernetes pod evidence if available, and any recoverable warnings.
+Use Harrier to investigate EMR on EKS virtual cluster vc-1234567890abcdef0 in ap-southeast-2. The job run id is job-run-123, EKS cluster name is analytics-dev, and namespace is emr-jobs. Return the human Initial Diagnosis Report, including the Kubernetes check tree, pod evidence if available, and any UNKNOWN checks caused by missing Kubernetes access.
 ```
 
 Output:
@@ -174,11 +174,63 @@ Output:
 investigation_id
 status
 root_cause
+diagnosis_report
 evidence_summary
 recommendations
 next_tools
 warnings
 ```
+
+`diagnosis_report` is a structured Initial Triage report. It is not the final root-cause analysis. It helps the Agent and operator see which path Harrier will investigate next.
+
+Key diagnosis fields:
+
+```text
+title
+phase: Initial Triage
+notice
+final_root_cause_analysis: false
+likely_area
+most_suspicious_signal
+confidence
+area_summaries
+evidence_cards
+visual_check_tree
+log_excerpts
+inconclusive_checks
+next_steps
+human_report_markdown
+```
+
+Diagnosis status values:
+
+```text
+PASS
+ISSUE
+WARN
+UNKNOWN
+NOT_CHECKED
+```
+
+Human-readable rendering uses stable status markers:
+
+```text
+🟢 PASS
+🔴 ISSUE
+🟡 WARN
+⚪ UNKNOWN
+🔵 NOT CHECKED
+```
+
+The structured diagnosis separates facts from interpretation:
+
+- `area_summaries` gives the top-level board: Infrastructure, Data, Spark Runtime, Observability, Configuration, and Kubernetes for EMR on EKS.
+- `visual_check_tree` gives a runtime-specific check map for EC2, Serverless, or EKS.
+- `evidence_cards` contain observed evidence, interpretation, why it matters, source, confidence, and next check.
+- `log_excerpts` contain bounded, source-labeled, fenced `log` snippets.
+- `inconclusive_checks` explain what is missing and how to confirm it.
+
+The `human_report_markdown` field is suitable for AWS DevOps Agent to show directly to an operator. It is generated from the structured fields and includes the same Initial Triage disclaimer.
 
 Deploy mode handling:
 
@@ -210,7 +262,7 @@ Running job delay handling:
 - Resource-delay findings include `RUNNING_JOB_RESOURCE_DELAY`, `CLUSTER_CAPACITY`, `MEMORY_OVERHEAD`, and `HDFS_FULL`.
 - Recommendations can include Spark partitioning, join strategy, input filtering, JDBC bounds, SQL/index PR suggestions, Airflow/MWAA DAG changes, executor sizing, shuffle tuning, or cluster capacity runbook steps.
 
-Current Slice behavior: when `job_state=running` and `diagnostic_signals` are present, Harrier applies deterministic rules and can return one of the running-job delay categories immediately. When collector context is provided, Harrier also stores a local investigation report containing evidence, findings, recommendations, timelines, and recoverable warnings.
+Current behavior: when `job_state=running` and `diagnostic_signals` are present, Harrier applies deterministic rules and can return one of the running-job delay categories immediately. When collector context is provided, Harrier also stores a local investigation report containing evidence, findings, recommendations, timelines, recoverable warnings, and the Initial Diagnosis Report.
 
 Pattern classifier behavior:
 
@@ -235,6 +287,62 @@ Optional input:
 ```text
 format: json | markdown
 ```
+
+Output:
+
+```text
+investigation_id
+executive_summary
+technical_summary
+diagnosis_report
+human_report_markdown
+timeline
+evidence
+findings
+recommendations
+validation_steps
+rollback_plan
+```
+
+When the caller wants a readable operator-facing response, prefer `human_report_markdown`. The field includes:
+
+- initial-triage disclaimer
+- quick readout
+- top-level triage board
+- runtime-specific visual check map
+- evidence cards
+- bounded log excerpts
+- inconclusive checks and confirmation hints
+- next detailed investigation steps
+- plain-English readout
+
+The structured `diagnosis_report` remains available for Agents that want to render their own UI or inspect individual checks.
+
+Minimal Markdown shape:
+
+````markdown
+# Harrier Initial Diagnosis Report
+
+> These are initial triage checks, not the final root-cause analysis.
+
+## 1. Quick Readout
+
+| Item | Result |
+|---|---|
+| Likely investigation path | ⚡ Spark Runtime |
+| Most suspicious signal | `SHUFFLE_SPILL` |
+| Confidence | 🟡 Medium-High |
+
+## 3. Visual Check Map
+
+```text
+Initial Triage
+├─ Spark Runtime 🔴 ISSUE
+│  └─ Shuffle 🔴 ISSUE
+└─ Observability ⚪ UNKNOWN
+   └─ Driver/executor logs 🟢 PASS
+```
+````
 
 ## `harrier_get_evidence`
 

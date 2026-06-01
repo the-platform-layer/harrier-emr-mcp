@@ -138,14 +138,31 @@ Do not allowlist write-capable behavior in broad production Agent Spaces. Prefer
 1. User asks AWS DevOps Agent to investigate an EMR/Spark issue.
 2. Agent calls `harrier_start_emr_investigation` with account, region, runtime, runtime-specific target IDs, and optional time window, deploy mode, repo, or database connection alias.
 3. Harrier gathers same-account runtime metadata, configured logs, CloudWatch metrics where supported, and available normalized evidence.
-4. Agent summarizes the returned root cause and confidence.
-5. Agent calls `harrier_get_evidence` or `harrier_get_investigation_report` when the user asks for proof or a complete report.
-6. Agent calls `harrier_prepare_pr` with `dry_run=true` when the user asks for a fix.
+4. Agent shows the returned Initial Diagnosis Report when the user wants a human-readable triage view.
+5. Agent summarizes the returned root cause and confidence.
+6. Agent calls `harrier_get_evidence` or `harrier_get_investigation_report` when the user asks for proof or a complete report.
+7. Agent calls `harrier_prepare_pr` with `dry_run=true` when the user asks for a fix.
+
+## Human Diagnosis Report
+
+Harrier returns a structured `diagnosis_report` plus `human_report_markdown`. AWS DevOps Agent should prefer the Markdown field when an operator asks for a readable report, visual checks, or a top-level diagnosis.
+
+The report always says it is **Initial Triage**, not final RCA. It includes:
+
+- quick readout
+- top-level board for Infrastructure, Data, Spark Runtime, Observability, Configuration, and Kubernetes for EKS
+- runtime-specific visual check tree
+- evidence cards that separate observed facts from interpretation
+- bounded log excerpts in fenced `log` blocks
+- explicit UNKNOWN checks with confirmation hints
+- next detailed investigation steps
+
+Use this report as the operator-facing first pass, then call `harrier_get_evidence` for full evidence or `harrier_prepare_pr` for remediation planning.
 
 EMR on EC2 prompt:
 
 ```text
-Investigate EMR cluster j-1234567890ABC in ap-southeast-2. Runtime is EMR on EC2. The failed step is s-ABC123 and the YARN application is application_1748300000000_0001. Tell me the likely Spark root cause, supporting evidence, confidence, and whether a PR-ready fix is available.
+Investigate EMR cluster j-1234567890ABC in ap-southeast-2. Runtime is EMR on EC2. The failed step is s-ABC123 and the YARN application is application_1748300000000_0001. Show the human Initial Diagnosis Report with the visual check map, evidence cards, log excerpts, confidence, and whether a PR-ready fix is available.
 ```
 
 Spark engineers can also start from a YARN application id:
@@ -159,13 +176,13 @@ When only `application_id` is known, include `cluster_id`, `region`, and deploy 
 EMR Serverless prompt:
 
 ```text
-Use Harrier to investigate EMR Serverless application 00f1abcd2efg3hij in ap-southeast-2. The job run id is 00f1abcd2efg3hij-000001 and attempt is 1. Use the time window 2026-05-30T01:00:00Z to 2026-05-30T01:30:00Z. Return the likely root cause, driver/executor or metric evidence, warnings, and any dry-run PR-ready recommendations.
+Use Harrier to investigate EMR Serverless application 00f1abcd2efg3hij in ap-southeast-2. The job run id is 00f1abcd2efg3hij-000001 and attempt is 1. Use the time window 2026-05-30T01:00:00Z to 2026-05-30T01:30:00Z. Show the human Initial Diagnosis Report and call out whether this looks like Infrastructure, Data, Spark Runtime, Observability, or Configuration before any detailed RCA.
 ```
 
 EMR on EKS prompt:
 
 ```text
-Use Harrier to investigate EMR on EKS virtual cluster vc-1234567890abcdef0 in ap-southeast-2. The job run id is job-run-123, EKS cluster name is analytics-dev, and namespace is emr-jobs. Return the current finding, EMR Containers metadata, driver/executor evidence, Kubernetes pod evidence if available, and any recoverable warnings.
+Use Harrier to investigate EMR on EKS virtual cluster vc-1234567890abcdef0 in ap-southeast-2. The job run id is job-run-123, EKS cluster name is analytics-dev, and namespace is emr-jobs. Show the human Initial Diagnosis Report with the Kubernetes check tree, pod evidence if available, and any UNKNOWN checks caused by missing Kubernetes access.
 ```
 
 ## Agent Validation Matrix
@@ -174,10 +191,10 @@ After registration, run one prompt per runtime in a read-only Agent Space. These
 
 | Runtime | Prompt target | Expected Agent behavior |
 | --- | --- | --- |
-| EMR on EC2 | `runtime=emr_ec2`, `target.cluster_id`, optional `target.step_id`, optional `target.yarn_application_id` | Returns EMR metadata/log/metric evidence or recoverable warnings when the cluster, step, or logs are no longer available. |
-| EMR Serverless | `runtime=emr_serverless`, `target.serverless_application_id`, `target.job_run_id`, optional `target.attempt` | Returns Serverless application/job metadata plus S3 or CloudWatch log evidence. A time window also enables `AWS/EMRServerless` metric evidence. |
-| EMR on EKS with Kubernetes access | `runtime=emr_eks`, `target.virtual_cluster_id`, `target.job_run_id`, `target.eks_cluster_name`, `target.namespace` | Returns EMR Containers metadata/log evidence and Kubernetes pod evidence when the MCP runtime can read the namespace. |
-| EMR on EKS without Kubernetes access | Same EKS target shape, but no readable kubeconfig, in-cluster config, or namespace RBAC | Investigation still completes. Harrier returns recoverable Kubernetes warnings and continues with EMR Containers, S3, and CloudWatch evidence. |
+| EMR on EC2 | `runtime=emr_ec2`, `target.cluster_id`, optional `target.step_id`, optional `target.yarn_application_id` | Returns EMR metadata/log/metric evidence plus an Initial Diagnosis Report with EC2/YARN Spark checks. Recoverable warnings appear when the cluster, step, or logs are no longer available. |
+| EMR Serverless | `runtime=emr_serverless`, `target.serverless_application_id`, `target.job_run_id`, optional `target.attempt` | Returns Serverless application/job metadata plus S3 or CloudWatch log evidence and a Serverless-specific Initial Diagnosis Report. A time window also enables `AWS/EMRServerless` metric evidence. |
+| EMR on EKS with Kubernetes access | `runtime=emr_eks`, `target.virtual_cluster_id`, `target.job_run_id`, `target.eks_cluster_name`, `target.namespace` | Returns EMR Containers metadata/log evidence, Kubernetes pod evidence, and an Initial Diagnosis Report with Kubernetes checks when the MCP runtime can read the namespace. |
+| EMR on EKS without Kubernetes access | Same EKS target shape, but no readable kubeconfig, in-cluster config, or namespace RBAC | Investigation still completes. Harrier returns recoverable Kubernetes warnings and marks pod checks as `UNKNOWN` with `KUBERNETES_ACCESS_UNAVAILABLE`. |
 
 For EKS pod-diagnostic validation, use an image-pull or pending-pod job while the pod still exists. For EKS no-Kubernetes validation, prefer a log-backed scenario such as S3 access denied so the expected Spark finding does not depend on live pod state.
 
