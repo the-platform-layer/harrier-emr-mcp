@@ -80,8 +80,8 @@ RULES: tuple[ClassificationRule, ...] = (
     ClassificationRule(
         category="KMS_ACCESS_DENIED",
         regex=re.compile(
-            r"(?is)((kms|kms:decrypt|kms key).{0,120}(access.?denied|not authorized|denied)"
-            r"|(access.?denied|not authorized|denied).{0,120}(kms|kms:decrypt|kms key))"
+            r"(?is)((kms|kms:decrypt|kms key).{0,120}(access(?:\s|-)?denied|not authorized|denied)"
+            r"|(access(?:\s|-)?denied|not authorized|denied).{0,120}(kms|kms:decrypt|kms key))"
         ),
         summary="KMS permissions prevent Spark or EMR from reading or writing encrypted data.",
         affected_component="kms",
@@ -92,8 +92,8 @@ RULES: tuple[ClassificationRule, ...] = (
         category="S3_ACCESS_DENIED",
         regex=re.compile(
             r"(?is)((s3://|amazon s3|s3a://|bucket|key).{0,160}"
-            r"(access.?denied|403 forbidden|not authorized|permission denied)"
-            r"|(access.?denied|403 forbidden|not authorized|permission denied).{0,160}"
+            r"(access(?:\s|-)?denied|403 forbidden|not authorized|permission denied)"
+            r"|(access(?:\s|-)?denied|403 forbidden|not authorized|permission denied).{0,160}"
             r"(s3://|amazon s3|s3a://|bucket|key))"
         ),
         summary="S3 permissions prevent the job from reading or writing an object path.",

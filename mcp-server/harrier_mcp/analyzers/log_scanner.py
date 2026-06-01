@@ -23,7 +23,7 @@ PATTERN_RULES = [
     PatternRule(
         name="executor_oom",
         regex=re.compile(
-            r"(?i)(outofmemoryerror|container killed by yarn for exceeding memory|java heap space)"
+            r"(?i)((?<!on)outofmemoryerror|container killed by yarn for exceeding memory|java heap space)"
         ),
         signal="Log contains an out-of-memory or YARN memory kill signal.",
         severity="critical",
@@ -109,7 +109,9 @@ PATTERN_RULES = [
     PatternRule(
         name="db_issue",
         regex=re.compile(
-            r"(?i)(psqlexception|jdbc|deadlock|lock timeout|connection refused|too many connections|"
+            r"(?i)(psqlexception|jdbc.{0,120}(exception|error|connection refused|connection timed out|"
+            r"authentication failed|too many connections|could not connect|unknownhostexception)|"
+            r"deadlock|lock timeout|connection refused|too many connections|"
             r"bad sql plan|sequential scan|seq scan|nested loop|bad join order|explain.*json|"
             r"stale statistics|missing index|large join|join spill|hash join spill|work_mem)"
         ),
