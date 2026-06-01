@@ -70,6 +70,26 @@ resource "aws_iam_role_policy" "harrier_task" {
         Resource = "*"
       },
       {
+        Sid    = "EMRServerlessRead"
+        Effect = "Allow"
+        Action = [
+          "emr-serverless:GetApplication",
+          "emr-serverless:GetJobRun",
+          "emr-serverless:ListJobRunAttempts",
+        ]
+        Resource = "*"
+      },
+      {
+        Sid    = "EMRContainersRead"
+        Effect = "Allow"
+        Action = [
+          "emr-containers:DescribeVirtualCluster",
+          "emr-containers:DescribeJobRun",
+          "emr-containers:ListJobRuns",
+        ]
+        Resource = "*"
+      },
+      {
         Sid    = "S3LogsRead"
         Effect = "Allow"
         Action = [

@@ -126,6 +126,8 @@ EKS metric collection is intentionally deferred. If the caller supplies a `time_
 
 Kubernetes diagnostics are optional, read-only, and best-effort. When a Kubernetes client is configured, Harrier inspects pods in the target namespace and captures pod phase, container state, restart counts, OOMKilled, ImagePullBackOff, Evicted, and unschedulable/pending reasons. These signals can classify `EKS_DRIVER_POD_FAILED`, `EKS_EXECUTOR_POD_EVICTED`, `EKS_POD_PENDING`, and `EKS_IMAGE_PULL_FAILURE`. EKS investigations still work without Kubernetes API access; missing cluster access is reported as a recoverable warning.
 
+The Kubernetes client path is intentionally optional for deployment portability. Local runs can use a normal kubeconfig. Container or Agent-hosted deployments can either install the optional Python `kubernetes` dependency and provide in-cluster or kubeconfig access, or include `kubectl` and a readable kubeconfig. If neither path is configured, the EKS provider still uses EMR Containers, S3, and CloudWatch Logs evidence.
+
 ## S3 Log Collection
 
 The S3 log collector samples archived EMR logs without loading whole objects:

@@ -70,6 +70,17 @@ For the registration toggles:
 - Leave **Enable Dynamic Client Registration** off for the SigV4 setup. Harrier does not use OAuth DCR.
 - Leave **Connect to endpoint using a private connection** off for the current API Gateway endpoint. API Gateway is public HTTPS with AWS_IAM authorization; API Gateway reaches the ALB through VPC Link internally.
 
+Registration is a control-plane step in AWS DevOps Agent. Harrier does not register itself from the MCP process. After saving the registration, validate the Agent Space can list exactly these tools:
+
+```text
+harrier_start_emr_investigation
+harrier_get_investigation_report
+harrier_get_evidence
+harrier_prepare_pr
+```
+
+Do not expose demo-lab scenario commands as Agent tools. Demo scenario submission remains outside this production MCP server.
+
 ## Authentication Options
 
 Use the narrowest auth model that fits the deployment.
@@ -155,6 +166,26 @@ EMR on EKS prompt:
 
 ```text
 Use Harrier to investigate EMR on EKS virtual cluster vc-1234567890abcdef0 in ap-southeast-2. The job run id is job-run-123, EKS cluster name is analytics-dev, and namespace is emr-jobs. Return the current finding, EMR Containers metadata, driver/executor evidence, Kubernetes pod evidence if available, and any recoverable warnings.
+```
+
+## Agent Validation Matrix
+
+After registration, run one prompt per runtime in a read-only Agent Space. These prompts should cause the Agent to call `harrier_start_emr_investigation` with the runtime-aware target shapes from [mcp-tool-contracts.md](mcp-tool-contracts.md).
+
+| Runtime | Prompt target | Expected Agent behavior |
+| --- | --- | --- |
+| EMR on EC2 | `runtime=emr_ec2`, `target.cluster_id`, optional `target.step_id`, optional `target.yarn_application_id` | Returns EMR metadata/log/metric evidence or recoverable warnings when the cluster, step, or logs are no longer available. |
+| EMR Serverless | `runtime=emr_serverless`, `target.serverless_application_id`, `target.job_run_id`, optional `target.attempt` | Returns Serverless application/job metadata plus S3 or CloudWatch log evidence. A time window also enables `AWS/EMRServerless` metric evidence. |
+| EMR on EKS with Kubernetes access | `runtime=emr_eks`, `target.virtual_cluster_id`, `target.job_run_id`, `target.eks_cluster_name`, `target.namespace` | Returns EMR Containers metadata/log evidence and Kubernetes pod evidence when the MCP runtime can read the namespace. |
+| EMR on EKS without Kubernetes access | Same EKS target shape, but no readable kubeconfig, in-cluster config, or namespace RBAC | Investigation still completes. Harrier returns recoverable Kubernetes warnings and continues with EMR Containers, S3, and CloudWatch evidence. |
+
+For EKS pod-diagnostic validation, use an image-pull or pending-pod job while the pod still exists. For EKS no-Kubernetes validation, prefer a log-backed scenario such as S3 access denied so the expected Spark finding does not depend on live pod state.
+
+Expected recoverable Kubernetes warning examples:
+
+```text
+EMR on EKS Kubernetes diagnostics NOT_CONFIGURED: Kubernetes diagnostics skipped: no Kubernetes client or readable cluster config is available.
+EMR on EKS Kubernetes diagnostics PERMISSION_DENIED: <provider-specific permission message>
 ```
 
 ## Alarm-Triggered Flow

@@ -71,6 +71,117 @@ logs:GetLogEvents
 
 These permissions should be resource-scoped where AWS supports it. S3 access should be limited to configured EMR log buckets and prefixes. CloudWatch Logs access should be limited to known EMR Serverless and EMR on EKS log groups.
 
+The Terraform ECS task role grants the read actions needed by all three supported runtimes. Tighten the broad resources for production accounts by replacing wildcard S3 and Logs resources with the known log buckets, prefixes, and log groups used by the workloads the Agent Space may investigate.
+
+Example read-only policy shape for a single account and region:
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "EmrEc2Read",
+      "Effect": "Allow",
+      "Action": [
+        "elasticmapreduce:DescribeCluster",
+        "elasticmapreduce:DescribeStep",
+        "elasticmapreduce:ListInstanceGroups",
+        "elasticmapreduce:ListSteps"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "ap-southeast-2"
+        }
+      }
+    },
+    {
+      "Sid": "EmrServerlessRead",
+      "Effect": "Allow",
+      "Action": [
+        "emr-serverless:GetApplication",
+        "emr-serverless:GetJobRun",
+        "emr-serverless:ListJobRunAttempts"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "ap-southeast-2"
+        }
+      }
+    },
+    {
+      "Sid": "EmrContainersRead",
+      "Effect": "Allow",
+      "Action": [
+        "emr-containers:DescribeVirtualCluster",
+        "emr-containers:DescribeJobRun",
+        "emr-containers:ListJobRuns"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "ap-southeast-2"
+        }
+      }
+    },
+    {
+      "Sid": "LogBucketList",
+      "Effect": "Allow",
+      "Action": [
+        "s3:ListBucket",
+        "s3:GetBucketLocation"
+      ],
+      "Resource": "arn:aws:s3:::example-emr-log-bucket",
+      "Condition": {
+        "StringLike": {
+          "s3:prefix": [
+            "emr/*",
+            "emr-serverless/*",
+            "emr-eks/*"
+          ]
+        }
+      }
+    },
+    {
+      "Sid": "LogObjectRead",
+      "Effect": "Allow",
+      "Action": "s3:GetObject",
+      "Resource": [
+        "arn:aws:s3:::example-emr-log-bucket/emr/*",
+        "arn:aws:s3:::example-emr-log-bucket/emr-serverless/*",
+        "arn:aws:s3:::example-emr-log-bucket/emr-eks/*"
+      ]
+    },
+    {
+      "Sid": "CloudWatchLogsRead",
+      "Effect": "Allow",
+      "Action": [
+        "logs:DescribeLogStreams",
+        "logs:GetLogEvents"
+      ],
+      "Resource": [
+        "arn:aws:logs:ap-southeast-2:111122223333:log-group:/aws/elasticmapreduce/*:*",
+        "arn:aws:logs:ap-southeast-2:111122223333:log-group:/harrier-demo/emr-serverless:*",
+        "arn:aws:logs:ap-southeast-2:111122223333:log-group:/harrier-demo/emr-eks:*"
+      ]
+    },
+    {
+      "Sid": "CloudWatchMetricsRead",
+      "Effect": "Allow",
+      "Action": [
+        "cloudwatch:GetMetricData",
+        "cloudwatch:GetMetricStatistics",
+        "cloudwatch:ListMetrics"
+      ],
+      "Resource": "*"
+    }
+  ]
+}
+```
+
+Some AWS APIs do not support resource-level scoping for every read action. In those cases, keep `Resource: "*"` but scope by account, region, deployment role, and Agent Space membership. Validate final policies with IAM Access Analyzer or the IAM policy simulator before enabling a broad production Agent Space.
+
 ## Optional Kubernetes Access
 
 Optional Kubernetes diagnostics are available for EMR on EKS pod state. Kubernetes access is not required for baseline EKS investigation and must be treated as best-effort read-only evidence.
@@ -92,3 +203,52 @@ events
 ```
 
 Harrier must not create, patch, delete, exec into, port-forward to, or restart Kubernetes resources. Pod status, restart counts, waiting reasons, OOMKilled markers, ImagePullBackOff, Evicted, and scheduling failures are evidence only.
+
+Namespace-scoped RBAC example:
+
+```yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: harrier-pod-reader
+  namespace: emr-jobs
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: harrier-pod-reader
+  namespace: emr-jobs
+rules:
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: [""]
+    resources: ["pods/log"]
+    verbs: ["get"]
+  - apiGroups: ["", "events.k8s.io"]
+    resources: ["events"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: harrier-pod-reader
+  namespace: emr-jobs
+subjects:
+  - kind: ServiceAccount
+    name: harrier-pod-reader
+    namespace: emr-jobs
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: harrier-pod-reader
+```
+
+When Harrier runs outside the EKS cluster, map the MCP runtime's IAM principal to a Kubernetes user or group through the cluster's normal access mechanism, then bind that subject to the same read-only Role. The default ECS container image does not require Kubernetes access. It can still investigate EMR on EKS metadata and logs without pod diagnostics.
+
+Kubernetes client behavior:
+
+- If the optional Python `kubernetes` package is installed, Harrier tries in-cluster config first and then kubeconfig, using `target.eks_cluster_name` as the requested context when supplied.
+- If the Python package is unavailable or kubeconfig cannot load, Harrier falls back to `kubectl` when it is available on `PATH`. It tries the supplied context first, then the current context.
+- If no Kubernetes client or readable config is available, Harrier returns a recoverable `NOT_CONFIGURED` warning and continues.
+- If RBAC blocks pod reads, Harrier returns a recoverable `PERMISSION_DENIED` warning and continues.
