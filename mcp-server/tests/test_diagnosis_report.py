@@ -88,6 +88,9 @@ def test_start_investigation_stores_initial_diagnosis_report():
     assert response.diagnosis_report.phase == DiagnosisPhase.INITIAL_TRIAGE
     assert response.diagnosis_report.final_root_cause_analysis is False
     assert "initial triage checks" in response.diagnosis_report.notice
+    assert response.diagnosis_report.human_report_markdown.startswith(
+        "# Harrier Initial Diagnosis Report"
+    )
 
     stored = get_investigation_report(
         {"investigation_id": "inv-diagnosis-slice-32"},
@@ -97,6 +100,7 @@ def test_start_investigation_stores_initial_diagnosis_report():
     assert stored.diagnosis_report is not None
     assert stored.diagnosis_report.phase == DiagnosisPhase.INITIAL_TRIAGE
     assert stored.diagnosis_report.area_summaries
+    assert stored.human_report_markdown == stored.diagnosis_report.human_report_markdown
 
 
 def test_diagnosis_mapping_flags_ec2_infra_issue_without_false_data_failure():
@@ -134,6 +138,13 @@ def test_diagnosis_mapping_flags_ec2_infra_issue_without_false_data_failure():
     assert _area(report, DiagnosisArea.INFRASTRUCTURE).status == DiagnosisStatus.ISSUE
     assert _area(report, DiagnosisArea.DATA).status == DiagnosisStatus.UNKNOWN
     assert report.log_excerpts[0].source_type == "executor log"
+    assert report.evidence_cards[0].related_finding_id == "finding-001"
+    assert report.evidence_cards[0].title.startswith("🔴 ISSUE")
+    assert report.visual_check_tree[0].label == "Infrastructure"
+    assert _tree_child(report, "Infrastructure", "S3 access").status == DiagnosisStatus.ISSUE
+    assert "## 3. Visual Check Map" in report.human_report_markdown
+    assert "## 4. Evidence Cards" in report.human_report_markdown
+    assert "```log\nAccessDenied while reading" in report.human_report_markdown
 
 
 def test_serverless_executor_oom_maps_to_worker_sizing_warning():
@@ -172,6 +183,14 @@ def test_serverless_executor_oom_maps_to_worker_sizing_warning():
     assert _check(report, "spark.memory").status == DiagnosisStatus.ISSUE
     assert _check(report, "configuration.worker_sizing").status == DiagnosisStatus.WARN
     assert _check(report, "observability.cloudwatch_logs").status == DiagnosisStatus.PASS
+    spark_node = _tree_node(report, "Spark Runtime")
+    assert [child.label for child in spark_node.children] == [
+        "Driver worker",
+        "Executor workers",
+        "Shuffle",
+        "Memory",
+        "Dependencies",
+    ]
 
 
 def test_eks_pod_pending_maps_to_kubernetes_scheduling_issue():
@@ -207,7 +226,10 @@ def test_eks_pod_pending_maps_to_kubernetes_scheduling_issue():
     assert report.likely_area == DiagnosisArea.KUBERNETES
     assert _check(report, "kubernetes.scheduling").status == DiagnosisStatus.ISSUE
     assert _check(report, "observability.kubernetes_access").status == DiagnosisStatus.PASS
+    assert _check(report, "observability.s3_logs").status == DiagnosisStatus.UNKNOWN
     assert _area(report, DiagnosisArea.KUBERNETES).status == DiagnosisStatus.ISSUE
+    assert _tree_child(report, "Kubernetes", "Scheduling").status == DiagnosisStatus.ISSUE
+    assert "☸️ Kubernetes" in report.human_report_markdown
 
 
 def test_unknown_reasons_are_explicit_for_missing_logs_metrics_and_kubernetes_access():
@@ -340,3 +362,17 @@ def _area(report: DiagnosisReport, area: DiagnosisArea):
         if item.area == area:
             return item
     raise AssertionError(f"Missing area {area}")
+
+
+def _tree_node(report: DiagnosisReport, label: str):
+    for node in report.visual_check_tree:
+        if node.label == label:
+            return node
+    raise AssertionError(f"Missing tree node {label}")
+
+
+def _tree_child(report: DiagnosisReport, area_label: str, child_label: str):
+    for child in _tree_node(report, area_label).children:
+        if child.label == child_label:
+            return child
+    raise AssertionError(f"Missing tree child {area_label}/{child_label}")

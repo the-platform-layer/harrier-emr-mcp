@@ -61,6 +61,7 @@ class GetInvestigationReportResponse(StrictModel):
     executive_summary: str
     technical_summary: str
     diagnosis_report: DiagnosisReport | None = None
+    human_report_markdown: str | None = None
     timeline: list[dict[str, Any]] = Field(default_factory=list)
     evidence: list[EvidenceItem] = Field(default_factory=list)
     findings: list[dict[str, Any]] = Field(default_factory=list)
