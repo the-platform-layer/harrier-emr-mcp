@@ -193,6 +193,67 @@ Account / Cloudflare Pages / Edit
 
 Then run the workflows manually once from GitHub Actions, or push a change under `website/` or `docs/`.
 
+## Optional Automation
+
+The repository includes dry-run-first scripts for repeatable domain setup.
+
+Show the full plan without making changes:
+
+```bash
+make domain-plan
+```
+
+This runs:
+
+```bash
+scripts/domain/configure-cloudflare-pages-domain.sh
+scripts/domain/configure-godaddy-cname.sh
+```
+
+Apply Cloudflare Pages custom domains:
+
+```bash
+export CLOUDFLARE_API_TOKEN="..."
+export CLOUDFLARE_ACCOUNT_ID="..."
+APPLY=1 scripts/domain/configure-cloudflare-pages-domain.sh
+```
+
+Apply GoDaddy CNAME records:
+
+```bash
+export GODADDY_API_KEY="..."
+export GODADDY_API_SECRET="..."
+APPLY=1 scripts/domain/configure-godaddy-cname.sh
+```
+
+Verify DNS and HTTPS:
+
+```bash
+make domain-verify
+```
+
+If DNS is still propagating and you only want to check CNAME records:
+
+```bash
+VERIFY_HTTPS=0 scripts/domain/verify-harrier-domains.sh
+```
+
+Script defaults:
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `DOMAIN` | `platformlayer.com` | Root domain used to derive Harrier hostnames |
+| `APPLY` | `0` | Dry-run mode unless set to `1` |
+| `TTL` | `3600` | GoDaddy CNAME TTL |
+| `VERIFY_HTTPS` | `1` | Also check HTTPS endpoints during verification |
+
+The automation assumes the Cloudflare Pages projects already exist:
+
+```text
+harrier-site
+harrier-docs
+```
+
 ## GoDaddy DNS Versus Cloudflare DNS
 
 Keeping GoDaddy DNS is acceptable for these Harrier subdomains. The tradeoff is that Cloudflare cannot automatically create the DNS records for you, so the CNAMEs must be maintained in GoDaddy.
