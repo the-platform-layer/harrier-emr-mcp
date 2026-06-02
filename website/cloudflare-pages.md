@@ -6,6 +6,8 @@ Harrier's product website is built with Astro and is intended to run at:
 https://harrier.platformlayer.com
 ```
 
+For the combined website and docs domain checklist, see [Harrier domain setup](../docs/domain-setup.md).
+
 ## Build Settings
 
 Use these settings when creating the Cloudflare Pages project:
