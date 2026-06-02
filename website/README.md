@@ -37,3 +37,5 @@ The custom domain target for the first production deployment is:
 ```text
 harrier.platformlayer.com
 ```
+
+Detailed deployment and DNS steps are in [cloudflare-pages.md](cloudflare-pages.md).
