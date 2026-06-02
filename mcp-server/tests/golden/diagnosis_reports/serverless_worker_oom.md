@@ -16,38 +16,38 @@
 
 | Area | Status | Initial Read |
 |---|---:|---|
-| Infrastructure | ⚪ UNKNOWN | Initial triage does not yet have enough evidence to evaluate Infrastructure. |
-| Data | ⚪ UNKNOWN | Initial triage does not yet have enough evidence to evaluate Data. |
+| Infrastructure | ⚪ NOT CHECKED | Initial triage has not evaluated Infrastructure yet. |
+| Data | ⚪ NOT CHECKED | Initial triage has not evaluated Data yet. |
 | Spark Runtime | 🔴 ISSUE | Initial triage found issue signals in Executor workers, Memory. |
-| Observability | ⚪ UNKNOWN | Some Observability checks had evidence, but other checks are still inconclusive. |
+| Observability | ⚪ NOT CHECKED | Some Observability checks had evidence, but other checks have not been evaluated yet. |
 | Configuration | 🟡 WARN | Initial triage found warning signals in Worker sizing. |
 
 ## 3. Visual Check Map
 
 ```text
 Initial Triage
-├─ Infrastructure ⚪ UNKNOWN
-│  ├─ Execution role / S3 access ⚪ UNKNOWN
-│  ├─ Serverless application ⚪ UNKNOWN
-│  └─ Serverless job run ⚪ UNKNOWN
-├─ Data ⚪ UNKNOWN
-│  ├─ Input path ⚪ UNKNOWN
-│  ├─ Input records/schema ⚪ UNKNOWN
-│  ├─ SQL/database path ⚪ UNKNOWN
-│  └─ Output path ⚪ UNKNOWN
+├─ Infrastructure ⚪ NOT CHECKED
+│  ├─ Execution role / S3 access ⚪ NOT CHECKED
+│  ├─ Serverless application ⚪ NOT CHECKED
+│  └─ Serverless job run ⚪ NOT CHECKED
+├─ Data ⚪ NOT CHECKED
+│  ├─ Input path ⚪ NOT CHECKED
+│  ├─ Input records/schema ⚪ NOT CHECKED
+│  ├─ SQL/database path ⚪ NOT CHECKED
+│  └─ Output path ⚪ NOT CHECKED
 ├─ Spark Runtime 🔴 ISSUE
-│  ├─ Driver worker ⚪ UNKNOWN
+│  ├─ Driver worker ⚪ NOT CHECKED
 │  ├─ Executor workers 🔴 ISSUE
-│  ├─ Shuffle ⚪ UNKNOWN
+│  ├─ Shuffle ⚪ NOT CHECKED
 │  ├─ Memory 🔴 ISSUE
-│  └─ Dependencies ⚪ UNKNOWN
-├─ Observability ⚪ UNKNOWN
-│  ├─ S3 logs ⚪ UNKNOWN
+│  └─ Dependencies ⚪ NOT CHECKED
+├─ Observability ⚪ NOT CHECKED
+│  ├─ S3 logs ⚪ NOT CHECKED
 │  ├─ CloudWatch logs 🟢 PASS
-│  └─ Serverless metrics ⚪ UNKNOWN
+│  └─ Serverless metrics ⚪ NOT CHECKED
 └─ Configuration 🟡 WARN
    ├─ Worker sizing 🟡 WARN
-   └─ Monitoring configuration ⚪ UNKNOWN
+   └─ Monitoring configuration ⚪ NOT CHECKED
 ```
 
 ## 4. Evidence Cards
@@ -95,7 +95,7 @@ executor terminated
 job failed
 ```
 
-## 6. Inconclusive Checks
+## 6. Open Checks
 
 | Area | Open Checks | Why Still Open | Confirmation Focus |
 |---|---|---|---|
@@ -109,8 +109,8 @@ job failed
 
 1. Treat this as initial triage only; use the flagged checks to choose the detailed investigation path.
 2. Deep-dive the Spark Runtime checks that are marked ISSUE or WARN.
-3. Resolve UNKNOWN checks by collecting the missing logs, metrics, or runtime diagnostics.
+3. Review NOT CHECKED items by collecting the missing logs, metrics, or runtime diagnostics.
 
 ## 8. Plain-English Readout
 
-The initial checks point first at Spark Runtime. Harrier should deep-dive the checks marked ISSUE, then use the WARN and UNKNOWN checks to confirm whether the first signal is primary or secondary.
+The initial checks point first at Spark Runtime. Harrier should deep-dive the checks marked ISSUE, then use WARN, INCONCLUSIVE, and NOT CHECKED items to confirm whether the first signal is primary or secondary.

@@ -288,7 +288,7 @@ def render_human_report(report: DiagnosisReport) -> str:
         add_section("Log Excerpts", _log_excerpts_markdown(report))
 
     if report.inconclusive_checks:
-        add_section("Inconclusive Checks", _unknowns_table(report))
+        add_section("Open Checks", _unknowns_table(report))
 
     if report.next_steps:
         add_section("What Harrier Will Explore Next", _next_steps_markdown(report))
@@ -511,8 +511,8 @@ def _plain_english_readout(report: DiagnosisReport) -> str:
         return (
             "The initial checks point first at "
             f"{', '.join(issue_areas)}. Harrier should deep-dive the checks marked ISSUE, "
-            "then use the WARN and UNKNOWN checks to confirm whether the first signal is primary "
-            "or secondary."
+            "then use WARN, INCONCLUSIVE, and NOT CHECKED items to confirm whether the first "
+            "signal is primary or secondary."
         )
     if warn_areas:
         return (
@@ -805,10 +805,11 @@ def _set_unknown_reason(
 ) -> None:
     for check_id in check_ids:
         check = checks.get(check_id)
-        if check is None or check.status != DiagnosisStatus.UNKNOWN:
+        if check is None or check.status not in {DiagnosisStatus.UNKNOWN, DiagnosisStatus.NOT_CHECKED}:
             continue
         checks[check_id] = check.model_copy(
             update={
+                "status": DiagnosisStatus.UNKNOWN,
                 "summary": detail,
                 "unknown_reason": reason,
             }
@@ -881,6 +882,8 @@ def _area_status(checks: list[DiagnosisCheck]) -> DiagnosisStatus:
         return DiagnosisStatus.UNKNOWN
     if checks and all(check.status == DiagnosisStatus.PASS for check in checks):
         return DiagnosisStatus.PASS
+    if any(check.status == DiagnosisStatus.NOT_CHECKED for check in checks):
+        return DiagnosisStatus.NOT_CHECKED
     return DiagnosisStatus.NOT_CHECKED
 
 
@@ -898,8 +901,10 @@ def _area_summary_text(
     if status == DiagnosisStatus.PASS:
         return f"Initial triage found available evidence for {area.value} and no issue signal."
     if any(check.status == DiagnosisStatus.PASS for check in checks):
-        return f"Some {area.value} checks had evidence, but other checks are still inconclusive."
-    return f"Initial triage does not yet have enough evidence to evaluate {area.value}."
+        return f"Some {area.value} checks had evidence, but other checks have not been evaluated yet."
+    if status == DiagnosisStatus.UNKNOWN:
+        return f"Initial triage tried to evaluate {area.value}, but the available evidence is incomplete."
+    return f"Initial triage has not evaluated {area.value} yet."
 
 
 def _inconclusive_checks(checks: dict[str, DiagnosisCheck]) -> list[DiagnosisUnknown]:
@@ -913,7 +918,7 @@ def _inconclusive_checks(checks: dict[str, DiagnosisCheck]) -> list[DiagnosisUnk
             confirmation_hint=check.confirmation_hint,
         )
         for check in checks.values()
-        if check.status == DiagnosisStatus.UNKNOWN
+        if check.status in {DiagnosisStatus.UNKNOWN, DiagnosisStatus.NOT_CHECKED}
     ]
     unknowns.sort(key=_unknown_sort_key)
     return unknowns
@@ -947,8 +952,10 @@ def _next_steps(
     likely_area = _likely_area(root_cause_category, runtime)
     if likely_area is not None:
         steps.append(f"Deep-dive the {likely_area.value} checks that are marked ISSUE or WARN.")
-    if any(check.status == DiagnosisStatus.UNKNOWN for check in checks.values()):
-        steps.append("Resolve UNKNOWN checks by collecting the missing logs, metrics, or runtime diagnostics.")
+    if any(check.status in {DiagnosisStatus.UNKNOWN, DiagnosisStatus.NOT_CHECKED} for check in checks.values()):
+        steps.append(
+            "Review NOT CHECKED items by collecting the missing logs, metrics, or runtime diagnostics."
+        )
     return steps
 
 
@@ -1095,8 +1102,8 @@ def _status_badge(status: DiagnosisStatus) -> str:
         DiagnosisStatus.PASS: "🟢 PASS",
         DiagnosisStatus.ISSUE: "🔴 ISSUE",
         DiagnosisStatus.WARN: "🟡 WARN",
-        DiagnosisStatus.UNKNOWN: "⚪ UNKNOWN",
-        DiagnosisStatus.NOT_CHECKED: "🔵 NOT CHECKED",
+        DiagnosisStatus.UNKNOWN: "⚪ INCONCLUSIVE",
+        DiagnosisStatus.NOT_CHECKED: "⚪ NOT CHECKED",
     }[status]
 
 

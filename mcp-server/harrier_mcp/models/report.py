@@ -57,8 +57,8 @@ class DiagnosisCheck(BaseModel):
     check_id: str
     name: str
     area: DiagnosisArea
-    status: DiagnosisStatus = DiagnosisStatus.UNKNOWN
-    summary: str = "This check has not been evaluated yet."
+    status: DiagnosisStatus = DiagnosisStatus.NOT_CHECKED
+    summary: str = "This check has not been evaluated in initial triage yet."
     evidence_ids: list[str] = Field(default_factory=list)
     unknown_reason: DiagnosisUnknownReason | None = DiagnosisUnknownReason.EVIDENCE_INCOMPLETE
     confirmation_hint: str | None = None
@@ -66,7 +66,7 @@ class DiagnosisCheck(BaseModel):
 
 class DiagnosisAreaSummary(BaseModel):
     area: DiagnosisArea
-    status: DiagnosisStatus = DiagnosisStatus.UNKNOWN
+    status: DiagnosisStatus = DiagnosisStatus.NOT_CHECKED
     summary: str = "Initial triage has not evaluated this area yet."
     checks: list[DiagnosisCheck] = Field(default_factory=list)
 
