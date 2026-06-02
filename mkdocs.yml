@@ -2,9 +2,12 @@ site_name: Harrier EMR MCP
 site_description: Evidence-backed EMR, Spark, and Kubernetes diagnosis for AWS DevOps Agent.
 site_url: https://docs.harrier.platformlayer.com/
 repo_url: https://github.com/the-platform-layer/harrier-emr-mcp
+extra:
+  social_image: https://docs.harrier.platformlayer.com/assets/og-image.png
 theme:
   name: material
   logo: assets/harrier-logo.svg
+  custom_dir: docs/overrides
   palette:
     - scheme: default
       primary: green
@@ -28,6 +31,7 @@ nav:
       - DevOps Agent Integration: devops-agent-integration.md
       - Domain Setup: domain-setup.md
       - Cloudflare Pages Deployment: cloudflare-pages.md
+      - Social Preview Assets: social-assets.md
       - Security Model: security-model.md
       - Prompt And Secret Handling: prompt-and-secret-handling.md
       - Troubleshooting: troubleshooting.md

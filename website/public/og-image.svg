@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-labelledby="title desc">
+  <title id="title">Harrier product website Open Graph image</title>
+  <desc id="desc">Social image for the Harrier product website.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1200" y2="630" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#10201c"/>
+      <stop offset="1" stop-color="#07462f"/>
+    </linearGradient>
+    <linearGradient id="line" x1="162" y1="158" x2="958" y2="452" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#5eead4"/>
+      <stop offset="1" stop-color="#86efac"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="24" stdDeviation="30" flood-color="#020617" flood-opacity="0.28"/>
+    </filter>
+  </defs>
+  <rect width="1200" height="630" fill="url(#bg)"/>
+  <circle cx="1030" cy="88" r="186" fill="#0ea695" opacity="0.2"/>
+  <rect x="70" y="70" width="1060" height="490" rx="40" fill="#fbfdfb" filter="url(#shadow)"/>
+  <rect x="772" y="122" width="230" height="320" rx="26" fill="#10201c"/>
+  <rect x="802" y="152" width="170" height="38" rx="12" fill="#1f3d34"/>
+  <rect x="802" y="216" width="160" height="32" rx="10" fill="#064e3b"/>
+  <rect x="802" y="268" width="160" height="32" rx="10" fill="#7f1d1d"/>
+  <rect x="802" y="320" width="160" height="32" rx="10" fill="#1e3a8a"/>
+  <text x="822" y="243" fill="#bbf7d0" font-family="Avenir Next, Segoe UI, sans-serif" font-size="18" font-weight="800">CHECK</text>
+  <text x="822" y="295" fill="#fee2e2" font-family="Avenir Next, Segoe UI, sans-serif" font-size="18" font-weight="800">ISSUE</text>
+  <text x="822" y="347" fill="#dbeafe" font-family="Avenir Next, Segoe UI, sans-serif" font-size="18" font-weight="800">PASS</text>
+  <path d="M130 214c86-68 172-89 258-65-40 9-74 26-101 51 70-27 139-32 208-15-69 18-128 52-178 101-41-39-104-63-187-72Z" fill="#0f766e"/>
+  <path d="M154 151c65-37 137-44 215-22-54 10-104 36-153 76-24-19-45-37-62-54Z" fill="#14b8a6"/>
+  <text x="124" y="350" fill="#10201c" font-family="Georgia, Times New Roman, serif" font-size="88" font-weight="700">Harrier EMR</text>
+  <text x="128" y="418" fill="#0f766e" font-family="Avenir Next, Segoe UI, sans-serif" font-size="34" font-weight="800">MCP for initial failure diagnosis</text>
+  <path d="M130 472h210l40-42 42 78 46-104 44 68h210" stroke="url(#line)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <text x="128" y="532" fill="#475569" font-family="Avenir Next, Segoe UI, sans-serif" font-size="24" font-weight="700">EMR on EC2 • Serverless • EKS • Spark • Kubernetes</text>
+</svg>

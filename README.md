@@ -188,6 +188,7 @@ The live demo environment, Spark jobs, generated data, expected findings, and va
 - [Harrier domain setup](docs/domain-setup.md)
 - [Cloudflare Pages docs deployment](docs/cloudflare-pages.md)
 - [Cloudflare Pages website deployment](website/cloudflare-pages.md)
+- [Social preview assets](docs/social-assets.md)
 - [Security model](docs/security-model.md)
 - [Prompt and secret handling](docs/prompt-and-secret-handling.md)
 - [Troubleshooting](docs/troubleshooting.md)
