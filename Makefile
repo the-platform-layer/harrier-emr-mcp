@@ -3,7 +3,7 @@ PIP ?= pip
 PORT ?= 8000
 LOCAL_SAMPLE ?= examples/local/running-resource-delay.json
 
-.PHONY: help setup test lint docs-build docs-serve website-build website-dev run smoke docker compose-up compose-down local-sample clean
+.PHONY: help setup test lint docs-build docs-serve website-build website-dev domain-plan domain-verify run smoke docker compose-up compose-down local-sample clean
 
 help:
 	@printf "Harrier EMR MCP developer commands\n\n"
@@ -14,6 +14,8 @@ help:
 	@printf "  make docs-serve    Serve the docs site locally\n"
 	@printf "  make website-build Build the Harrier product website\n"
 	@printf "  make website-dev   Serve the product website locally\n"
+	@printf "  make domain-plan   Show Cloudflare/GoDaddy domain automation plan\n"
+	@printf "  make domain-verify Verify Harrier DNS and HTTPS endpoints\n"
 	@printf "  make run           Start the local MCP server\n"
 	@printf "  make smoke         Run local smoke tests\n"
 	@printf "  make docker        Build the local Docker image\n"
@@ -41,6 +43,13 @@ website-build:
 
 website-dev:
 	cd website && npm run dev
+
+domain-plan:
+	scripts/domain/configure-cloudflare-pages-domain.sh
+	scripts/domain/configure-godaddy-cname.sh
+
+domain-verify:
+	scripts/domain/verify-harrier-domains.sh
 
 run:
 	HARRIER_MCP_PORT=$(PORT) ./scripts/local-run.sh
