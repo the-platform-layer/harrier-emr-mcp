@@ -12,6 +12,9 @@ __pycache__/
 terraform.tfvars
 .env
 site/
+website/dist/
+website/.astro/
+website/node_modules/
 
 # Local session planning state
 PROGRESS.md

@@ -1,0 +1,240 @@
+---
+import "../styles/global.css";
+
+const runtimeCards = [
+  {
+    eyebrow: "EMR on EC2",
+    title: "Classic clusters, noisy evidence",
+    detail:
+      "Harrier maps steps, YARN applications, S3 log layouts, CloudWatch metrics, Spark driver output, and executor signals into one initial triage board.",
+  },
+  {
+    eyebrow: "EMR Serverless",
+    title: "Job runs without cluster guesswork",
+    detail:
+      "Serverless application metadata, job run state, monitoring config, S3 logs, CloudWatch logs, and worker sizing evidence stay tied to the same report model.",
+  },
+  {
+    eyebrow: "EMR on EKS",
+    title: "Spark plus pod reality",
+    detail:
+      "EMR Containers evidence is combined with optional read-only Kubernetes pod diagnostics so scheduling, image pull, and eviction failures do not hide behind Spark errors.",
+  },
+];
+
+const reportRows = [
+  ["Infrastructure", "NOT CHECKED", "IAM, S3, KMS, bootstrap, cluster capacity"],
+  ["Data", "NOT CHECKED", "Input path, schema, bad records, SQL, output path"],
+  ["Spark Runtime", "ISSUE", "Shuffle spill found in executor logs"],
+  ["Observability", "PASS", "Driver and executor log evidence available"],
+  ["Configuration", "NOT CHECKED", "Spark config and sizing need follow-up"],
+];
+
+const evidenceCards = [
+  ["Signal", "Task reported memory bytes spilled and disk bytes spilled."],
+  ["Interpretation", "Spark shuffle spill is slowing the job or exhausting local disk."],
+  ["Next check", "Inspect failed stages, spill volume, skew, and shuffle partitions."],
+];
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Harrier EMR MCP gives AWS DevOps Agent evidence-backed initial diagnosis for EMR on EC2, EMR Serverless, and EMR on EKS failures."
+    />
+    <meta property="og:title" content="Harrier EMR MCP" />
+    <meta
+      property="og:description"
+      content="Evidence-backed EMR, Spark, and Kubernetes diagnosis for AWS DevOps Agent."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://harrier.platformlayer.com" />
+    <title>Harrier EMR MCP</title>
+  </head>
+  <body>
+    <header class="site-shell nav">
+      <a class="brand" href="#top" aria-label="Harrier home">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span>Harrier</span>
+      </a>
+      <nav aria-label="Primary navigation">
+        <a href="#runtimes">Runtimes</a>
+        <a href="#report">Report</a>
+        <a href="#security">Security</a>
+        <a href="https://docs.harrier.platformlayer.com">Docs</a>
+        <a href="https://github.com/the-platform-layer/harrier-emr-mcp">GitHub</a>
+      </nav>
+    </header>
+
+    <main id="top">
+      <section class="hero site-shell">
+        <div class="hero-copy">
+          <p class="eyebrow">Model Context Protocol for EMR operations</p>
+          <h1>Initial diagnosis for EMR failures, built for AWS DevOps Agent.</h1>
+          <p class="lede">
+            Harrier collects bounded evidence from EMR APIs, Spark logs, CloudWatch, S3,
+            and optional Kubernetes diagnostics, then turns the run into a readable triage
+            report instead of another raw log dump.
+          </p>
+          <div class="actions" aria-label="Primary actions">
+            <a class="button primary" href="https://docs.harrier.platformlayer.com">Read the docs</a>
+            <a class="button secondary" href="https://github.com/the-platform-layer/harrier-emr-mcp">
+              View GitHub
+            </a>
+          </div>
+        </div>
+
+        <div class="diagnosis-console" aria-label="Harrier diagnosis report preview">
+          <div class="console-bar">
+            <span></span>
+            <span></span>
+            <span></span>
+            <strong>Harrier Initial Diagnosis Report</strong>
+          </div>
+          <div class="quick-readout">
+            <div>
+              <span>Likely path</span>
+              <strong>Spark Runtime</strong>
+            </div>
+            <div>
+              <span>Signal</span>
+              <strong>SHUFFLE_SPILL</strong>
+            </div>
+            <div>
+              <span>Confidence</span>
+              <strong>Medium-High</strong>
+            </div>
+          </div>
+          <div class="check-tree" aria-label="Visual check map">
+            <p>Initial Triage</p>
+            <ul>
+              <li><span class="status idle"></span> Infrastructure <em>NOT CHECKED</em></li>
+              <li><span class="status idle"></span> Data <em>NOT CHECKED</em></li>
+              <li>
+                <span class="status issue"></span> Spark Runtime <em>ISSUE</em>
+                <ul>
+                  <li><span class="status idle"></span> Driver <em>NOT CHECKED</em></li>
+                  <li><span class="status issue"></span> Shuffle <em>ISSUE</em></li>
+                  <li><span class="status idle"></span> Executors <em>NOT CHECKED</em></li>
+                </ul>
+              </li>
+              <li><span class="status pass"></span> Observability <em>PASS</em></li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section class="site-shell strip" aria-label="Harrier evidence sources">
+        <span>EMR APIs</span>
+        <span>S3 Logs</span>
+        <span>CloudWatch</span>
+        <span>Spark/YARN</span>
+        <span>Kubernetes</span>
+        <span>GitHub PR Preview</span>
+      </section>
+
+      <section id="runtimes" class="site-shell section">
+        <div class="section-heading">
+          <p class="eyebrow">Runtime-aware, one report contract</p>
+          <h2>Different EMR shapes. Same investigation language.</h2>
+        </div>
+        <div class="runtime-grid">
+          {runtimeCards.map((card) => (
+            <article class="runtime-card">
+              <p>{card.eyebrow}</p>
+              <h3>{card.title}</h3>
+              <span>{card.detail}</span>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section id="report" class="report-section">
+        <div class="site-shell report-layout">
+          <div class="section-heading">
+            <p class="eyebrow">Readable before it is exhaustive</p>
+            <h2>Harrier separates checked evidence from open questions.</h2>
+            <p>
+              The report is explicit that these are initial checks. Items that were not evaluated
+              are marked <strong>NOT CHECKED</strong>, while attempted checks with incomplete evidence
+              become <strong>INCONCLUSIVE</strong>.
+            </p>
+          </div>
+          <div class="triage-board">
+            <table>
+              <thead>
+                <tr>
+                  <th>Area</th>
+                  <th>Status</th>
+                  <th>Initial read</th>
+                </tr>
+              </thead>
+              <tbody>
+                {reportRows.map(([area, status, read]) => (
+                  <tr>
+                    <td>{area}</td>
+                    <td><span class={`pill ${status.toLowerCase().replace(" ", "-")}`}>{status}</span></td>
+                    <td>{read}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section class="site-shell evidence-layout">
+        <div class="evidence-stack">
+          {evidenceCards.map(([label, text], index) => (
+            <article class="evidence-card" style={`--delay:${index * 120}ms`}>
+              <span>{label}</span>
+              <p>{text}</p>
+            </article>
+          ))}
+        </div>
+        <div class="architecture-card">
+          <h2>Built as a headless MCP server</h2>
+          <p>
+            AWS DevOps Agent owns the conversation. Harrier owns the evidence model,
+            collectors, classifier, human diagnosis report, and dry-run recommendation preview.
+          </p>
+          <a href="https://github.com/the-platform-layer/harrier-emr-demo-lab">
+            Explore the demo lab
+          </a>
+        </div>
+      </section>
+
+      <section id="security" class="site-shell safety">
+        <div>
+          <p class="eyebrow">Operational safety</p>
+          <h2>Designed for investigation, not surprise mutation.</h2>
+        </div>
+        <div class="safety-grid">
+          <article>
+            <h3>Bounded reads</h3>
+            <p>Harrier reads scoped operational evidence instead of crawling entire buckets or clusters.</p>
+          </article>
+          <article>
+            <h3>Redaction</h3>
+            <p>Common secret patterns are redacted, and log text is treated as untrusted input.</p>
+          </article>
+          <article>
+            <h3>Dry-run first</h3>
+            <p>PR recommendations are advisory unless explicit repository write guardrails are enabled.</p>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-shell footer">
+      <span>Harrier EMR MCP</span>
+      <a href="https://docs.harrier.platformlayer.com">Docs</a>
+      <a href="https://github.com/the-platform-layer/harrier-emr-mcp">GitHub</a>
+      <a href="https://github.com/the-platform-layer/harrier-emr-demo-lab">Demo Lab</a>
+    </footer>
+  </body>
+</html>

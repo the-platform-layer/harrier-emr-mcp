@@ -3,7 +3,7 @@ PIP ?= pip
 PORT ?= 8000
 LOCAL_SAMPLE ?= examples/local/running-resource-delay.json
 
-.PHONY: help setup test lint docs-build docs-serve run smoke docker compose-up compose-down local-sample clean
+.PHONY: help setup test lint docs-build docs-serve website-build website-dev run smoke docker compose-up compose-down local-sample clean
 
 help:
 	@printf "Harrier EMR MCP developer commands\n\n"
@@ -12,6 +12,8 @@ help:
 	@printf "  make lint          Run ruff\n"
 	@printf "  make docs-build    Build the MkDocs documentation site\n"
 	@printf "  make docs-serve    Serve the docs site locally\n"
+	@printf "  make website-build Build the Harrier product website\n"
+	@printf "  make website-dev   Serve the product website locally\n"
 	@printf "  make run           Start the local MCP server\n"
 	@printf "  make smoke         Run local smoke tests\n"
 	@printf "  make docker        Build the local Docker image\n"
@@ -34,6 +36,12 @@ docs-build:
 docs-serve:
 	$(PYTHON) -m mkdocs serve
 
+website-build:
+	cd website && npm run build
+
+website-dev:
+	cd website && npm run dev
+
 run:
 	HARRIER_MCP_PORT=$(PORT) ./scripts/local-run.sh
 
@@ -53,5 +61,5 @@ local-sample:
 	PYTHONPATH=mcp-server $(PYTHON) scripts/run-local-sample.py $(LOCAL_SAMPLE)
 
 clean:
-	rm -rf .harrier-local site mcp-server/.pytest_cache mcp-server/.ruff_cache
+	rm -rf .harrier-local site website/dist website/.astro mcp-server/.pytest_cache mcp-server/.ruff_cache
 	find . -name __pycache__ -type d -prune -exec rm -rf {} +
