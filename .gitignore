@@ -11,6 +11,7 @@ __pycache__/
 *.tfstate.*
 terraform.tfvars
 .env
+site/
 
 # Local session planning state
 PROGRESS.md
