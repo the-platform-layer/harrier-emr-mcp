@@ -13,6 +13,5 @@
     <rect x="714" y="336" width="250" height="72" rx="14" fill="#1e3a8a"/>
     <text x="742" y="382" fill="#dbeafe">Spark checks</text>
   </g>
-  <text x="126" y="488" fill="#cbd5e1" font-family="Inter, Arial, sans-serif" font-size="28">Built for AWS DevOps Agent with MCP tools, evidence cards, and PR-ready recommendations.</text>
+  <text x="126" y="488" fill="#cbd5e1" font-family="Inter, Arial, sans-serif" font-size="28">Built for AWS DevOps Agent with MCP tools and evidence cards.</text>
 </svg>
-
