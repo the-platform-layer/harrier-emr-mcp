@@ -185,6 +185,7 @@ The live demo environment, Spark jobs, generated data, expected findings, and va
 - [Diagnosis report showcase](docs/diagnosis-showcase.md)
 - [MCP tool contracts](docs/mcp-tool-contracts.md)
 - [AWS DevOps Agent integration](docs/devops-agent-integration.md)
+- [Cloudflare Pages docs deployment](docs/cloudflare-pages.md)
 - [Security model](docs/security-model.md)
 - [Prompt and secret handling](docs/prompt-and-secret-handling.md)
 - [Troubleshooting](docs/troubleshooting.md)

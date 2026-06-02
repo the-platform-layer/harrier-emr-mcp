@@ -26,6 +26,7 @@ nav:
       - AWS Permissions: aws-permissions.md
   - Operations:
       - DevOps Agent Integration: devops-agent-integration.md
+      - Cloudflare Pages Deployment: cloudflare-pages.md
       - Security Model: security-model.md
       - Prompt And Secret Handling: prompt-and-secret-handling.md
       - Troubleshooting: troubleshooting.md
