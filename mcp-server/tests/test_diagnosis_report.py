@@ -37,7 +37,7 @@ def test_initial_triage_report_declares_scope_and_default_ec2_areas():
         DiagnosisArea.OBSERVABILITY,
         DiagnosisArea.CONFIGURATION,
     ]
-    assert {item.status for item in report.area_summaries} == {DiagnosisStatus.UNKNOWN}
+    assert {item.status for item in report.area_summaries} == {DiagnosisStatus.NOT_CHECKED}
 
 
 def test_initial_triage_report_includes_kubernetes_for_eks_runtime():
@@ -144,7 +144,7 @@ def test_diagnosis_mapping_flags_ec2_infra_issue_without_false_data_failure():
     assert _check(report, "infra.s3_access").evidence_ids == ["ev-001"]
     assert _check(report, "observability.logs").status == DiagnosisStatus.PASS
     assert _area(report, DiagnosisArea.INFRASTRUCTURE).status == DiagnosisStatus.ISSUE
-    assert _area(report, DiagnosisArea.DATA).status == DiagnosisStatus.UNKNOWN
+    assert _area(report, DiagnosisArea.DATA).status == DiagnosisStatus.NOT_CHECKED
     assert report.log_excerpts[0].source_type == "executor log"
     assert len(report.log_excerpts) == 1
     assert "AccessDenied while reading" in report.log_excerpts[0].fenced_excerpt
@@ -237,7 +237,7 @@ def test_eks_pod_pending_maps_to_kubernetes_scheduling_issue():
     assert report.likely_area == DiagnosisArea.KUBERNETES
     assert _check(report, "kubernetes.scheduling").status == DiagnosisStatus.ISSUE
     assert _check(report, "observability.kubernetes_access").status == DiagnosisStatus.PASS
-    assert _check(report, "observability.s3_logs").status == DiagnosisStatus.UNKNOWN
+    assert _check(report, "observability.s3_logs").status == DiagnosisStatus.NOT_CHECKED
     assert _area(report, DiagnosisArea.KUBERNETES).status == DiagnosisStatus.ISSUE
     assert _tree_child(report, "Kubernetes", "Scheduling").status == DiagnosisStatus.ISSUE
     assert "☸️ Kubernetes" in report.human_report_markdown

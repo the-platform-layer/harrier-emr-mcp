@@ -17,40 +17,40 @@
 | Area | Status | Initial Read |
 |---|---:|---|
 | Infrastructure | 🔴 ISSUE | Initial triage found issue signals in S3 access. |
-| Data | ⚪ UNKNOWN | Initial triage does not yet have enough evidence to evaluate Data. |
-| Spark Runtime | ⚪ UNKNOWN | Initial triage does not yet have enough evidence to evaluate Spark Runtime. |
-| Observability | ⚪ UNKNOWN | Some Observability checks had evidence, but other checks are still inconclusive. |
-| Configuration | ⚪ UNKNOWN | Initial triage does not yet have enough evidence to evaluate Configuration. |
+| Data | ⚪ NOT CHECKED | Initial triage has not evaluated Data yet. |
+| Spark Runtime | ⚪ NOT CHECKED | Initial triage has not evaluated Spark Runtime yet. |
+| Observability | ⚪ NOT CHECKED | Some Observability checks had evidence, but other checks have not been evaluated yet. |
+| Configuration | ⚪ NOT CHECKED | Initial triage has not evaluated Configuration yet. |
 
 ## 3. Visual Check Map
 
 ```text
 Initial Triage
 ├─ Infrastructure 🔴 ISSUE
-│  ├─ IAM role ⚪ UNKNOWN
+│  ├─ IAM role ⚪ NOT CHECKED
 │  ├─ S3 access 🔴 ISSUE
-│  ├─ KMS access ⚪ UNKNOWN
-│  ├─ Cluster capacity ⚪ UNKNOWN
-│  ├─ HDFS/local storage ⚪ UNKNOWN
-│  └─ Bootstrap actions ⚪ UNKNOWN
-├─ Data ⚪ UNKNOWN
-│  ├─ Input path ⚪ UNKNOWN
-│  ├─ Input records/schema ⚪ UNKNOWN
-│  ├─ SQL/database path ⚪ UNKNOWN
-│  └─ Output path ⚪ UNKNOWN
-├─ Spark Runtime ⚪ UNKNOWN
-│  ├─ Driver ⚪ UNKNOWN
-│  ├─ ResourceManager / YARN ⚪ UNKNOWN
-│  ├─ Executors ⚪ UNKNOWN
-│  ├─ Shuffle ⚪ UNKNOWN
-│  ├─ Memory ⚪ UNKNOWN
-│  ├─ Dependencies ⚪ UNKNOWN
-│  └─ Python worker ⚪ UNKNOWN
-├─ Observability ⚪ UNKNOWN
+│  ├─ KMS access ⚪ NOT CHECKED
+│  ├─ Cluster capacity ⚪ NOT CHECKED
+│  ├─ HDFS/local storage ⚪ NOT CHECKED
+│  └─ Bootstrap actions ⚪ NOT CHECKED
+├─ Data ⚪ NOT CHECKED
+│  ├─ Input path ⚪ NOT CHECKED
+│  ├─ Input records/schema ⚪ NOT CHECKED
+│  ├─ SQL/database path ⚪ NOT CHECKED
+│  └─ Output path ⚪ NOT CHECKED
+├─ Spark Runtime ⚪ NOT CHECKED
+│  ├─ Driver ⚪ NOT CHECKED
+│  ├─ ResourceManager / YARN ⚪ NOT CHECKED
+│  ├─ Executors ⚪ NOT CHECKED
+│  ├─ Shuffle ⚪ NOT CHECKED
+│  ├─ Memory ⚪ NOT CHECKED
+│  ├─ Dependencies ⚪ NOT CHECKED
+│  └─ Python worker ⚪ NOT CHECKED
+├─ Observability ⚪ NOT CHECKED
 │  ├─ Driver/executor logs 🟢 PASS
-│  └─ CloudWatch metrics ⚪ UNKNOWN
-└─ Configuration ⚪ UNKNOWN
-   └─ Spark configuration ⚪ UNKNOWN
+│  └─ CloudWatch metrics ⚪ NOT CHECKED
+└─ Configuration ⚪ NOT CHECKED
+   └─ Spark configuration ⚪ NOT CHECKED
 ```
 
 ## 4. Evidence Cards
@@ -91,7 +91,7 @@ Matched signal: AccessDenied while reading s3://demo-bucket/raw/events.csv.
 AccessDenied while reading s3://demo-bucket/raw/events.csv
 ```
 
-## 6. Inconclusive Checks
+## 6. Open Checks
 
 | Area | Open Checks | Why Still Open | Confirmation Focus |
 |---|---|---|---|
@@ -105,8 +105,8 @@ AccessDenied while reading s3://demo-bucket/raw/events.csv
 
 1. Treat this as initial triage only; use the flagged checks to choose the detailed investigation path.
 2. Deep-dive the Infrastructure checks that are marked ISSUE or WARN.
-3. Resolve UNKNOWN checks by collecting the missing logs, metrics, or runtime diagnostics.
+3. Review NOT CHECKED items by collecting the missing logs, metrics, or runtime diagnostics.
 
 ## 8. Plain-English Readout
 
-The initial checks point first at Infrastructure. Harrier should deep-dive the checks marked ISSUE, then use the WARN and UNKNOWN checks to confirm whether the first signal is primary or secondary.
+The initial checks point first at Infrastructure. Harrier should deep-dive the checks marked ISSUE, then use WARN, INCONCLUSIVE, and NOT CHECKED items to confirm whether the first signal is primary or secondary.

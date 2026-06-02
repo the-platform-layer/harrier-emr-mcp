@@ -16,49 +16,49 @@
 
 | Area | Status | Initial Read |
 |---|---:|---|
-| Infrastructure | ⚪ UNKNOWN | Initial triage does not yet have enough evidence to evaluate Infrastructure. |
-| Data | ⚪ UNKNOWN | Initial triage does not yet have enough evidence to evaluate Data. |
-| Kubernetes | ⚪ UNKNOWN | Initial triage does not yet have enough evidence to evaluate Kubernetes. |
-| Spark Runtime | ⚪ UNKNOWN | Initial triage does not yet have enough evidence to evaluate Spark Runtime. |
-| Observability | ⚪ UNKNOWN | Initial triage does not yet have enough evidence to evaluate Observability. |
-| Configuration | ⚪ UNKNOWN | Initial triage does not yet have enough evidence to evaluate Configuration. |
+| Infrastructure | ⚪ NOT CHECKED | Initial triage has not evaluated Infrastructure yet. |
+| Data | ⚪ NOT CHECKED | Initial triage has not evaluated Data yet. |
+| Kubernetes | ⚪ INCONCLUSIVE | Initial triage tried to evaluate Kubernetes, but the available evidence is incomplete. |
+| Spark Runtime | ⚪ NOT CHECKED | Initial triage has not evaluated Spark Runtime yet. |
+| Observability | ⚪ INCONCLUSIVE | Initial triage tried to evaluate Observability, but the available evidence is incomplete. |
+| Configuration | ⚪ NOT CHECKED | Initial triage has not evaluated Configuration yet. |
 
 ## 3. Visual Check Map
 
 ```text
 Initial Triage
-├─ Infrastructure ⚪ UNKNOWN
-│  ├─ Execution role / IRSA ⚪ UNKNOWN
-│  └─ Virtual cluster ⚪ UNKNOWN
-├─ Data ⚪ UNKNOWN
-│  ├─ Input path ⚪ UNKNOWN
-│  ├─ Input records/schema ⚪ UNKNOWN
-│  ├─ SQL/database path ⚪ UNKNOWN
-│  └─ Output path ⚪ UNKNOWN
-├─ Kubernetes ⚪ UNKNOWN
-│  ├─ Namespace ⚪ UNKNOWN
-│  ├─ Driver pod ⚪ UNKNOWN
-│  ├─ Executor pods ⚪ UNKNOWN
-│  ├─ Image pull ⚪ UNKNOWN
-│  ├─ Scheduling ⚪ UNKNOWN
-│  └─ Evictions ⚪ UNKNOWN
-├─ Spark Runtime ⚪ UNKNOWN
-│  ├─ Driver ⚪ UNKNOWN
-│  ├─ Executors ⚪ UNKNOWN
-│  ├─ Shuffle ⚪ UNKNOWN
-│  ├─ Memory ⚪ UNKNOWN
-│  └─ Dependencies ⚪ UNKNOWN
-├─ Observability ⚪ UNKNOWN
-│  ├─ S3 logs ⚪ UNKNOWN
-│  ├─ CloudWatch logs ⚪ UNKNOWN
-│  ├─ Kubernetes access ⚪ UNKNOWN
-│  └─ EKS/Spark metrics ⚪ UNKNOWN
-└─ Configuration ⚪ UNKNOWN
-   ├─ Pod template/resources ⚪ UNKNOWN
-   └─ Spark configuration ⚪ UNKNOWN
+├─ Infrastructure ⚪ NOT CHECKED
+│  ├─ Execution role / IRSA ⚪ NOT CHECKED
+│  └─ Virtual cluster ⚪ NOT CHECKED
+├─ Data ⚪ NOT CHECKED
+│  ├─ Input path ⚪ NOT CHECKED
+│  ├─ Input records/schema ⚪ NOT CHECKED
+│  ├─ SQL/database path ⚪ NOT CHECKED
+│  └─ Output path ⚪ NOT CHECKED
+├─ Kubernetes ⚪ INCONCLUSIVE
+│  ├─ Namespace ⚪ INCONCLUSIVE
+│  ├─ Driver pod ⚪ INCONCLUSIVE
+│  ├─ Executor pods ⚪ INCONCLUSIVE
+│  ├─ Image pull ⚪ INCONCLUSIVE
+│  ├─ Scheduling ⚪ INCONCLUSIVE
+│  └─ Evictions ⚪ INCONCLUSIVE
+├─ Spark Runtime ⚪ NOT CHECKED
+│  ├─ Driver ⚪ NOT CHECKED
+│  ├─ Executors ⚪ NOT CHECKED
+│  ├─ Shuffle ⚪ NOT CHECKED
+│  ├─ Memory ⚪ NOT CHECKED
+│  └─ Dependencies ⚪ NOT CHECKED
+├─ Observability ⚪ INCONCLUSIVE
+│  ├─ S3 logs ⚪ INCONCLUSIVE
+│  ├─ CloudWatch logs ⚪ INCONCLUSIVE
+│  ├─ Kubernetes access ⚪ INCONCLUSIVE
+│  └─ EKS/Spark metrics ⚪ INCONCLUSIVE
+└─ Configuration ⚪ NOT CHECKED
+   ├─ Pod template/resources ⚪ NOT CHECKED
+   └─ Spark configuration ⚪ NOT CHECKED
 ```
 
-## 4. Inconclusive Checks
+## 4. Open Checks
 
 | Area | Open Checks | Why Still Open | Confirmation Focus |
 |---|---|---|---|
@@ -72,7 +72,7 @@ Initial Triage
 ## 5. What Harrier Will Explore Next
 
 1. Treat this as initial triage only; use the flagged checks to choose the detailed investigation path.
-2. Resolve UNKNOWN checks by collecting the missing logs, metrics, or runtime diagnostics.
+2. Review NOT CHECKED items by collecting the missing logs, metrics, or runtime diagnostics.
 
 ## 6. Plain-English Readout
 

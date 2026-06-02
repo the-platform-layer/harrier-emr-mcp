@@ -16,46 +16,46 @@
 
 | Area | Status | Initial Read |
 |---|---:|---|
-| Infrastructure | ⚪ UNKNOWN | Initial triage does not yet have enough evidence to evaluate Infrastructure. |
-| Data | ⚪ UNKNOWN | Initial triage does not yet have enough evidence to evaluate Data. |
+| Infrastructure | ⚪ NOT CHECKED | Initial triage has not evaluated Infrastructure yet. |
+| Data | ⚪ NOT CHECKED | Initial triage has not evaluated Data yet. |
 | Kubernetes | 🔴 ISSUE | Initial triage found issue signals in Scheduling. |
-| Spark Runtime | ⚪ UNKNOWN | Initial triage does not yet have enough evidence to evaluate Spark Runtime. |
-| Observability | ⚪ UNKNOWN | Some Observability checks had evidence, but other checks are still inconclusive. |
-| Configuration | ⚪ UNKNOWN | Initial triage does not yet have enough evidence to evaluate Configuration. |
+| Spark Runtime | ⚪ NOT CHECKED | Initial triage has not evaluated Spark Runtime yet. |
+| Observability | ⚪ NOT CHECKED | Some Observability checks had evidence, but other checks have not been evaluated yet. |
+| Configuration | ⚪ NOT CHECKED | Initial triage has not evaluated Configuration yet. |
 
 ## 3. Visual Check Map
 
 ```text
 Initial Triage
-├─ Infrastructure ⚪ UNKNOWN
-│  ├─ Execution role / IRSA ⚪ UNKNOWN
-│  └─ Virtual cluster ⚪ UNKNOWN
-├─ Data ⚪ UNKNOWN
-│  ├─ Input path ⚪ UNKNOWN
-│  ├─ Input records/schema ⚪ UNKNOWN
-│  ├─ SQL/database path ⚪ UNKNOWN
-│  └─ Output path ⚪ UNKNOWN
+├─ Infrastructure ⚪ NOT CHECKED
+│  ├─ Execution role / IRSA ⚪ NOT CHECKED
+│  └─ Virtual cluster ⚪ NOT CHECKED
+├─ Data ⚪ NOT CHECKED
+│  ├─ Input path ⚪ NOT CHECKED
+│  ├─ Input records/schema ⚪ NOT CHECKED
+│  ├─ SQL/database path ⚪ NOT CHECKED
+│  └─ Output path ⚪ NOT CHECKED
 ├─ Kubernetes 🔴 ISSUE
-│  ├─ Namespace ⚪ UNKNOWN
-│  ├─ Driver pod ⚪ UNKNOWN
-│  ├─ Executor pods ⚪ UNKNOWN
-│  ├─ Image pull ⚪ UNKNOWN
+│  ├─ Namespace ⚪ NOT CHECKED
+│  ├─ Driver pod ⚪ NOT CHECKED
+│  ├─ Executor pods ⚪ NOT CHECKED
+│  ├─ Image pull ⚪ NOT CHECKED
 │  ├─ Scheduling 🔴 ISSUE
-│  └─ Evictions ⚪ UNKNOWN
-├─ Spark Runtime ⚪ UNKNOWN
-│  ├─ Driver ⚪ UNKNOWN
-│  ├─ Executors ⚪ UNKNOWN
-│  ├─ Shuffle ⚪ UNKNOWN
-│  ├─ Memory ⚪ UNKNOWN
-│  └─ Dependencies ⚪ UNKNOWN
-├─ Observability ⚪ UNKNOWN
-│  ├─ S3 logs ⚪ UNKNOWN
-│  ├─ CloudWatch logs ⚪ UNKNOWN
+│  └─ Evictions ⚪ NOT CHECKED
+├─ Spark Runtime ⚪ NOT CHECKED
+│  ├─ Driver ⚪ NOT CHECKED
+│  ├─ Executors ⚪ NOT CHECKED
+│  ├─ Shuffle ⚪ NOT CHECKED
+│  ├─ Memory ⚪ NOT CHECKED
+│  └─ Dependencies ⚪ NOT CHECKED
+├─ Observability ⚪ NOT CHECKED
+│  ├─ S3 logs ⚪ NOT CHECKED
+│  ├─ CloudWatch logs ⚪ NOT CHECKED
 │  ├─ Kubernetes access 🟢 PASS
-│  └─ EKS/Spark metrics ⚪ UNKNOWN
-└─ Configuration ⚪ UNKNOWN
-   ├─ Pod template/resources ⚪ UNKNOWN
-   └─ Spark configuration ⚪ UNKNOWN
+│  └─ EKS/Spark metrics ⚪ NOT CHECKED
+└─ Configuration ⚪ NOT CHECKED
+   ├─ Pod template/resources ⚪ NOT CHECKED
+   └─ Spark configuration ⚪ NOT CHECKED
 ```
 
 ## 4. Evidence Cards
@@ -96,7 +96,7 @@ Matched signal: EKS pod pending: pod driver phase=Pending pending_reason=Unsched
 pod=driver phase=Pending reason=Unschedulable
 ```
 
-## 6. Inconclusive Checks
+## 6. Open Checks
 
 | Area | Open Checks | Why Still Open | Confirmation Focus |
 |---|---|---|---|
@@ -111,8 +111,8 @@ pod=driver phase=Pending reason=Unschedulable
 
 1. Treat this as initial triage only; use the flagged checks to choose the detailed investigation path.
 2. Deep-dive the Kubernetes checks that are marked ISSUE or WARN.
-3. Resolve UNKNOWN checks by collecting the missing logs, metrics, or runtime diagnostics.
+3. Review NOT CHECKED items by collecting the missing logs, metrics, or runtime diagnostics.
 
 ## 8. Plain-English Readout
 
-The initial checks point first at Kubernetes. Harrier should deep-dive the checks marked ISSUE, then use the WARN and UNKNOWN checks to confirm whether the first signal is primary or secondary.
+The initial checks point first at Kubernetes. Harrier should deep-dive the checks marked ISSUE, then use WARN, INCONCLUSIVE, and NOT CHECKED items to confirm whether the first signal is primary or secondary.
