@@ -6,6 +6,8 @@ Harrier's documentation site is built with MkDocs Material and is intended to ru
 https://docs.harrier.platformlayer.com
 ```
 
+For the combined website and docs domain checklist, see [Harrier domain setup](domain-setup.md).
+
 ## Build Settings
 
 Use these settings when creating the Cloudflare Pages project:
