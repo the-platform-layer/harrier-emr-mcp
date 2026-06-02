@@ -1,34 +1,40 @@
 site_name: Harrier EMR MCP
 site_description: Evidence-backed EMR, Spark, and Kubernetes diagnosis for AWS DevOps Agent.
+site_url: https://docs.harrier.platformlayer.com/
 repo_url: https://github.com/the-platform-layer/harrier-emr-mcp
 theme:
   name: material
+  logo: assets/harrier-logo.svg
   palette:
     - scheme: default
       primary: green
       accent: teal
+  features:
+    - navigation.sections
+    - navigation.top
+    - content.code.copy
 nav:
-  - Home: docs/index.md
+  - Home: index.md
   - Getting Started:
-      - Installation: docs/installation.md
-      - Local Quickstart: docs/local-quickstart.md
-      - Configuration: docs/configuration.md
+      - Installation: installation.md
+      - Local Quickstart: local-quickstart.md
+      - Configuration: configuration.md
   - Reference:
-      - MCP Tool Contracts: docs/mcp-tool-contracts.md
-      - Runtime Support Matrix: docs/runtime-support.md
-      - Diagnosis Reports: docs/diagnosis-showcase.md
-      - AWS Permissions: docs/aws-permissions.md
+      - MCP Tool Contracts: mcp-tool-contracts.md
+      - Runtime Support Matrix: runtime-support.md
+      - Diagnosis Reports: diagnosis-showcase.md
+      - AWS Permissions: aws-permissions.md
   - Operations:
-      - DevOps Agent Integration: docs/devops-agent-integration.md
-      - Security Model: docs/security-model.md
-      - Prompt And Secret Handling: docs/prompt-and-secret-handling.md
-      - Troubleshooting: docs/troubleshooting.md
+      - DevOps Agent Integration: devops-agent-integration.md
+      - Security Model: security-model.md
+      - Prompt And Secret Handling: prompt-and-secret-handling.md
+      - Troubleshooting: troubleshooting.md
   - Development:
-      - Architecture: docs/architecture.md
-      - Architecture Decisions: docs/adr/README.md
-      - Headless MCP Server ADR: docs/adr/0001-headless-mcp-server.md
-      - Local Development: docs/local-development.md
-      - Known Issue Archive: docs/known-issue-archive.md
-      - Release Process: docs/release-process.md
-      - Compatibility: docs/compatibility.md
-      - GitHub Labels: docs/labels.md
+      - Architecture: architecture.md
+      - Architecture Decisions: adr/README.md
+      - Headless MCP Server ADR: adr/0001-headless-mcp-server.md
+      - Local Development: local-development.md
+      - Known Issue Archive: known-issue-archive.md
+      - Release Process: release-process.md
+      - Compatibility: compatibility.md
+      - GitHub Labels: labels.md

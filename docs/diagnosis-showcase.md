@@ -16,8 +16,8 @@ reports, not final root-cause analysis.
 
 ## Examples
 
-- [Infrastructure: S3 access denied](../examples/showcase/infra-s3-access-denied.md)
-- [Data: bad input data](../examples/showcase/data-bad-input.md)
+- [Infrastructure: S3 access denied](https://github.com/the-platform-layer/harrier-emr-mcp/blob/main/examples/showcase/infra-s3-access-denied.md)
+- [Data: bad input data](https://github.com/the-platform-layer/harrier-emr-mcp/blob/main/examples/showcase/data-bad-input.md)
 
 ## Design Principles
 
@@ -26,4 +26,3 @@ reports, not final root-cause analysis.
 - Keep log excerpts visually distinct from explanation text.
 - Show why a signal matters before recommending action.
 - Preserve uncertainty when evidence is incomplete.
-
