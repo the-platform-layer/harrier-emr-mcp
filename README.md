@@ -71,6 +71,9 @@ created.
 
 ## Complete Feature List
 
+See the visual report experience in the
+[Diagnosis Showcase](https://docs.harrier.theplatformlayer.com/diagnosis-showcase/).
+
 - 🧭 Runtime-aware EMR investigation for EMR on EC2, EMR Serverless, and EMR on EKS.
 - 🔌 Streamable HTTP MCP server for AWS DevOps Agent and compatible MCP clients.
 - 🧰 MCP tools for starting investigations, fetching reports, retrieving evidence, and preparing dry-run PR recommendations.
