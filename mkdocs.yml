@@ -31,9 +31,6 @@ nav:
       - AWS Permissions: aws-permissions.md
   - "🛠️ Operations":
       - DevOps Agent Integration: devops-agent-integration.md
-      - Domain Setup: domain-setup.md
-      - Cloudflare Pages Deployment: cloudflare-pages.md
-      - Social Preview Assets: social-assets.md
       - Security Model: security-model.md
       - Prompt And Secret Handling: prompt-and-secret-handling.md
       - Troubleshooting: troubleshooting.md
@@ -42,7 +39,4 @@ nav:
       - Architecture Decisions: adr/README.md
       - Headless MCP Server ADR: adr/0001-headless-mcp-server.md
       - Local Development: local-development.md
-      - Known Issue Archive: known-issue-archive.md
-      - Release Process: release-process.md
       - Compatibility: compatibility.md
-      - GitHub Labels: labels.md

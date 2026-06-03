@@ -250,22 +250,28 @@ The live demo environment, Spark jobs, generated data, expected findings, and va
 - [Diagnosis report showcase](docs/diagnosis-showcase.md)
 - [MCP tool contracts](docs/mcp-tool-contracts.md)
 - [AWS DevOps Agent integration](docs/devops-agent-integration.md)
-- [Harrier domain setup](docs/domain-setup.md)
-- [Cloudflare Pages docs deployment](docs/cloudflare-pages.md)
-- [Cloudflare Pages website deployment](website/cloudflare-pages.md)
-- [Social preview assets](docs/social-assets.md)
 - [Security model](docs/security-model.md)
 - [Prompt and secret handling](docs/prompt-and-secret-handling.md)
 - [Troubleshooting](docs/troubleshooting.md)
-- [Known issue archive](docs/known-issue-archive.md)
-- [Release process](docs/release-process.md)
 - [Compatibility matrix](docs/compatibility.md)
 - [Roadmap](ROADMAP.md)
 - [Support](SUPPORT.md)
 - [Maintainers](MAINTAINERS.md)
 - [Architecture decisions](docs/adr/README.md)
-- [GitHub labels](docs/labels.md)
 - [Examples](examples/README.md)
+
+## Maintainer Notes
+
+These pages are useful for maintaining Harrier, but are not part of the external
+operator documentation.
+
+- [Harrier domain setup](maintainer/domain-setup.md)
+- [Cloudflare Pages docs deployment](maintainer/cloudflare-pages.md)
+- [Cloudflare Pages website deployment](website/cloudflare-pages.md)
+- [Social preview assets](maintainer/social-assets.md)
+- [Known issue archive](maintainer/known-issue-archive.md)
+- [Release process](maintainer/release-process.md)
+- [GitHub labels](maintainer/labels.md)
 
 ## Security
 

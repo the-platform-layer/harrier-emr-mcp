@@ -6,7 +6,7 @@ Harrier's product website is built with Astro and is intended to run at:
 https://harrier.theplatformlayer.com
 ```
 
-For the combined website and docs domain checklist, see [Harrier domain setup](../docs/domain-setup.md).
+For the combined website and docs domain checklist, see [Harrier domain setup](../maintainer/domain-setup.md).
 
 ## Build Settings
 

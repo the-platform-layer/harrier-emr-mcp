@@ -27,7 +27,7 @@ v1.0.0
 ## Release Workflow
 
 1. Update `CHANGELOG.md`.
-2. Update [compatibility.md](compatibility.md) when runtime or contract support changes.
+2. Update [compatibility.md](../docs/compatibility.md) when runtime or contract support changes.
 3. Confirm CI is green.
 4. Confirm the public surfaces are healthy:
 

@@ -26,4 +26,17 @@ Small fixes can be merged after normal review and passing CI. Changes that alter
 
 ## Release Stewardship
 
-Releases should follow `docs/release-process.md`, update `CHANGELOG.md`, and include compatibility notes when runtime support or tool contracts change.
+Releases should follow `maintainer/release-process.md`, update `CHANGELOG.md`, and include compatibility notes when runtime support or tool contracts change.
+
+## Maintainer Documentation
+
+These pages are intentionally kept out of the external docs site navigation, but
+remain tracked in the repository for maintainers:
+
+- [Harrier domain setup](maintainer/domain-setup.md)
+- [Cloudflare Pages docs deployment](maintainer/cloudflare-pages.md)
+- [Cloudflare Pages website deployment](website/cloudflare-pages.md)
+- [Social preview assets](maintainer/social-assets.md)
+- [Known issue archive](maintainer/known-issue-archive.md)
+- [Release process](maintainer/release-process.md)
+- [GitHub labels](maintainer/labels.md)
