@@ -6,7 +6,7 @@ extra:
   social_image: https://docs.harrier.theplatformlayer.com/assets/og-image.png
 theme:
   name: material
-  logo: assets/harrier-logo.svg
+  logo: assets/readme/harrier-logo-mark.png
   favicon: assets/favicon.png
   custom_dir: docs/overrides
   palette:
