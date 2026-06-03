@@ -103,7 +103,6 @@ jobs:
         with:
           args: >-
             --no-progress
-            --exclude-mail
             --exclude 'https://img.shields.io'
             --exclude 'https://example.execute-api.region.amazonaws.com'
             README.md docs/**/*.md examples/**/*.md
@@ -118,6 +117,4 @@ jobs:
           fetch-depth: 0
 
       - name: Gitleaks
-        uses: gitleaks/gitleaks-action@v2
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:latest detect --source=/repo --no-git --redact --verbose
