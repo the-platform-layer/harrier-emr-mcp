@@ -12,6 +12,7 @@ Harrier keeps deterministic social assets in the repository so GitHub, the websi
 | Website favicon | `website/public/favicon.png` | Browser tab icon for `harrier.theplatformlayer.com` |
 | Docs favicon | `docs/assets/favicon.png` | Browser tab icon for `docs.harrier.theplatformlayer.com` |
 | README and site hero banner | `docs/assets/readme/harrier-hero-banner.png` | Top image for README and docs index |
+| Docs home logo | `docs/assets/readme/harrier-logo-mark.png` | Top image for the docs home page |
 | Website hero banner | `website/public/harrier-hero-banner.png` | Top image for `harrier.theplatformlayer.com` |
 | Architecture diagram | `docs/assets/readme/harrier-architecture-chatgpt.png` | README and docs architecture diagram |
 | Editable MCP social preview | `docs/assets/social-preview.svg` | Source for social preview updates |
