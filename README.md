@@ -88,12 +88,6 @@ created.
 - 🛡️ Dry-run-first remediation flow with no branch, commit, PR, database, or infrastructure mutation unless explicitly enabled.
 - 🧯 Validation and rollback steps attached to recommendations so operators can review the safety path before acting.
 - 🧼 Redaction and bounded evidence handling for safer log/report output.
-- 🧪 Local sample investigation fixtures that run without AWS access.
-- 🧬 Demo-lab integration for live EMR on EC2, EMR Serverless, and EMR on EKS failure validation.
-- 🗂️ Known issue archive support for preserving recurring failure patterns and expected evidence.
-- 📖 Public docs for MCP contracts, AWS permissions, runtime support, diagnosis report design, security, and DevOps Agent prompts.
-- 🚀 Cloudflare Pages deployment for the website and docs site.
-- 🏷️ Release, badge, social preview, favicon, and repository metadata polish for open source presentation.
 
 ## Quick Start
 
