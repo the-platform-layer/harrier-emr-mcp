@@ -69,12 +69,10 @@ a {
 }
 
 .brand-mark {
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background:
-    linear-gradient(135deg, transparent 0 40%, #fff 40% 48%, transparent 48% 100%),
-    conic-gradient(from 220deg, var(--green), var(--teal), var(--green));
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  object-fit: cover;
 }
 
 .nav nav {
@@ -128,8 +126,8 @@ h1 {
   max-width: 760px;
   margin-bottom: 24px;
   font-family: Georgia, "Times New Roman", serif;
-  font-size: clamp(48px, 7vw, 88px);
-  line-height: 0.92;
+  font-size: clamp(44px, 5.8vw, 76px);
+  line-height: 0.96;
   letter-spacing: 0;
 }
 
@@ -590,7 +588,7 @@ tr:last-child td {
   }
 
   h1 {
-    font-size: 46px;
+    font-size: 40px;
   }
 
   .lede {
