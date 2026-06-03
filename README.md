@@ -20,6 +20,7 @@
   <a href="https://harrier.theplatformlayer.com">Website</a> |
   <a href="https://docs.harrier.theplatformlayer.com">Docs Site</a> |
   <a href="#feature-showcase">Feature Showcase</a> |
+  <a href="#complete-feature-list">Features</a> |
   <a href="#quick-start">Quick Start</a> |
   <a href="#what-harrier-diagnoses">What It Diagnoses</a> |
   <a href="#supported-runtimes">Runtimes</a> |
@@ -67,6 +68,32 @@ risk, validation, and rollback are shown before any branch or pull request is
 created.
 
 ![Harrier production dry-run PR preview showing files to change and patch hints](docs/assets/artifacts/production/harrier-production-pr-preview-files-patches.png)
+
+## Complete Feature List
+
+- 🧭 Runtime-aware EMR investigation for EMR on EC2, EMR Serverless, and EMR on EKS.
+- 🔌 Streamable HTTP MCP server for AWS DevOps Agent and compatible MCP clients.
+- 🧰 MCP tools for starting investigations, fetching reports, retrieving evidence, and preparing dry-run PR recommendations.
+- 🧾 Human-readable initial diagnosis reports with root cause, confidence, findings, gaps, and next actions.
+- 🌳 Visual check tree that separates `PASS`, `ISSUE`, `NOT_CHECKED`, `INCONCLUSIVE`, and unavailable evidence.
+- ✅ Pass/fail check summaries for infrastructure, data, Spark runtime, Kubernetes, observability, and configuration.
+- 🧠 Evidence-backed classifiers for executor OOM, driver OOM, executor loss, shuffle spill, dependency failures, bad data, S3 access issues, KMS issues, and more.
+- 📚 Evidence cards that summarize signals before asking operators to read raw logs.
+- 🔍 Bounded log excerpt rendering that keeps stack traces visually distinct from explanatory text.
+- 📦 EMR on EC2 collection from EMR APIs, step metadata, YARN application IDs, S3 logs, and CloudWatch metrics.
+- ⚡ EMR Serverless collection from application metadata, job run state, monitoring config, S3 logs, CloudWatch logs, and metrics.
+- ☸️ EMR on EKS collection from EMR Containers APIs, virtual cluster metadata, job runs, S3 logs, CloudWatch logs, and optional Kubernetes diagnostics.
+- 🩺 Optional Kubernetes pod diagnostics for pod phase, container status, restarts, `OOMKilled`, `ImagePullBackOff`, evictions, and pending reasons.
+- 🧱 Runtime-specific recommendation types for Spark config, job config, observability, Kubernetes, and code-level fixes.
+- 🛡️ Dry-run-first remediation flow with no branch, commit, PR, database, or infrastructure mutation unless explicitly enabled.
+- 🧯 Validation and rollback steps attached to recommendations so operators can review the safety path before acting.
+- 🧼 Redaction and bounded evidence handling for safer log/report output.
+- 🧪 Local sample investigation fixtures that run without AWS access.
+- 🧬 Demo-lab integration for live EMR on EC2, EMR Serverless, and EMR on EKS failure validation.
+- 🗂️ Known issue archive support for preserving recurring failure patterns and expected evidence.
+- 📖 Public docs for MCP contracts, AWS permissions, runtime support, diagnosis report design, security, and DevOps Agent prompts.
+- 🚀 Cloudflare Pages deployment for the website and docs site.
+- 🏷️ Release, badge, social preview, favicon, and repository metadata polish for open source presentation.
 
 ## Quick Start
 
