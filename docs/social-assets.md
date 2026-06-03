@@ -9,6 +9,8 @@ Harrier keeps deterministic social assets in the repository so GitHub, the websi
 | MCP GitHub social preview | `docs/assets/social-preview.png` | Upload in GitHub repository settings |
 | Website Open Graph image | `website/public/og-image.png` | `harrier.theplatformlayer.com` social sharing |
 | Docs Open Graph image | `docs/assets/og-image.png` | `docs.harrier.theplatformlayer.com` social sharing |
+| Website favicon | `website/public/favicon.png` | Browser tab icon for `harrier.theplatformlayer.com` |
+| Docs favicon | `docs/assets/favicon.png` | Browser tab icon for `docs.harrier.theplatformlayer.com` |
 | Editable MCP social preview | `docs/assets/social-preview.svg` | Source for social preview updates |
 | Editable website Open Graph image | `website/public/og-image.svg` | Source for website OG updates |
 | Editable docs Open Graph image | `docs/assets/og-image.svg` | Source for docs OG updates |
