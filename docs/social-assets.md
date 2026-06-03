@@ -21,12 +21,12 @@ in the README and diagnosis showcase.
 | Screenshot | Path | Resolution | Use |
 | --- | --- | --- | --- |
 | Root cause and findings | `docs/assets/artifacts/production/harrier-production-root-cause-findings.png` | 1566x1182 | README preview, diagnosis showcase |
-| Visual check tree | `docs/assets/artifacts/production/harrier-production-visual-check-tree.png` | 1408x1422 | Diagnosis showcase |
-| Log excerpts | `docs/assets/artifacts/production/harrier-production-log-excerpts.png` | 1930x1300 | Diagnosis showcase |
-| Check status details | `docs/assets/artifacts/production/harrier-production-check-status-details.png` | 1698x1306 | Diagnosis showcase |
+| Visual check tree | `docs/assets/artifacts/production/harrier-production-visual-check-tree.png` | 1408x1422 | README preview, diagnosis showcase |
+| Log excerpts | `docs/assets/artifacts/production/harrier-production-log-excerpts.png` | 1880x1036 | README preview, diagnosis showcase |
+| Check status details | `docs/assets/artifacts/production/harrier-production-check-status-details.png` | 1930x1300 | Diagnosis showcase |
 | Evidence cards | `docs/assets/artifacts/production/harrier-production-evidence-cards.png` | 1592x1418 | Diagnosis showcase |
-| Not checked follow-up | `docs/assets/artifacts/production/harrier-production-not-checked-follow-up.png` | 1880x1036 | Diagnosis showcase |
-| Dry-run PR preview | `docs/assets/artifacts/production/harrier-production-pr-preview-files-patches.png` | 1920x1400 | Diagnosis showcase |
+| Not checked follow-up | `docs/assets/artifacts/production/harrier-production-not-checked-follow-up.png` | 1698x1306 | Diagnosis showcase |
+| Dry-run PR preview | `docs/assets/artifacts/production/harrier-production-pr-preview-files-patches.png` | 1920x1400 | README preview, diagnosis showcase |
 | Recommendation validation and rollback | `docs/assets/artifacts/production/harrier-production-recommendation-validation-rollback.png` | 1744x1172 | Diagnosis showcase |
 | Safety notice and next steps | `docs/assets/artifacts/production/harrier-production-safety-notice-next-steps.png` | 1880x898 | Diagnosis showcase |
 

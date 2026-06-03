@@ -98,9 +98,39 @@ Harrier Initial Diagnosis Report
 7. What Harrier Will Explore Next
 ```
 
-Production report preview:
+## Feature Showcase
+
+Harrier keeps the investigation readable for an operator while still preserving
+the evidence trail an automation agent needs.
+
+**Root cause and findings**
+
+Harrier starts with the likely failure mode, confidence, affected component, and
+the first human-readable summary before moving into lower-level evidence.
 
 ![Harrier production diagnosis report with root cause and findings](docs/assets/artifacts/production/harrier-production-root-cause-findings.png)
+
+**Visual check tree**
+
+The check tree shows what passed, what failed, and what was not checked yet, so
+the first-pass diagnosis does not look more certain than the evidence supports.
+
+![Harrier production visual check tree showing infrastructure, data, Spark runtime, observability, and configuration checks](docs/assets/artifacts/production/harrier-production-visual-check-tree.png)
+
+**Log excerpt evidence**
+
+Failure snippets are separated from explanatory text, making stack traces useful
+without turning the report into a raw log dump.
+
+![Harrier production log excerpt showing executor OutOfMemoryError stack trace](docs/assets/artifacts/production/harrier-production-log-excerpts.png)
+
+**Dry-run PR preview**
+
+When Harrier proposes a remediation, it stays advisory first: files, patch hints,
+risk, validation, and rollback are shown before any branch or pull request is
+created.
+
+![Harrier production dry-run PR preview showing files to change and patch hints](docs/assets/artifacts/production/harrier-production-pr-preview-files-patches.png)
 
 ## Supported Runtimes
 
