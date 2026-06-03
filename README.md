@@ -1,6 +1,6 @@
 <h1 align="center">
   <br>
-  <img src="docs/assets/harrier-logo.svg" alt="Harrier EMR MCP" width="620">
+  <img src="docs/assets/readme/harrier-hero-banner.png" alt="Harrier EMR diagnostics for AWS DevOps Agent" width="100%">
   <br>
 </h1>
 

@@ -90,13 +90,22 @@ a {
   padding: 9px 4px;
 }
 
+.hero-banner {
+  padding-top: 48px;
+}
+
+.hero-banner img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
 .hero {
   display: grid;
   grid-template-columns: minmax(0, 0.92fr) minmax(460px, 1.08fr);
   gap: 44px;
   align-items: center;
-  min-height: calc(100vh - 96px);
-  padding: 78px 0 36px;
+  padding: 66px 0 36px;
 }
 
 .eyebrow {

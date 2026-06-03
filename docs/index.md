@@ -1,3 +1,5 @@
+![Harrier EMR diagnostics for AWS DevOps Agent](assets/readme/harrier-hero-banner.png)
+
 # Harrier EMR MCP
 
 Harrier is a headless MCP server that gives AWS DevOps Agent evidence-backed
@@ -32,4 +34,3 @@ It helps operators answer:
 Harrier’s operator-facing report is initial triage, not final RCA. It is meant
 to quickly show the investigation path, the visual check map, evidence cards,
 bounded log excerpts, inconclusive checks, and next steps.
-
