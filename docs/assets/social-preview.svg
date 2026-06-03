@@ -1,17 +1,37 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640" role="img" aria-labelledby="title desc">
-  <title id="title">Harrier EMR MCP social preview</title>
-  <desc id="desc">Open-source Harrier preview for EMR, Spark, and AWS DevOps Agent diagnostics.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640" role="img" aria-labelledby="t d">
+  <title id="t">Harrier EMR MCP social preview</title>
+  <desc id="d">Open-source Harrier preview: evidence-backed EMR, Spark and Kubernetes diagnosis for AWS DevOps Agent.</desc>
+
   <rect width="1280" height="640" fill="#0b1220"/>
-  <rect x="72" y="72" width="1136" height="496" rx="32" fill="#111827" stroke="#334155" stroke-width="2"/>
-  <text x="120" y="180" fill="#f8fafc" font-family="Inter, Arial, sans-serif" font-size="76" font-weight="800">Harrier EMR MCP</text>
-  <text x="124" y="245" fill="#a7f3d0" font-family="Inter, Arial, sans-serif" font-size="34" font-weight="600">Human-readable EMR, Spark, and Kubernetes diagnosis</text>
-  <g font-family="Inter, Arial, sans-serif" font-size="28" font-weight="700">
-    <rect x="126" y="336" width="250" height="72" rx="14" fill="#064e3b"/>
-    <text x="154" y="382" fill="#dcfce7">Infra checks</text>
-    <rect x="420" y="336" width="250" height="72" rx="14" fill="#0f766e"/>
-    <text x="448" y="382" fill="#ccfbf1">Data checks</text>
-    <rect x="714" y="336" width="250" height="72" rx="14" fill="#1e3a8a"/>
-    <text x="742" y="382" fill="#dbeafe">Spark checks</text>
+  <rect x="56" y="56" width="1168" height="528" rx="36" fill="#0f172a" stroke="#1f2937" stroke-width="2"/>
+
+  <!-- mark -->
+  <g transform="translate(112,120) scale(0.92)">
+    <path d="M100 44 C142 69 171 78 204 77 C170 96 132 100 108 134 L100 154 92 134 C68 100 30 96 -4 77 C29 78 58 69 100 44 Z" fill="#0f766e"/>
+    <path d="M100 64 C131 82 153 88 178 88 C153 101 126 105 108 128 L100 140 92 128 C74 105 47 101 22 88 C47 88 69 82 100 64 Z" fill="#14b8a6"/>
+    <path d="M100 64 C112 71 122 76 132 80 L122 92 C114 87 107 87 100 92 C93 87 86 87 78 92 L68 80 C78 76 88 71 100 64 Z" fill="#5eead4"/>
+    <circle cx="100" cy="56" r="9.5" fill="#a7f3d0"/>
   </g>
-  <text x="126" y="488" fill="#cbd5e1" font-family="Inter, Arial, sans-serif" font-size="28">Built for AWS DevOps Agent with MCP tools and evidence cards.</text>
+
+  <text x="320" y="240" fill="#f8fafc" font-family="Avenir Next, Helvetica Neue, Arial, sans-serif" font-size="104" font-weight="800">Harrier</text>
+  <text x="112" y="340" fill="#5eead4" font-family="Avenir Next, Helvetica Neue, Arial, sans-serif" font-size="36" font-weight="600">Evidence-backed EMR, Spark &amp; Kubernetes diagnosis</text>
+  <text x="112" y="386" fill="#94a3b8" font-family="Avenir Next, Helvetica Neue, Arial, sans-serif" font-size="28" font-weight="600">for AWS DevOps Agent &#183; a headless MCP server</text>
+
+  <!-- capability pills -->
+  <g font-family="Avenir Next, Helvetica Neue, Arial, sans-serif" font-size="26" font-weight="700">
+    <rect x="112" y="436" width="270" height="66" rx="16" fill="#0b1f1c" stroke="#115e56"/>
+    <text x="140" y="478" fill="#5eead4">Root-cause classify</text>
+    <rect x="402" y="436" width="232" height="66" rx="16" fill="#0b1f1c" stroke="#115e56"/>
+    <text x="430" y="478" fill="#5eead4">Evidence cards</text>
+    <rect x="654" y="436" width="262" height="66" rx="16" fill="#0b1f1c" stroke="#115e56"/>
+    <text x="682" y="478" fill="#5eead4">Safe PR hints</text>
+  </g>
+
+  <text x="112" y="548" fill="#cbd5e1" font-family="Avenir Next, Helvetica Neue, Arial, sans-serif" font-size="24" font-weight="600">github.com/the-platform-layer/harrier-emr-mcp</text>
+
+  <!-- signal motif -->
+  <path d="M1086 446 L1116 484 1146 522" stroke="#334155" stroke-width="4" fill="none"/>
+  <circle cx="1086" cy="446" r="11" fill="#22c55e"/>
+  <circle cx="1116" cy="484" r="11" fill="#facc15"/>
+  <circle cx="1146" cy="522" r="11" fill="#ef4444"/>
 </svg>

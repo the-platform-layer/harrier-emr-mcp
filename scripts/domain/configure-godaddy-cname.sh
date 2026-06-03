@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-DOMAIN="${DOMAIN:-platformlayer.com}"
+DOMAIN="${DOMAIN:-theplatformlayer.com}"
 GODADDY_API_BASE="${GODADDY_API_BASE:-https://api.godaddy.com/v1}"
 TTL="${TTL:-3600}"
 APPLY="${APPLY:-0}"

@@ -3,7 +3,7 @@
 Harrier's product website is built with Astro and is intended to run at:
 
 ```text
-https://harrier.platformlayer.com
+https://harrier.theplatformlayer.com
 ```
 
 For the combined website and docs domain checklist, see [Harrier domain setup](../docs/domain-setup.md).
@@ -75,10 +75,10 @@ In the `harrier-site` Pages project:
 2. Add:
 
    ```text
-   harrier.platformlayer.com
+   harrier.theplatformlayer.com
    ```
 
-3. If GoDaddy remains authoritative DNS, add this CNAME in GoDaddy:
+3. Because Cloudflare is authoritative DNS, add or confirm this CNAME in Cloudflare DNS:
 
    ```text
    Type:  CNAME
@@ -91,11 +91,11 @@ In the `harrier-site` Pages project:
 5. Verify:
 
    ```bash
-   dig harrier.platformlayer.com CNAME +short
-   curl -I https://harrier.platformlayer.com
+   dig harrier.theplatformlayer.com CNAME +short
+   curl -I https://harrier.theplatformlayer.com
    ```
 
-If the domain is moved to Cloudflare DNS later, Cloudflare Pages can manage the DNS record directly.
+
 
 ## Local Verification
 
@@ -121,7 +121,7 @@ http://127.0.0.1:4174
 
 | Symptom | Check |
 | --- | --- |
-| Cloudflare says domain is pending | Confirm the GoDaddy CNAME exactly targets `harrier-site.pages.dev`. |
+| Cloudflare says domain is pending | Confirm the Cloudflare DNS CNAME exactly targets `harrier-site.pages.dev`. |
 | Browser shows SSL error | Wait for certificate issuance, then retry with `https://`. |
 | Site serves an old version | Check the `Deploy Website` workflow run and the Cloudflare Pages deployment history. |
 | Build fails | Run `make website-build` locally and inspect Astro output. |

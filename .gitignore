@@ -15,6 +15,7 @@ site/
 website/dist/
 website/.astro/
 website/node_modules/
+.wrangler/
 
 # Local session planning state
 PROGRESS.md

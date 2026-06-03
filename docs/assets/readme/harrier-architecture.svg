@@ -1,137 +1,108 @@
-<svg width="1400" height="820" viewBox="0 0 1400 820" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title desc">
-  <title id="title">Harrier EMR MCP Architecture</title>
-  <desc id="desc">Architecture diagram showing AWS DevOps Agent calling Harrier MCP Server, which routes investigations to EMR on EC2, EMR Serverless, and EMR on EKS evidence sources, then returns diagnosis reports and recommendations.</desc>
-  <defs>
-    <linearGradient id="header" x1="90" y1="52" x2="1310" y2="52" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#0f766e"/>
-      <stop offset="1" stop-color="#15803d"/>
-    </linearGradient>
-    <linearGradient id="server" x1="456" y1="172" x2="944" y2="548" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#f0fdfa"/>
-      <stop offset="1" stop-color="#ecfdf5"/>
-    </linearGradient>
-    <filter id="softShadow" x="-20%" y="-20%" width="140%" height="140%">
-      <feDropShadow dx="0" dy="14" stdDeviation="18" flood-color="#0f172a" flood-opacity="0.11"/>
-    </filter>
-    <marker id="arrow" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto">
-      <path d="M2 2L10 6L2 10V2Z" fill="#0f766e"/>
-    </marker>
-    <style>
-      .bg { fill: #f8fafc; }
-      .panel { fill: #ffffff; stroke: #dbe5e1; stroke-width: 2; filter: url(#softShadow); }
-      .panelSoft { fill: #ffffff; stroke: #dbe5e1; stroke-width: 2; }
-      .server { fill: url(#server); stroke: #14b8a6; stroke-width: 3; filter: url(#softShadow); }
-      .runtime { fill: #ffffff; stroke: #99f6e4; stroke-width: 2; }
-      .source { fill: #f8fafc; stroke: #d1d5db; stroke-width: 1.5; }
-      .output { fill: #f0fdf4; stroke: #bbf7d0; stroke-width: 2; }
-      .safety { fill: #0f766e; }
-      .title { font: 700 34px Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #0f172a; }
-      .subtitle { font: 500 18px Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #475569; }
-      .h2 { font: 700 22px Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #0f172a; }
-      .h3 { font: 700 17px Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #0f172a; }
-      .body { font: 500 15px Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #475569; }
-      .small { font: 600 13px Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #64748b; }
-      .white { fill: #ffffff; }
-      .line { stroke: #0f766e; stroke-width: 3; marker-end: url(#arrow); }
-      .lineThin { stroke: #5eead4; stroke-width: 2.5; marker-end: url(#arrow); }
-      .mutedLine { stroke: #cbd5e1; stroke-width: 2; }
-    </style>
-  </defs>
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="820" viewBox="0 0 1400 820" role="img" aria-labelledby="t d">
+  <title id="t">Harrier EMR MCP Architecture</title>
+  <desc id="d">AWS DevOps Agent calls the Harrier MCP Server, which collects bounded evidence from EMR on EC2, EMR Serverless, EMR on EKS, CloudWatch and S3, classifies failure signals, and returns a human-readable diagnosis report plus a safe pull request recommendation.</desc>
 
-  <rect class="bg" width="1400" height="820" rx="32"/>
-  <rect x="72" y="48" width="1256" height="96" rx="26" fill="#ffffff" stroke="#dbe5e1" stroke-width="2"/>
-  <rect x="72" y="48" width="12" height="96" rx="6" fill="url(#header)"/>
-  <text x="112" y="91" class="title">Harrier EMR MCP Architecture</text>
-  <text x="112" y="122" class="subtitle">Evidence-backed initial diagnosis for EMR on EC2, EMR Serverless, and EMR on EKS.</text>
+  <rect width="1400" height="820" fill="#0b1220"/>
 
-  <rect x="72" y="296" width="250" height="168" rx="22" class="panel"/>
-  <circle cx="126" cy="352" r="28" fill="#ccfbf1" stroke="#14b8a6" stroke-width="2"/>
-  <path d="M116 352H136M126 342V362" stroke="#0f766e" stroke-width="3" stroke-linecap="round"/>
-  <text x="166" y="344" class="h2">AWS DevOps</text>
-  <text x="166" y="373" class="h2">Agent</text>
-  <text x="102" y="416" class="body">or any MCP client</text>
-  <text x="102" y="442" class="small">Prompts investigation</text>
+  <!-- header -->
+  <text x="72" y="84" fill="#f8fafc" font-family="Avenir Next, Helvetica Neue, Arial, sans-serif" font-size="42" font-weight="800">Harrier EMR MCP</text>
+  <text x="74" y="124" fill="#5eead4" font-family="Avenir Next, Helvetica Neue, Arial, sans-serif" font-size="22" font-weight="600">Evidence-backed EMR, Spark &amp; Kubernetes diagnosis pipeline</text>
 
-  <line x1="322" y1="380" x2="430" y2="380" class="line"/>
-
-  <rect x="430" y="172" width="540" height="420" rx="28" class="server"/>
-  <text x="482" y="222" class="h2">Harrier MCP Server</text>
-  <text x="482" y="249" class="body">Headless runtime-aware investigation engine</text>
-
-  <rect x="482" y="286" width="178" height="70" rx="16" class="panelSoft"/>
-  <text x="512" y="316" class="h3">Runtime Router</text>
-  <text x="512" y="339" class="small">chooses provider</text>
-
-  <rect x="740" y="286" width="178" height="70" rx="16" class="panelSoft"/>
-  <text x="770" y="316" class="h3">Evidence</text>
-  <text x="770" y="339" class="small">bounded collection</text>
-
-  <rect x="482" y="402" width="178" height="70" rx="16" class="panelSoft"/>
-  <text x="512" y="432" class="h3">Classifier</text>
-  <text x="512" y="455" class="small">signals + confidence</text>
-
-  <rect x="740" y="402" width="178" height="70" rx="16" class="panelSoft"/>
-  <text x="770" y="432" class="h3">Human Report</text>
-  <text x="770" y="455" class="small">triage map + excerpts</text>
-
-  <line x1="660" y1="321" x2="738" y2="321" class="lineThin"/>
-  <line x1="829" y1="356" x2="829" y2="400" class="lineThin"/>
-  <line x1="740" y1="437" x2="662" y2="437" class="lineThin"/>
-  <line x1="571" y1="402" x2="571" y2="358" class="lineThin"/>
-
-  <rect x="510" y="516" width="380" height="42" rx="21" class="safety"/>
-  <text x="542" y="542" class="small white">bounded reads</text>
-  <circle cx="660" cy="537" r="4" fill="#99f6e4"/>
-  <text x="684" y="542" class="small white">redaction</text>
-  <circle cx="770" cy="537" r="4" fill="#99f6e4"/>
-  <text x="794" y="542" class="small white">dry-run first</text>
-
-  <line x1="700" y1="172" x2="700" y2="118" class="mutedLine"/>
-
-  <g>
-    <rect x="430" y="638" width="156" height="112" rx="18" class="runtime"/>
-    <text x="466" y="675" class="h3">EMR on EC2</text>
-    <text x="462" y="707" class="small">EMR APIs</text>
-    <text x="462" y="730" class="small">YARN + S3 logs</text>
-
-    <rect x="622" y="638" width="156" height="112" rx="18" class="runtime"/>
-    <text x="648" y="675" class="h3">Serverless</text>
-    <text x="654" y="707" class="small">Job runs</text>
-    <text x="654" y="730" class="small">CW + S3 logs</text>
-
-    <rect x="814" y="638" width="156" height="112" rx="18" class="runtime"/>
-    <text x="850" y="675" class="h3">EMR on EKS</text>
-    <text x="846" y="707" class="small">Containers API</text>
-    <text x="846" y="730" class="small">Pods optional</text>
+  <!-- header mark -->
+  <g transform="translate(1244,40) scale(0.62)">
+    <path d="M100 44 C142 69 171 78 204 77 C170 96 132 100 108 134 L100 154 92 134 C68 100 30 96 -4 77 C29 78 58 69 100 44 Z" fill="#0f766e"/>
+    <path d="M100 64 C131 82 153 88 178 88 C153 101 126 105 108 128 L100 140 92 128 C74 105 47 101 22 88 C47 88 69 82 100 64 Z" fill="#14b8a6"/>
+    <circle cx="100" cy="56" r="9.5" fill="#a7f3d0"/>
   </g>
 
-  <line x1="571" y1="592" x2="508" y2="636" class="lineThin"/>
-  <line x1="700" y1="592" x2="700" y2="636" class="lineThin"/>
-  <line x1="829" y1="592" x2="892" y2="636" class="lineThin"/>
+  <!-- ===================== CLIENT ===================== -->
+  <rect x="72" y="330" width="250" height="170" rx="20" fill="#0f172a" stroke="#1e293b" stroke-width="2"/>
+  <text x="96" y="384" fill="#f8fafc" font-family="Avenir Next, Helvetica Neue, Arial, sans-serif" font-size="24" font-weight="700">AWS DevOps</text>
+  <text x="96" y="414" fill="#f8fafc" font-family="Avenir Next, Helvetica Neue, Arial, sans-serif" font-size="24" font-weight="700">Agent</text>
+  <text x="96" y="452" fill="#94a3b8" font-family="Avenir Next, Helvetica Neue, Arial, sans-serif" font-size="18" font-weight="600">MCP client</text>
+  <rect x="96" y="466" width="138" height="24" rx="6" fill="#0b1220" stroke="#334155"/>
+  <text x="108" y="483" fill="#cbd5e1" font-family="Avenir Next, Helvetica Neue, Arial, sans-serif" font-size="13" font-weight="600">chat / automation</text>
 
-  <rect x="1026" y="184" width="302" height="396" rx="24" class="panel"/>
-  <text x="1072" y="230" class="h2">Investigation Output</text>
-  <text x="1072" y="258" class="body">Made for human triage</text>
+  <!-- client -> server arrow -->
+  <text x="338" y="400" fill="#5eead4" font-family="Avenir Next, Helvetica Neue, Arial, sans-serif" font-size="15" font-weight="700">MCP tools</text>
+  <line x1="322" y1="418" x2="402" y2="418" stroke="#14b8a6" stroke-width="3"/>
+  <polygon points="402,418 388,411 388,425" fill="#14b8a6"/>
 
-  <rect x="1072" y="300" width="210" height="48" rx="14" class="output"/>
-  <text x="1100" y="330" class="h3">Initial Triage Board</text>
+  <!-- ===================== SERVER ===================== -->
+  <rect x="416" y="200" width="540" height="440" rx="26" fill="#0f172a" stroke="#14b8a6" stroke-width="2"/>
+  <text x="448" y="256" fill="#f8fafc" font-family="Avenir Next, Helvetica Neue, Arial, sans-serif" font-size="27" font-weight="800">Harrier MCP Server</text>
+  <text x="448" y="284" fill="#94a3b8" font-family="Avenir Next, Helvetica Neue, Arial, sans-serif" font-size="16" font-weight="600">headless &#183; bounded reads &#183; safe by default</text>
 
-  <rect x="1072" y="370" width="210" height="48" rx="14" class="output"/>
-  <text x="1100" y="400" class="h3">Visual Check Map</text>
+  <!-- stage 1 -->
+  <rect x="448" y="306" width="476" height="92" rx="14" fill="#0b1f1c" stroke="#115e56"/>
+  <circle cx="486" cy="352" r="16" fill="#14b8a6"/>
+  <text x="481" y="358" fill="#06231f" font-family="Avenir Next, Helvetica Neue, Arial, sans-serif" font-size="18" font-weight="800">1</text>
+  <text x="520" y="346" fill="#f8fafc" font-family="Avenir Next, Helvetica Neue, Arial, sans-serif" font-size="21" font-weight="700">Collect</text>
+  <text x="520" y="374" fill="#94a3b8" font-family="Avenir Next, Helvetica Neue, Arial, sans-serif" font-size="16" font-weight="600">runtime metadata, bounded logs &amp; metrics</text>
 
-  <rect x="1072" y="440" width="210" height="48" rx="14" class="output"/>
-  <text x="1100" y="470" class="h3">Evidence Cards</text>
+  <line x1="686" y1="398" x2="686" y2="412" stroke="#334155" stroke-width="3"/>
+  <polygon points="686,412 679,400 693,400" fill="#334155"/>
 
-  <rect x="1072" y="510" width="210" height="48" rx="14" class="output"/>
-  <text x="1100" y="540" class="h3">Dry-run PR Preview</text>
+  <!-- stage 2 -->
+  <rect x="448" y="414" width="476" height="92" rx="14" fill="#0b1f1c" stroke="#115e56"/>
+  <circle cx="486" cy="460" r="16" fill="#14b8a6"/>
+  <text x="481" y="466" fill="#06231f" font-family="Avenir Next, Helvetica Neue, Arial, sans-serif" font-size="18" font-weight="800">2</text>
+  <text x="520" y="454" fill="#f8fafc" font-family="Avenir Next, Helvetica Neue, Arial, sans-serif" font-size="21" font-weight="700">Classify</text>
+  <text x="520" y="482" fill="#94a3b8" font-family="Avenir Next, Helvetica Neue, Arial, sans-serif" font-size="16" font-weight="600">match failure signals to a root-cause category</text>
+  <circle cx="844" cy="448" r="7" fill="#22c55e"/>
+  <circle cx="868" cy="448" r="7" fill="#facc15"/>
+  <circle cx="892" cy="448" r="7" fill="#ef4444"/>
 
-  <line x1="970" y1="380" x2="1024" y2="380" class="line"/>
+  <line x1="686" y1="506" x2="686" y2="520" stroke="#334155" stroke-width="3"/>
+  <polygon points="686,520 679,508 693,508" fill="#334155"/>
 
-  <rect x="72" y="612" width="250" height="138" rx="22" class="panel"/>
-  <text x="112" y="657" class="h2">Evidence Sources</text>
-  <text x="112" y="690" class="body">S3 logs, CloudWatch,</text>
-  <text x="112" y="716" class="body">Spark/YARN, EMR APIs,</text>
-  <text x="112" y="742" class="body">and Kubernetes when available.</text>
+  <!-- stage 3 -->
+  <rect x="448" y="522" width="476" height="92" rx="14" fill="#0b1f1c" stroke="#115e56"/>
+  <circle cx="486" cy="568" r="16" fill="#14b8a6"/>
+  <text x="481" y="574" fill="#06231f" font-family="Avenir Next, Helvetica Neue, Arial, sans-serif" font-size="18" font-weight="800">3</text>
+  <text x="520" y="562" fill="#f8fafc" font-family="Avenir Next, Helvetica Neue, Arial, sans-serif" font-size="21" font-weight="700">Recommend</text>
+  <text x="520" y="590" fill="#94a3b8" font-family="Avenir Next, Helvetica Neue, Arial, sans-serif" font-size="16" font-weight="600">evidence cards, runbook steps &amp; safe PRs</text>
 
-  <line x1="322" y1="681" x2="428" y2="681" class="line"/>
+  <!-- ===================== EVIDENCE ===================== -->
+  <text x="1048" y="232" fill="#94a3b8" font-family="Avenir Next, Helvetica Neue, Arial, sans-serif" font-size="18" font-weight="700">EVIDENCE SOURCES</text>
+
+  <!-- server <-> evidence -->
+  <line x1="956" y1="418" x2="1030" y2="418" stroke="#14b8a6" stroke-width="3"/>
+  <polygon points="1030,418 1016,411 1016,425" fill="#14b8a6"/>
+  <polygon points="956,418 970,411 970,425" fill="#14b8a6"/>
+  <text x="962" y="404" fill="#5eead4" font-family="Avenir Next, Helvetica Neue, Arial, sans-serif" font-size="13" font-weight="700">reads</text>
+
+  <rect x="1040" y="252" width="288" height="58" rx="12" fill="#0f172a" stroke="#1e293b"/>
+  <circle cx="1068" cy="281" r="6" fill="#2dd4bf"/>
+  <text x="1088" y="287" fill="#e2e8f0" font-family="Avenir Next, Helvetica Neue, Arial, sans-serif" font-size="18" font-weight="700">EMR on EC2</text>
+
+  <rect x="1040" y="320" width="288" height="58" rx="12" fill="#0f172a" stroke="#1e293b"/>
+  <circle cx="1068" cy="349" r="6" fill="#2dd4bf"/>
+  <text x="1088" y="355" fill="#e2e8f0" font-family="Avenir Next, Helvetica Neue, Arial, sans-serif" font-size="18" font-weight="700">EMR Serverless</text>
+
+  <rect x="1040" y="388" width="288" height="58" rx="12" fill="#0f172a" stroke="#1e293b"/>
+  <circle cx="1068" cy="417" r="6" fill="#2dd4bf"/>
+  <text x="1088" y="423" fill="#e2e8f0" font-family="Avenir Next, Helvetica Neue, Arial, sans-serif" font-size="18" font-weight="700">EMR on EKS</text>
+
+  <rect x="1040" y="456" width="288" height="58" rx="12" fill="#0f172a" stroke="#1e293b"/>
+  <circle cx="1068" cy="485" r="6" fill="#38bdf8"/>
+  <text x="1088" y="491" fill="#e2e8f0" font-family="Avenir Next, Helvetica Neue, Arial, sans-serif" font-size="18" font-weight="700">CloudWatch metrics</text>
+
+  <rect x="1040" y="524" width="288" height="58" rx="12" fill="#0f172a" stroke="#1e293b"/>
+  <circle cx="1068" cy="553" r="6" fill="#38bdf8"/>
+  <text x="1088" y="559" fill="#e2e8f0" font-family="Avenir Next, Helvetica Neue, Arial, sans-serif" font-size="18" font-weight="700">S3 log sources</text>
+
+  <!-- ===================== OUTPUTS ===================== -->
+  <line x1="560" y1="640" x2="560" y2="690" stroke="#334155" stroke-width="3"/>
+  <polygon points="560,690 553,678 567,678" fill="#334155"/>
+  <line x1="812" y1="640" x2="812" y2="690" stroke="#334155" stroke-width="3"/>
+  <polygon points="812,690 805,678 819,678" fill="#334155"/>
+
+  <rect x="416" y="692" width="290" height="96" rx="16" fill="#0f172a" stroke="#1e293b" stroke-width="2"/>
+  <text x="440" y="734" fill="#f8fafc" font-family="Avenir Next, Helvetica Neue, Arial, sans-serif" font-size="21" font-weight="700">Initial Diagnosis Report</text>
+  <text x="440" y="762" fill="#94a3b8" font-family="Avenir Next, Helvetica Neue, Arial, sans-serif" font-size="16" font-weight="600">human-readable, evidence-cited</text>
+
+  <rect x="722" y="692" width="234" height="96" rx="16" fill="#0f172a" stroke="#1e293b" stroke-width="2"/>
+  <text x="746" y="734" fill="#f8fafc" font-family="Avenir Next, Helvetica Neue, Arial, sans-serif" font-size="20" font-weight="700">Safe PR Recommendation</text>
+  <text x="746" y="762" fill="#94a3b8" font-family="Avenir Next, Helvetica Neue, Arial, sans-serif" font-size="16" font-weight="600">pr-ready patch hints</text>
 </svg>

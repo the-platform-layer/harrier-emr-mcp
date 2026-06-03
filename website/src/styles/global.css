@@ -321,6 +321,16 @@ h3 {
   line-height: 1.65;
 }
 
+.text-link {
+  display: inline-flex;
+  margin-top: 4px;
+  color: #fff;
+  font-weight: 900;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
+}
+
 .runtime-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

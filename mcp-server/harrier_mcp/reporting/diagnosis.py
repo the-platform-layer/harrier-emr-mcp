@@ -139,7 +139,7 @@ def build_diagnosis_report(
     }
 
     _mark_observability_passes(checks, evidence, runtime)
-    _apply_findings(checks, findings, runtime)
+    _apply_findings(checks, findings, evidence, runtime)
     _apply_warning_unknowns(checks, warnings, runtime)
 
     area_summaries = _area_summaries(definitions, checks)
@@ -278,7 +278,7 @@ def render_human_report(report: DiagnosisReport) -> str:
         section_number += 1
 
     add_section("Quick Readout", _quick_readout_table(report))
-    add_section("Initial Triage Board", _triage_board_table(report))
+    add_section("Check Status Details", _triage_board_table(report))
     add_section("Visual Check Map", _visual_tree_text(report.visual_check_tree))
 
     if report.evidence_cards:
@@ -288,7 +288,7 @@ def render_human_report(report: DiagnosisReport) -> str:
         add_section("Log Excerpts", _log_excerpts_markdown(report))
 
     if report.inconclusive_checks:
-        add_section("Open Checks", _unknowns_table(report))
+        add_section("Checks Requiring Follow-Up", _unknowns_table(report))
 
     if report.next_steps:
         add_section("What Harrier Will Explore Next", _next_steps_markdown(report))
@@ -365,12 +365,21 @@ def _quick_readout_table(report: DiagnosisReport) -> str:
 
 
 def _triage_board_table(report: DiagnosisReport) -> str:
-    rows = ["| Area | Status | Initial Read |", "|---|---:|---|"]
-    rows.extend(
-        f"| {area.area.value} | {_status_badge(area.status)} | {area.summary} |"
-        for area in report.area_summaries
-    )
+    rows = ["| Check | Status | Area | Initial Read | Check ID |", "|---|---:|---|---|---|"]
+    for area in report.area_summaries:
+        for check in area.checks:
+            rows.append(
+                "| "
+                f"{check.name} | {_status_badge(check.status)} | {area.area.value} | "
+                f"{_check_readout(check)} | `{check.check_id}` |"
+            )
     return "\n".join(rows)
+
+
+def _check_readout(check: DiagnosisCheck) -> str:
+    if check.status in {DiagnosisStatus.UNKNOWN, DiagnosisStatus.NOT_CHECKED}:
+        return check.confirmation_hint or check.summary
+    return check.summary
 
 
 def _evidence_cards_markdown(report: DiagnosisReport) -> str:
@@ -426,7 +435,10 @@ def _log_excerpts_markdown(report: DiagnosisReport) -> str:
 
 
 def _unknowns_table(report: DiagnosisReport) -> str:
-    rows = ["| Area | Open Checks | Why Still Open | Confirmation Focus |", "|---|---|---|---|"]
+    rows = [
+        "| Area | Checks Not Fully Evaluated Yet | Why Follow-Up Is Needed | What Would Confirm It |",
+        "|---|---|---|---|",
+    ]
     for group in _unknowns_by_area(report):
         rows.append(
             "| "
@@ -557,6 +569,7 @@ def _render_tree_node(
 def _apply_findings(
     checks: dict[str, DiagnosisCheck],
     findings: list[Finding],
+    evidence: list[EvidenceItem],
     runtime: str,
 ) -> None:
     for finding in findings:
@@ -567,6 +580,33 @@ def _apply_findings(
                 DiagnosisStatus(target.status),
                 summary=finding.summary,
                 evidence_ids=finding.evidence_ids,
+            )
+    _apply_contextual_passes(checks, findings, evidence, runtime)
+
+
+def _apply_contextual_passes(
+    checks: dict[str, DiagnosisCheck],
+    findings: list[Finding],
+    evidence: list[EvidenceItem],
+    runtime: str,
+) -> None:
+    categories = {finding.category for finding in findings}
+    has_driver_evidence = any(
+        item.source == "driver_logs"
+        or "driver" in (item.source_uri or "").lower()
+        for item in evidence
+    )
+    if "EXECUTOR_OOM" in categories and "DRIVER_OOM" not in categories and has_driver_evidence:
+        driver_check = "spark.driver_worker" if runtime == "emr_serverless" else "spark.driver"
+        if driver_check in checks:
+            _update_check(
+                checks,
+                driver_check,
+                DiagnosisStatus.PASS,
+                summary=(
+                    "Driver evidence showed Spark observing executor/container failure, "
+                    "but no direct driver memory-exhaustion signal was found in initial triage."
+                ),
             )
 
 
@@ -695,6 +735,16 @@ def _mark_observability_passes(
                 "observability.logs",
                 DiagnosisStatus.PASS,
                 summary="Harrier collected log evidence for the initial triage.",
+            )
+        if has_s3_logs:
+            _update_check(
+                checks,
+                "infra.s3_access",
+                DiagnosisStatus.PASS,
+                summary=(
+                    "Harrier successfully read S3-hosted EMR log objects for this run. "
+                    "Application input/output S3 access remains a separate data-path check."
+                ),
             )
         if has_metrics:
             _update_check(

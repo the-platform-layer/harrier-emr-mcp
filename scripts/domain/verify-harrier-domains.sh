@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-DOMAIN="${DOMAIN:-platformlayer.com}"
+DOMAIN="${DOMAIN:-theplatformlayer.com}"
 VERIFY_HTTPS="${VERIFY_HTTPS:-1}"
 
 declare -a HOSTS=(

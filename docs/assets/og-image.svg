@@ -1,33 +1,39 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-labelledby="title desc">
-  <title id="title">Harrier EMR MCP docs Open Graph image</title>
-  <desc id="desc">Social image for Harrier documentation.</desc>
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1200" y2="630" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#f8fafc"/>
-      <stop offset="1" stop-color="#e7f7ef"/>
-    </linearGradient>
-    <linearGradient id="accent" x1="120" y1="104" x2="1050" y2="526" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#0f766e"/>
-      <stop offset="1" stop-color="#15803d"/>
-    </linearGradient>
-    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
-      <feDropShadow dx="0" dy="20" stdDeviation="28" flood-color="#0f172a" flood-opacity="0.16"/>
-    </filter>
-  </defs>
-  <rect width="1200" height="630" fill="url(#bg)"/>
-  <rect x="70" y="64" width="1060" height="502" rx="38" fill="#ffffff" stroke="#cfe4dc" stroke-width="2" filter="url(#shadow)"/>
-  <rect x="70" y="64" width="16" height="502" rx="8" fill="url(#accent)"/>
-  <path d="M130 206c82-64 164-84 246-61-38 8-70 24-96 48 67-25 132-30 197-14-65 17-121 49-168 96-39-37-99-60-179-69Z" fill="#0f766e"/>
-  <path d="M152 145c62-35 130-42 204-21-51 9-99 34-145 72-23-18-43-35-59-51Z" fill="#14b8a6"/>
-  <text x="126" y="356" fill="#10201c" font-family="Avenir Next, Segoe UI, sans-serif" font-size="74" font-weight="800">Harrier Docs</text>
-  <text x="130" y="416" fill="#0f766e" font-family="Avenir Next, Segoe UI, sans-serif" font-size="34" font-weight="700">Evidence-backed EMR diagnosis for AWS DevOps Agent</text>
-  <g font-family="Avenir Next, Segoe UI, sans-serif" font-size="24" font-weight="800">
-    <rect x="132" y="466" width="210" height="58" rx="18" fill="#ecfdf5" stroke="#bbf7d0"/>
-    <text x="162" y="502" fill="#065f46">Tool contracts</text>
-    <rect x="370" y="466" width="210" height="58" rx="18" fill="#f0fdfa" stroke="#99f6e4"/>
-    <text x="400" y="502" fill="#0f766e">Runtime guides</text>
-    <rect x="608" y="466" width="250" height="58" rx="18" fill="#eff6ff" stroke="#bfdbfe"/>
-    <text x="638" y="502" fill="#1e3a8a">Security model</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-labelledby="t d">
+  <title id="t">Harrier docs Open Graph image</title>
+  <desc id="d">Open Graph image for the Harrier documentation site.</desc>
+
+  <rect width="1200" height="630" fill="#0b1220"/>
+  <rect x="48" y="48" width="1104" height="534" rx="32" fill="#0f172a" stroke="#1f2937" stroke-width="2"/>
+  <rect x="48" y="48" width="14" height="534" rx="7" fill="#14b8a6"/>
+
+  <!-- mark -->
+  <g transform="translate(104,104) scale(0.78)">
+    <path d="M100 44 C142 69 171 78 204 77 C170 96 132 100 108 134 L100 154 92 134 C68 100 30 96 -4 77 C29 78 58 69 100 44 Z" fill="#0f766e"/>
+    <path d="M100 64 C131 82 153 88 178 88 C153 101 126 105 108 128 L100 140 92 128 C74 105 47 101 22 88 C47 88 69 82 100 64 Z" fill="#14b8a6"/>
+    <path d="M100 64 C112 71 122 76 132 80 L122 92 C114 87 107 87 100 92 C93 87 86 87 78 92 L68 80 C78 76 88 71 100 64 Z" fill="#5eead4"/>
+    <circle cx="100" cy="56" r="9.5" fill="#a7f3d0"/>
   </g>
-  <text x="132" y="546" fill="#475569" font-family="Avenir Next, Segoe UI, sans-serif" font-size="22" font-weight="700">docs.harrier.platformlayer.com</text>
+
+  <text x="278" y="186" fill="#f8fafc" font-family="Avenir Next, Helvetica Neue, Arial, sans-serif" font-size="78" font-weight="800">Harrier Docs</text>
+
+  <text x="104" y="316" fill="#5eead4" font-family="Avenir Next, Helvetica Neue, Arial, sans-serif" font-size="34" font-weight="700">Evidence-backed EMR, Spark &amp; Kubernetes diagnosis</text>
+  <text x="104" y="362" fill="#94a3b8" font-family="Avenir Next, Helvetica Neue, Arial, sans-serif" font-size="26" font-weight="600">tool contracts &#183; runtime guides &#183; security model</text>
+
+  <!-- doc section pills -->
+  <g font-family="Avenir Next, Helvetica Neue, Arial, sans-serif" font-size="24" font-weight="700">
+    <rect x="104" y="412" width="216" height="60" rx="16" fill="#0b1f1c" stroke="#115e56"/>
+    <text x="132" y="450" fill="#5eead4">Tool contracts</text>
+    <rect x="340" y="412" width="216" height="60" rx="16" fill="#0b1f1c" stroke="#115e56"/>
+    <text x="368" y="450" fill="#5eead4">Runtime guides</text>
+    <rect x="576" y="412" width="216" height="60" rx="16" fill="#0b1f1c" stroke="#115e56"/>
+    <text x="604" y="450" fill="#5eead4">Security model</text>
+  </g>
+
+  <text x="104" y="534" fill="#cbd5e1" font-family="Avenir Next, Helvetica Neue, Arial, sans-serif" font-size="24" font-weight="700">docs.harrier.theplatformlayer.com</text>
+
+  <!-- signal motif -->
+  <path d="M1000 430 L1028 466 1056 502" stroke="#334155" stroke-width="4" fill="none"/>
+  <circle cx="1000" cy="430" r="10" fill="#22c55e"/>
+  <circle cx="1028" cy="466" r="10" fill="#facc15"/>
+  <circle cx="1056" cy="502" r="10" fill="#ef4444"/>
 </svg>

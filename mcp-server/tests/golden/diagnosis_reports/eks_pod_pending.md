@@ -12,16 +12,33 @@
 | Confidence | 🟢 High |
 | Report phase | Initial triage, not final RCA |
 
-## 2. Initial Triage Board
+## 2. Check Status Details
 
-| Area | Status | Initial Read |
-|---|---:|---|
-| Infrastructure | ⚪ NOT CHECKED | Initial triage has not evaluated Infrastructure yet. |
-| Data | ⚪ NOT CHECKED | Initial triage has not evaluated Data yet. |
-| Kubernetes | 🔴 ISSUE | Initial triage found issue signals in Scheduling. |
-| Spark Runtime | ⚪ NOT CHECKED | Initial triage has not evaluated Spark Runtime yet. |
-| Observability | ⚪ NOT CHECKED | Some Observability checks had evidence, but other checks have not been evaluated yet. |
-| Configuration | ⚪ NOT CHECKED | Initial triage has not evaluated Configuration yet. |
+| Check | Status | Area | Initial Read | Check ID |
+|---|---:|---|---|---|
+| Execution role / IRSA | ⚪ NOT CHECKED | Infrastructure | Inspect the EMR on EKS execution role, IRSA, S3, and KMS permissions. | `infra.execution_role_irsa` |
+| Virtual cluster | ⚪ NOT CHECKED | Infrastructure | Describe the EMR Containers virtual cluster and state. | `infra.virtual_cluster` |
+| Input path | ⚪ NOT CHECKED | Data | Verify the referenced S3/table input exists for this run. | `data.input_path` |
+| Input records/schema | ⚪ NOT CHECKED | Data | Inspect bad-record, schema, CSV, JSON, or Parquet parse evidence. | `data.records` |
+| SQL/database path | ⚪ NOT CHECKED | Data | Review SQL, JDBC, metastore, and database-side diagnostics. | `data.sql` |
+| Output path | ⚪ NOT CHECKED | Data | Check whether the output path already exists or is blocked. | `data.output_path` |
+| Namespace | ⚪ NOT CHECKED | Kubernetes | Confirm the namespace exists and is usable by EMR on EKS. | `kubernetes.namespace` |
+| Driver pod | ⚪ NOT CHECKED | Kubernetes | Inspect driver pod phase, container status, and termination reason. | `kubernetes.driver_pod` |
+| Executor pods | ⚪ NOT CHECKED | Kubernetes | Inspect executor pod phase, restarts, evictions, and termination reasons. | `kubernetes.executor_pods` |
+| Image pull | ⚪ NOT CHECKED | Kubernetes | Inspect pod waiting reasons such as ImagePullBackOff or ErrImagePull. | `kubernetes.image_pull` |
+| Scheduling | 🔴 ISSUE | Kubernetes | An EMR on EKS pod is pending or unschedulable instead of running. | `kubernetes.scheduling` |
+| Evictions | ⚪ NOT CHECKED | Kubernetes | Inspect pod eviction reasons and node pressure signals. | `kubernetes.evictions` |
+| Driver | ⚪ NOT CHECKED | Spark Runtime | Review Spark driver logs and driver pod evidence. | `spark.driver` |
+| Executors | ⚪ NOT CHECKED | Spark Runtime | Review executor logs, lost executor events, and pod lifecycle evidence. | `spark.executors` |
+| Shuffle | ⚪ NOT CHECKED | Spark Runtime | Inspect shuffle spill, fetch failure, skew, and failed stage evidence. | `spark.shuffle` |
+| Memory | ⚪ NOT CHECKED | Spark Runtime | Check Spark OOM and Kubernetes OOMKilled evidence. | `spark.memory` |
+| Dependencies | ⚪ NOT CHECKED | Spark Runtime | Review Python modules, JARs, images, and classpath compatibility. | `spark.dependencies` |
+| S3 logs | ⚪ NOT CHECKED | Observability | Confirm EMR on EKS S3 monitoring logs are enabled and readable. | `observability.s3_logs` |
+| CloudWatch logs | ⚪ NOT CHECKED | Observability | Confirm EMR on EKS CloudWatch logs are enabled and readable. | `observability.cloudwatch_logs` |
+| Kubernetes access | 🟢 PASS | Observability | Harrier collected read-only Kubernetes pod evidence. | `observability.kubernetes_access` |
+| EKS/Spark metrics | ⚪ NOT CHECKED | Observability | Collect runtime metrics for the EMR on EKS job window when available. | `observability.metrics` |
+| Pod template/resources | ⚪ NOT CHECKED | Configuration | Review pod template, requests, limits, and executor resources. | `configuration.pod_template_resources` |
+| Spark configuration | ⚪ NOT CHECKED | Configuration | Review Spark memory, shuffle, retry, and AQE configuration. | `configuration.spark_config` |
 
 ## 3. Visual Check Map
 
@@ -96,9 +113,9 @@ Matched signal: EKS pod pending: pod driver phase=Pending pending_reason=Unsched
 pod=driver phase=Pending reason=Unschedulable
 ```
 
-## 6. Open Checks
+## 6. Checks Requiring Follow-Up
 
-| Area | Open Checks | Why Still Open | Confirmation Focus |
+| Area | Checks Not Fully Evaluated Yet | Why Follow-Up Is Needed | What Would Confirm It |
 |---|---|---|---|
 | Infrastructure | Execution role / IRSA, Virtual cluster | Initial triage has not evaluated 2 checks in this area yet. | Inspect the EMR on EKS execution role, IRSA, S3, and KMS permissions. Describe the EMR Containers virtual cluster and state. |
 | Data | Input path, Output path, Input records/schema, SQL/database path | Initial triage has not evaluated 4 checks in this area yet. | Verify the referenced S3/table input exists for this run. Check whether the output path already exists or is blocked. Also review 2 other checks. |
