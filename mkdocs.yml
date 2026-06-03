@@ -22,6 +22,7 @@ nav:
       - Installation: installation.md
       - Local Quickstart: local-quickstart.md
       - Configuration: configuration.md
+      - Demo Lab: demo-lab.md
   - Reference:
       - MCP Tool Contracts: mcp-tool-contracts.md
       - Runtime Support Matrix: runtime-support.md
