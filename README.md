@@ -178,7 +178,7 @@ This repository contains:
 - deployment infrastructure for the MCP service
 - AWS DevOps Agent integration docs
 
-The live demo environment, Spark jobs, generated data, expected findings, and validation harness live in [`harrier-emr-demo-lab`](https://github.com/the-platform-layer/harrier-emr-demo-lab).
+The live demo environment, Spark jobs, generated data, expected findings, and validation harness live in the separate `harrier-emr-demo-lab` repository.
 
 ## Documentation
 

@@ -2,7 +2,7 @@
 
 Harrier is a headless MCP server for AWS DevOps Agent. Operators use AWS DevOps Agent as the interface; Harrier has no standalone UI, chat surface, dashboard, or demo runner.
 
-This repo owns the production MCP server and deployment assets. Demo infrastructure, scenario execution, expected findings, and validation live in the separate demo repo: https://github.com/the-platform-layer/harrier-emr-demo-lab.
+This repo owns the production MCP server and deployment assets. Demo infrastructure, scenario execution, expected findings, and validation live in the separate `harrier-emr-demo-lab` repo.
 
 ## Requirements
 
@@ -262,7 +262,7 @@ Harrier already redacts common secret patterns before storing evidence and befor
 Use the demo repo to run demo scenarios and validation:
 
 ```text
-https://github.com/the-platform-layer/harrier-emr-demo-lab
+harrier-emr-demo-lab
 ```
 
 Do not add demo Terraform, Spark jobs, scenario runners, expected-findings JSON, or validation harness files to this production MCP repo.
