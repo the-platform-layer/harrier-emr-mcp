@@ -19,6 +19,7 @@
 <p align="center">
   <a href="https://harrier.theplatformlayer.com">Website</a> |
   <a href="https://docs.harrier.theplatformlayer.com">Docs Site</a> |
+  <a href="#feature-showcase">Feature Showcase</a> |
   <a href="#quick-start">Quick Start</a> |
   <a href="#what-harrier-diagnoses">What It Diagnoses</a> |
   <a href="#supported-runtimes">Runtimes</a> |
@@ -32,6 +33,40 @@
 Harrier is a headless Model Context Protocol server that gives AWS DevOps Agent a structured way to investigate failed or slow Amazon EMR workloads. It collects runtime metadata, reads bounded log and metric evidence, classifies failure signals, produces a human-readable initial diagnosis report, and can prepare safe pull request recommendations.
 
 Harrier does not provide its own chat UI. AWS DevOps Agent, or any compatible MCP client, is the operator experience.
+
+## Feature Showcase
+
+Harrier keeps the investigation readable for an operator while still preserving
+the evidence trail an automation agent needs.
+
+### Root Cause And Findings
+
+Harrier starts with the likely failure mode, confidence, affected component, and
+the first human-readable summary before moving into lower-level evidence.
+
+![Harrier production diagnosis report with root cause and findings](docs/assets/artifacts/production/harrier-production-root-cause-findings.png)
+
+### Visual Check Tree
+
+The check tree shows what passed, what failed, and what was not checked yet, so
+the first-pass diagnosis does not look more certain than the evidence supports.
+
+![Harrier production visual check tree showing infrastructure, data, Spark runtime, observability, and configuration checks](docs/assets/artifacts/production/harrier-production-visual-check-tree.png)
+
+### Log Excerpt Evidence
+
+Failure snippets are separated from explanatory text, making stack traces useful
+without turning the report into a raw log dump.
+
+![Harrier production log excerpt showing executor OutOfMemoryError stack trace](docs/assets/artifacts/production/harrier-production-log-excerpts.png)
+
+### Dry-Run PR Preview
+
+When Harrier proposes a remediation, it stays advisory first: files, patch hints,
+risk, validation, and rollback are shown before any branch or pull request is
+created.
+
+![Harrier production dry-run PR preview showing files to change and patch hints](docs/assets/artifacts/production/harrier-production-pr-preview-files-patches.png)
 
 ## Quick Start
 
@@ -97,40 +132,6 @@ Harrier Initial Diagnosis Report
 6. Inconclusive Checks
 7. What Harrier Will Explore Next
 ```
-
-## Feature Showcase
-
-Harrier keeps the investigation readable for an operator while still preserving
-the evidence trail an automation agent needs.
-
-**Root cause and findings**
-
-Harrier starts with the likely failure mode, confidence, affected component, and
-the first human-readable summary before moving into lower-level evidence.
-
-![Harrier production diagnosis report with root cause and findings](docs/assets/artifacts/production/harrier-production-root-cause-findings.png)
-
-**Visual check tree**
-
-The check tree shows what passed, what failed, and what was not checked yet, so
-the first-pass diagnosis does not look more certain than the evidence supports.
-
-![Harrier production visual check tree showing infrastructure, data, Spark runtime, observability, and configuration checks](docs/assets/artifacts/production/harrier-production-visual-check-tree.png)
-
-**Log excerpt evidence**
-
-Failure snippets are separated from explanatory text, making stack traces useful
-without turning the report into a raw log dump.
-
-![Harrier production log excerpt showing executor OutOfMemoryError stack trace](docs/assets/artifacts/production/harrier-production-log-excerpts.png)
-
-**Dry-run PR preview**
-
-When Harrier proposes a remediation, it stays advisory first: files, patch hints,
-risk, validation, and rollback are shown before any branch or pull request is
-created.
-
-![Harrier production dry-run PR preview showing files to change and patch hints](docs/assets/artifacts/production/harrier-production-pr-preview-files-patches.png)
 
 ## Supported Runtimes
 
