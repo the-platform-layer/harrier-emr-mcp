@@ -1,4 +1,4 @@
-![Harrier logo](assets/readme/harrier-logo-mark.png)
+![Harrier EMR diagnostics for AWS DevOps Agent](assets/readme/harrier-hero-banner.png)
 
 # Harrier EMR MCP
 
