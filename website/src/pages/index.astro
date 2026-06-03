@@ -3,18 +3,21 @@ import "../styles/global.css";
 
 const runtimeCards = [
   {
+    icon: "cluster",
     eyebrow: "EMR on EC2",
     title: "Classic clusters, noisy evidence",
     detail:
       "Harrier maps steps, YARN applications, S3 log layouts, CloudWatch metrics, Spark driver output, and executor signals into one initial triage board.",
   },
   {
+    icon: "cloud",
     eyebrow: "EMR Serverless",
     title: "Job runs without cluster guesswork",
     detail:
       "Serverless application metadata, job run state, monitoring config, S3 logs, CloudWatch logs, and worker sizing evidence stay tied to the same report model.",
   },
   {
+    icon: "kubernetes",
     eyebrow: "EMR on EKS",
     title: "Spark plus pod reality",
     detail:
@@ -157,7 +160,33 @@ const evidenceCards = [
         <div class="runtime-grid">
           {runtimeCards.map((card) => (
             <article class="runtime-card">
-              <p>{card.eyebrow}</p>
+              <div class="runtime-card-top">
+                <span class={`runtime-icon ${card.icon}`} aria-hidden="true">
+                  {card.icon === "cluster" && (
+                    <svg viewBox="0 0 48 48" focusable="false">
+                      <rect x="9" y="8" width="30" height="11" rx="3"></rect>
+                      <rect x="9" y="29" width="30" height="11" rx="3"></rect>
+                      <path d="M15 24h18M24 19v10"></path>
+                      <circle cx="17" cy="13.5" r="1.8"></circle>
+                      <circle cx="17" cy="34.5" r="1.8"></circle>
+                    </svg>
+                  )}
+                  {card.icon === "cloud" && (
+                    <svg viewBox="0 0 48 48" focusable="false">
+                      <path d="M16 35h18a9 9 0 0 0 1.4-17.9A12.5 12.5 0 0 0 11.8 22 6.8 6.8 0 0 0 16 35Z"></path>
+                      <path d="M17 27h14"></path>
+                    </svg>
+                  )}
+                  {card.icon === "kubernetes" && (
+                    <svg viewBox="0 0 48 48" focusable="false">
+                      <path d="M24 5 40 14v20l-16 9-16-9V14L24 5Z"></path>
+                      <circle cx="24" cy="24" r="4.2"></circle>
+                      <path d="M24 10v9.8M36 17l-8.5 4.9M36 31l-8.5-4.9M24 38v-9.8M12 31l8.5-4.9M12 17l8.5 4.9"></path>
+                    </svg>
+                  )}
+                </span>
+                <p>{card.eyebrow}</p>
+              </div>
               <h3>{card.title}</h3>
               <span>{card.detail}</span>
             </article>
