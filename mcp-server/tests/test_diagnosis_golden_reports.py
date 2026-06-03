@@ -46,7 +46,11 @@ def test_golden_reports_keep_initial_triage_contract_and_status_symbols():
         assert "| Report phase | Initial triage, not final RCA |" in markdown
         assert "## 3. Visual Check Map" in markdown
         assert "⚪ NOT CHECKED" in markdown
-        assert "## 6. Open Checks" in markdown or "## 4. Open Checks" in markdown
+        assert (
+            "Checks Requiring Follow-Up" in markdown
+            or "## 6. Open Checks" in markdown
+            or "## 4. Open Checks" in markdown
+        )
 
     assert "🔴 ISSUE" in rendered["ec2_shuffle_failure"]
     assert "🟡 WARN" in rendered["serverless_worker_oom"]

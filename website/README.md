@@ -3,7 +3,7 @@
 Static product website for:
 
 ```text
-https://harrier.platformlayer.com
+https://harrier.theplatformlayer.com
 ```
 
 The site is built with Astro and is intended for Cloudflare Pages.
@@ -35,7 +35,7 @@ make website-dev
 The custom domain target for the first production deployment is:
 
 ```text
-harrier.platformlayer.com
+harrier.theplatformlayer.com
 ```
 
 Detailed deployment and DNS steps are in [cloudflare-pages.md](cloudflare-pages.md).

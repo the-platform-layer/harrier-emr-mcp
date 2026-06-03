@@ -116,7 +116,13 @@ RULES: tuple[ClassificationRule, ...] = (
     ),
     ClassificationRule(
         category="DRIVER_OOM",
-        regex=re.compile(r"(?is)(driver|driver_logs).{0,160}(outofmemoryerror|java heap space|gc overhead limit exceeded|killed by yarn for exceeding memory|oomkilled)"),
+        regex=re.compile(
+            r"(?is)("
+            r"driver\b.{0,160}(outofmemoryerror|java heap space|gc overhead limit exceeded|oomkilled)"
+            r"|outofmemoryerror.{0,160}driver heap"
+            r"|driver container.{0,160}(exceeding physical memory|killed by yarn for exceeding memory)"
+            r")"
+        ),
         summary="The Spark driver ran out of memory.",
         affected_component="spark-driver",
         severity="critical",

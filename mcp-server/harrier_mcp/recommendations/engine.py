@@ -35,7 +35,10 @@ def recommend_for_findings(
     """Return deduplicated recommendations for a list of findings."""
     seen: set[str] = set()
     results: list[Recommendation] = []
+    primary_categories = {finding.category for finding in findings}
     for finding in findings:
+        if _is_secondary_finding(finding.category, primary_categories):
+            continue
         for rec in recommend_for_finding(finding):
             if rec.recommendation_id not in seen:
                 seen.add(rec.recommendation_id)
@@ -78,6 +81,14 @@ def _runtime_rec_id(finding: Finding, suffix: str) -> str:
     return f"{finding.finding_id}-rec-runtime-{suffix}"
 
 
+def _is_secondary_finding(category: str, primary_categories: set[str]) -> bool:
+    if category == "EXECUTOR_LOST" and (
+        "EXECUTOR_OOM" in primary_categories or "MEMORY_OVERHEAD" in primary_categories
+    ):
+        return True
+    return False
+
+
 # ---------------------------------------------------------------------------
 # Per-category factories
 # ---------------------------------------------------------------------------
@@ -117,17 +128,18 @@ def _executor_oom(finding: Finding) -> list[Recommendation]:
         Recommendation(
             recommendation_id=_rec_id(finding, 2),
             type="CODE",
-            title="Review code for large in-memory collections or broadcasts",
+            title="Review executor code for per-partition memory pressure",
             reason=(
-                "Executor OOM can be caused by collect(), large broadcast variables, or "
-                "un-checkpointed RDDs accumulating on the driver/executor heap. "
-                "Audit the Spark job for patterns that materialise large datasets in memory."
+                "Executor OOM is often caused by oversized partitions, large per-task "
+                "allocations, expensive UDF state, or broadcast data that does not fit in "
+                "executor heap. Audit the task code and partition sizing before changing "
+                "driver settings."
                 + note
             ),
             risk="medium",
             pr_ready=True,
             validation_steps=[
-                "Search the job code for .collect(), toPandas(), and broadcast() calls.",
+                "Inspect executor-side functions, mapPartitions/UDF logic, and broadcast usage.",
                 "Confirm no single task processes a partition larger than executor memory.",
             ],
             rollback_steps=[

@@ -12,15 +12,30 @@
 | Confidence | 🟡 Medium-High |
 | Report phase | Initial triage, not final RCA |
 
-## 2. Initial Triage Board
+## 2. Check Status Details
 
-| Area | Status | Initial Read |
-|---|---:|---|
-| Infrastructure | ⚪ NOT CHECKED | Initial triage has not evaluated Infrastructure yet. |
-| Data | ⚪ NOT CHECKED | Initial triage has not evaluated Data yet. |
-| Spark Runtime | 🔴 ISSUE | Initial triage found issue signals in Shuffle. |
-| Observability | ⚪ NOT CHECKED | Some Observability checks had evidence, but other checks have not been evaluated yet. |
-| Configuration | ⚪ NOT CHECKED | Initial triage has not evaluated Configuration yet. |
+| Check | Status | Area | Initial Read | Check ID |
+|---|---:|---|---|---|
+| IAM role | ⚪ NOT CHECKED | Infrastructure | Check the EMR EC2 instance profile and step execution permissions. | `infra.iam` |
+| S3 access | 🟢 PASS | Infrastructure | Harrier successfully read S3-hosted EMR log objects for this run. Application input/output S3 access remains a separate data-path check. | `infra.s3_access` |
+| KMS access | ⚪ NOT CHECKED | Infrastructure | Verify KMS key policy and IAM permissions for encrypted inputs or outputs. | `infra.kms` |
+| Cluster capacity | ⚪ NOT CHECKED | Infrastructure | Review YARN pending containers and cluster resource availability. | `infra.cluster_capacity` |
+| HDFS/local storage | ⚪ NOT CHECKED | Infrastructure | Check node local disks, HDFS capacity, and shuffle spill locations. | `infra.storage` |
+| Bootstrap actions | ⚪ NOT CHECKED | Infrastructure | Inspect EMR bootstrap action logs and exit codes. | `infra.bootstrap` |
+| Input path | ⚪ NOT CHECKED | Data | Verify the referenced S3/table input exists for this run. | `data.input_path` |
+| Input records/schema | ⚪ NOT CHECKED | Data | Inspect bad-record, schema, CSV, JSON, or Parquet parse evidence. | `data.records` |
+| SQL/database path | ⚪ NOT CHECKED | Data | Review SQL, JDBC, metastore, and database-side diagnostics. | `data.sql` |
+| Output path | ⚪ NOT CHECKED | Data | Check whether the output path already exists or is blocked. | `data.output_path` |
+| Driver | ⚪ NOT CHECKED | Spark Runtime | Review driver logs, exit reason, and Spark application events. | `spark.driver` |
+| ResourceManager / YARN | ⚪ NOT CHECKED | Spark Runtime | Check YARN application state, container allocation, and queue pressure. | `spark.resource_manager` |
+| Executors | ⚪ NOT CHECKED | Spark Runtime | Review executor logs, lost executor events, and task retry patterns. | `spark.executors` |
+| Shuffle | 🔴 ISSUE | Spark Runtime | Spark shuffle spill is slowing the job or exhausting local disk. | `spark.shuffle` |
+| Memory | ⚪ NOT CHECKED | Spark Runtime | Check driver/executor OOM, memory overhead, and GC pressure. | `spark.memory` |
+| Dependencies | ⚪ NOT CHECKED | Spark Runtime | Review Python modules, JARs, and classpath compatibility. | `spark.dependencies` |
+| Python worker | ⚪ NOT CHECKED | Spark Runtime | Inspect PySpark worker and UDF exception evidence. | `spark.python_worker` |
+| Driver/executor logs | 🟢 PASS | Observability | Harrier collected log evidence for the initial triage. | `observability.logs` |
+| CloudWatch metrics | ⚪ NOT CHECKED | Observability | Collect CloudWatch metrics for the failure window. | `observability.metrics` |
+| Spark configuration | ⚪ NOT CHECKED | Configuration | Review Spark memory, shuffle, retry, and AQE configuration. | `configuration.spark_config` |
 
 ## 3. Visual Check Map
 
@@ -28,7 +43,7 @@
 Initial Triage
 ├─ Infrastructure ⚪ NOT CHECKED
 │  ├─ IAM role ⚪ NOT CHECKED
-│  ├─ S3 access ⚪ NOT CHECKED
+│  ├─ S3 access 🟢 PASS
 │  ├─ KMS access ⚪ NOT CHECKED
 │  ├─ Cluster capacity ⚪ NOT CHECKED
 │  ├─ HDFS/local storage ⚪ NOT CHECKED
@@ -67,7 +82,19 @@ Source: `executor_logs` | Location: `s3://logs/emr/j-123/containers/executor/std
 
 **Next check:** Inspect shuffle spill, fetch failure, skew, and failed stage evidence.
 
-### Evidence 2: 🟢 PASS No issue signal: Driver/executor logs
+### Evidence 2: 🟢 PASS No issue signal: S3 access
+
+Source: `derived check` | Location: `not attached`
+
+**Observed:** Harrier successfully read S3-hosted EMR log objects for this run. Application input/output S3 access remains a separate data-path check.
+
+**Interpretation:** Initial triage did not find an issue signal for S3 access.
+
+**Why it matters:** This helps narrow the detailed investigation away from this check for now.
+
+**Next check:** Inspect S3 bucket and prefix permissions for the EMR role.
+
+### Evidence 3: 🟢 PASS No issue signal: Driver/executor logs
 
 Source: `derived check` | Location: `not attached`
 
@@ -93,11 +120,11 @@ Task reported memory bytes spilled and disk bytes spilled
 task failed after retries
 ```
 
-## 6. Open Checks
+## 6. Checks Requiring Follow-Up
 
-| Area | Open Checks | Why Still Open | Confirmation Focus |
+| Area | Checks Not Fully Evaluated Yet | Why Follow-Up Is Needed | What Would Confirm It |
 |---|---|---|---|
-| Infrastructure | Bootstrap actions, Cluster capacity, IAM role, KMS access; +2 more | Initial triage has not evaluated 6 checks in this area yet. | Inspect EMR bootstrap action logs and exit codes. Review YARN pending containers and cluster resource availability. Also review 4 other checks. |
+| Infrastructure | Bootstrap actions, Cluster capacity, IAM role, KMS access; +1 more | Initial triage has not evaluated 5 checks in this area yet. | Inspect EMR bootstrap action logs and exit codes. Review YARN pending containers and cluster resource availability. Also review 3 other checks. |
 | Data | Input path, Output path, Input records/schema, SQL/database path | Initial triage has not evaluated 4 checks in this area yet. | Verify the referenced S3/table input exists for this run. Check whether the output path already exists or is blocked. Also review 2 other checks. |
 | Spark Runtime | Dependencies, Driver, Executors, Memory; +2 more | Initial triage has not evaluated 6 checks in this area yet. | Review Python modules, JARs, and classpath compatibility. Review driver logs, exit reason, and Spark application events. Also review 4 other checks. |
 | Observability | CloudWatch metrics | Initial triage has not evaluated 1 check in this area yet. | Collect CloudWatch metrics for the failure window. |

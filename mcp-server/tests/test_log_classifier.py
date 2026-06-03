@@ -147,6 +147,20 @@ def test_log_scanner_still_matches_real_out_of_memory_errors():
     ]
 
 
+def test_driver_logs_observing_executor_oom_do_not_create_driver_oom():
+    result = classify_evidence([
+        ev(
+            "ExecutorLostFailure: executor 0 java.lang.OutOfMemoryError: Java heap space; "
+            "container killed by YARN for exceeding physical memory",
+            source="driver_logs",
+            source_uri="s3://logs/container_01_000001/stderr.gz",
+        )
+    ])
+
+    assert result.primary_finding.category == "EXECUTOR_OOM"
+    assert "DRIVER_OOM" not in {finding.category for finding in result.findings}
+
+
 def test_confidence_increases_with_multiple_evidence_items():
     one = classify_evidence(
         [

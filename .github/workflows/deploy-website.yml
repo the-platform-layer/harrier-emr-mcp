@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: website
-      url: https://harrier.platformlayer.com
+      url: https://harrier.theplatformlayer.com
     steps:
       - uses: actions/checkout@v4
 

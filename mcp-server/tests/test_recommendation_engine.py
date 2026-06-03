@@ -308,6 +308,21 @@ def test_recommend_for_findings_deduplicates():
     assert len(ids) == len(set(ids)), "recommend_for_findings should not produce duplicate IDs"
 
 
+def test_executor_lost_recommendations_are_suppressed_when_executor_oom_is_primary():
+    recs = recommend_for_findings(
+        [
+            finding("EXECUTOR_OOM", finding_id="finding-001"),
+            finding("EXECUTOR_LOST", finding_id="finding-002"),
+        ]
+    )
+
+    assert {rec.recommendation_id for rec in recs} == {
+        "finding-001-rec-001",
+        "finding-001-rec-002",
+    }
+    assert not any("blacklisting" in rec.title.lower() for rec in recs)
+
+
 def test_recommend_for_findings_empty_list():
     assert recommend_for_findings([]) == []
 

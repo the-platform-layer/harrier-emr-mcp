@@ -3,31 +3,32 @@
 This guide covers the manual setup for the two first Harrier public surfaces:
 
 ```text
-harrier.platformlayer.com        Product website
-docs.harrier.platformlayer.com   Documentation site
+harrier.theplatformlayer.com        Product website
+docs.harrier.theplatformlayer.com   Documentation site
 ```
 
-The recommended first pass keeps GoDaddy as the authoritative DNS provider and uses Cloudflare Pages for hosting. This is enough for Harrier subdomains and avoids a full `platformlayer.com` nameserver cutover while the sites are being brought online.
+The recommended setup uses Cloudflare as the authoritative DNS provider and Cloudflare Pages for hosting. `theplatformlayer.com` should be active in Cloudflare before the Harrier custom domains are added.
 
 ## Target Architecture
 
 | Surface | Cloudflare Pages project | Default Pages URL | Custom domain |
 | --- | --- | --- | --- |
-| Product website | `harrier-site` | `harrier-site.pages.dev` | `harrier.platformlayer.com` |
-| Docs site | `harrier-docs` | `harrier-docs.pages.dev` | `docs.harrier.platformlayer.com` |
+| Product website | `harrier-site` | `harrier-site.pages.dev` | `harrier.theplatformlayer.com` |
+| Docs site | `harrier-docs` | `harrier-docs.pages.dev` | `docs.harrier.theplatformlayer.com` |
 
 ## Before You Start
 
 Confirm these are available:
 
 - Access to the Cloudflare account that will host Pages projects.
-- Access to GoDaddy DNS for `platformlayer.com`.
+- Cloudflare DNS access for `theplatformlayer.com`.
 - GitHub repository access for `the-platform-layer/harrier-emr-mcp`.
 - Optional GitHub secrets for automated deploys:
 
   ```text
   CLOUDFLARE_API_TOKEN
   CLOUDFLARE_ACCOUNT_ID
+  CLOUDFLARE_ZONE_ID
   ```
 
 ## Step 1: Create The Website Pages Project
@@ -99,7 +100,7 @@ In the `harrier-site` Pages project:
 2. Add:
 
    ```text
-   harrier.platformlayer.com
+   harrier.theplatformlayer.com
    ```
 
 In the `harrier-docs` Pages project:
@@ -108,29 +109,29 @@ In the `harrier-docs` Pages project:
 2. Add:
 
    ```text
-   docs.harrier.platformlayer.com
+   docs.harrier.theplatformlayer.com
    ```
 
 Cloudflare will wait for DNS records before the custom domains become active.
 
-## Step 4: Add GoDaddy DNS Records
+## Step 4: Add Cloudflare DNS Records
 
-In GoDaddy:
+In Cloudflare:
 
-1. Open **Domain Portfolio**.
+1. Open **Websites**.
 2. Select:
 
    ```text
-   platformlayer.com
+   theplatformlayer.com
    ```
 
 3. Open **DNS**.
 4. Add or update these records:
 
-   | Type | Name | Value | TTL |
+   | Type | Name | Target | Proxy status |
    | --- | --- | --- | --- |
-   | `CNAME` | `harrier` | `harrier-site.pages.dev` | 1 hour |
-   | `CNAME` | `docs.harrier` | `harrier-docs.pages.dev` | 1 hour |
+   | `CNAME` | `harrier` | `harrier-site.pages.dev` | DNS only first |
+   | `CNAME` | `docs.harrier` | `harrier-docs.pages.dev` | DNS only first |
 
 Do not include `https://` in the CNAME value.
 
@@ -139,8 +140,8 @@ Do not include `https://` in the CNAME value.
 Run:
 
 ```bash
-dig harrier.platformlayer.com CNAME +short
-dig docs.harrier.platformlayer.com CNAME +short
+dig harrier.theplatformlayer.com CNAME +short
+dig docs.harrier.theplatformlayer.com CNAME +short
 ```
 
 Expected output:
@@ -150,15 +151,15 @@ harrier-site.pages.dev.
 harrier-docs.pages.dev.
 ```
 
-DNS changes can take a few minutes. If GoDaddy already had records for either name, propagation may take longer.
+DNS changes can take a few minutes. If older records existed for either name, propagation may take longer.
 
 ## Step 6: Verify HTTPS
 
 After Cloudflare marks both custom domains as active, run:
 
 ```bash
-curl -I https://harrier.platformlayer.com
-curl -I https://docs.harrier.platformlayer.com
+curl -I https://harrier.theplatformlayer.com
+curl -I https://docs.harrier.theplatformlayer.com
 ```
 
 Expected:
@@ -175,8 +176,8 @@ The repository has two deployment workflows:
 
 | Workflow | Cloudflare Pages project | Domain |
 | --- | --- | --- |
-| `.github/workflows/deploy-website.yml` | `harrier-site` | `harrier.platformlayer.com` |
-| `.github/workflows/deploy-docs.yml` | `harrier-docs` | `docs.harrier.platformlayer.com` |
+| `.github/workflows/deploy-website.yml` | `harrier-site` | `harrier.theplatformlayer.com` |
+| `.github/workflows/deploy-docs.yml` | `harrier-docs` | `docs.harrier.theplatformlayer.com` |
 
 Add these GitHub repository secrets:
 
@@ -206,8 +207,8 @@ make domain-plan
 This runs:
 
 ```bash
+scripts/domain/configure-cloudflare-dns.sh
 scripts/domain/configure-cloudflare-pages-domain.sh
-scripts/domain/configure-godaddy-cname.sh
 ```
 
 Apply Cloudflare Pages custom domains:
@@ -218,12 +219,12 @@ export CLOUDFLARE_ACCOUNT_ID="..."
 APPLY=1 scripts/domain/configure-cloudflare-pages-domain.sh
 ```
 
-Apply GoDaddy CNAME records:
+Apply Cloudflare DNS CNAME records:
 
 ```bash
-export GODADDY_API_KEY="..."
-export GODADDY_API_SECRET="..."
-APPLY=1 scripts/domain/configure-godaddy-cname.sh
+export CLOUDFLARE_API_TOKEN="..."
+export CLOUDFLARE_ZONE_ID="..."
+APPLY=1 scripts/domain/configure-cloudflare-dns.sh
 ```
 
 Verify DNS and HTTPS:
@@ -242,9 +243,10 @@ Script defaults:
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `DOMAIN` | `platformlayer.com` | Root domain used to derive Harrier hostnames |
+| `DOMAIN` | `theplatformlayer.com` | Root domain used to derive Harrier hostnames |
 | `APPLY` | `0` | Dry-run mode unless set to `1` |
-| `TTL` | `3600` | GoDaddy CNAME TTL |
+| `TTL` | `1` | Cloudflare automatic TTL |
+| `PROXIED` | `false` | Create DNS-only CNAME records first |
 | `VERIFY_HTTPS` | `1` | Also check HTTPS endpoints during verification |
 
 The automation assumes the Cloudflare Pages projects already exist:
@@ -254,18 +256,18 @@ harrier-site
 harrier-docs
 ```
 
-## GoDaddy DNS Versus Cloudflare DNS
+## GoDaddy Registrar Versus Cloudflare DNS
 
-Keeping GoDaddy DNS is acceptable for these Harrier subdomains. The tradeoff is that Cloudflare cannot automatically create the DNS records for you, so the CNAMEs must be maintained in GoDaddy.
+GoDaddy remains the domain registrar, but Cloudflare is authoritative for DNS after the nameserver delegation. DNS records for Harrier should be created in Cloudflare, not GoDaddy.
 
-Moving DNS to Cloudflare later is better if `platformlayer.com` becomes a larger content site with a root landing page, blog, videos, podcast pages, and more product subdomains. That later change does not require transferring the domain registration away from GoDaddy; it only changes authoritative nameservers.
+That setup lets Cloudflare Pages validate custom domains and keeps future DNS automation in the Cloudflare API.
 
 ## Troubleshooting
 
 | Symptom | Likely Cause | Fix |
 | --- | --- | --- |
-| Cloudflare custom domain stays pending | GoDaddy CNAME is missing, misspelled, or points to the wrong Pages project | Recheck the CNAME `Name` and `Value` fields in GoDaddy |
-| `dig` returns no result | DNS record has not propagated or was added under the wrong name | Confirm `harrier` and `docs.harrier` are the exact GoDaddy names |
+| Cloudflare custom domain stays pending | Cloudflare CNAME is missing, misspelled, or points to the wrong Pages project | Recheck the CNAME `Name` and `Target` fields in Cloudflare DNS |
+| `dig` returns no result | DNS record has not propagated or was added under the wrong name | Confirm `harrier` and `docs.harrier` are the exact Cloudflare DNS names |
 | `dig` returns a different target | An old DNS record still exists | Delete or replace the old record |
 | Browser shows an SSL error | Cloudflare certificate is still being issued | Wait and retry after Cloudflare marks the custom domain active |
 | Cloudflare returns an unexpected site | The custom domain was attached to the wrong Pages project | Remove and re-add it to the correct Pages project |
@@ -278,10 +280,10 @@ Moving DNS to Cloudflare later is better if `platformlayer.com` becomes a larger
 - [ ] `harrier-docs` Pages project created.
 - [ ] `https://harrier-site.pages.dev` loads.
 - [ ] `https://harrier-docs.pages.dev` loads.
-- [ ] `harrier.platformlayer.com` added to `harrier-site`.
-- [ ] `docs.harrier.platformlayer.com` added to `harrier-docs`.
-- [ ] GoDaddy CNAME `harrier -> harrier-site.pages.dev` added.
-- [ ] GoDaddy CNAME `docs.harrier -> harrier-docs.pages.dev` added.
+- [ ] `harrier.theplatformlayer.com` added to `harrier-site`.
+- [ ] `docs.harrier.theplatformlayer.com` added to `harrier-docs`.
+- [ ] Cloudflare CNAME `harrier -> harrier-site.pages.dev` added.
+- [ ] Cloudflare CNAME `docs.harrier -> harrier-docs.pages.dev` added.
 - [ ] `dig` returns both expected CNAMEs.
 - [ ] Both custom domains load over HTTPS.
 - [ ] GitHub deployment secrets are configured.

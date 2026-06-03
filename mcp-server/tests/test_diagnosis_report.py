@@ -204,6 +204,64 @@ def test_serverless_executor_oom_maps_to_worker_sizing_warning():
     ]
 
 
+def test_ec2_executor_oom_with_s3_driver_logs_marks_s3_and_driver_clean():
+    evidence = [
+        _evidence(
+            "ev-driver-001",
+            source="driver_logs",
+            source_uri="s3://harrier-demo-logs/emr/j-123/containers/driver/stderr.gz",
+            signal="Log contains an out-of-memory or YARN memory kill signal.",
+            excerpt=(
+                "ExecutorLostFailure: executor 0 java.lang.OutOfMemoryError: Java heap space; "
+                "container killed by YARN for exceeding physical memory"
+            ),
+            severity="critical",
+        ),
+        _evidence(
+            "ev-executor-001",
+            source="executor_logs",
+            source_uri="s3://harrier-demo-logs/emr/j-123/containers/executor/stderr.gz",
+            signal="Log contains an out-of-memory or YARN memory kill signal.",
+            excerpt="executor 0 java.lang.OutOfMemoryError: Java heap space",
+            severity="critical",
+        ),
+    ]
+    findings = [
+        _finding(
+            "finding-001",
+            category="EXECUTOR_OOM",
+            summary="A Spark executor or YARN container ran out of memory.",
+            evidence_ids=["ev-driver-001", "ev-executor-001"],
+            severity="critical",
+            confidence=0.95,
+        )
+    ]
+
+    report = build_diagnosis_report(
+        runtime="emr_ec2",
+        findings=findings,
+        evidence=evidence,
+        warnings=[],
+        root_cause_category="EXECUTOR_OOM",
+        root_cause_confidence=0.95,
+    )
+
+    assert _check(report, "spark.driver").status == DiagnosisStatus.PASS
+    assert _check(report, "spark.executors").status == DiagnosisStatus.ISSUE
+    assert _check(report, "infra.s3_access").status == DiagnosisStatus.PASS
+    assert "| Check | Status | Area | Initial Read | Check ID |" in report.human_report_markdown
+    assert (
+        "| S3 access | 🟢 PASS | Infrastructure | Harrier successfully read S3-hosted EMR log objects"
+        in report.human_report_markdown
+    )
+    assert (
+        "| Executors | 🔴 ISSUE | Spark Runtime | A Spark executor or YARN container ran out of memory."
+        in report.human_report_markdown
+    )
+    assert "Checks Requiring Follow-Up" in report.human_report_markdown
+    assert "Unknown Checks" not in report.human_report_markdown
+
+
 def test_eks_pod_pending_maps_to_kubernetes_scheduling_issue():
     evidence = [
         _evidence(

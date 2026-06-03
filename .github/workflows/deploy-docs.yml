@@ -19,7 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: docs
-      url: https://docs.harrier.platformlayer.com
+      url: https://docs.harrier.theplatformlayer.com
     steps:
       - uses: actions/checkout@v4
 

@@ -12,15 +12,27 @@
 | Confidence | 🟢 High |
 | Report phase | Initial triage, not final RCA |
 
-## 2. Initial Triage Board
+## 2. Check Status Details
 
-| Area | Status | Initial Read |
-|---|---:|---|
-| Infrastructure | ⚪ NOT CHECKED | Initial triage has not evaluated Infrastructure yet. |
-| Data | ⚪ NOT CHECKED | Initial triage has not evaluated Data yet. |
-| Spark Runtime | 🔴 ISSUE | Initial triage found issue signals in Executor workers, Memory. |
-| Observability | ⚪ NOT CHECKED | Some Observability checks had evidence, but other checks have not been evaluated yet. |
-| Configuration | 🟡 WARN | Initial triage found warning signals in Worker sizing. |
+| Check | Status | Area | Initial Read | Check ID |
+|---|---:|---|---|---|
+| Execution role / S3 access | ⚪ NOT CHECKED | Infrastructure | Inspect the EMR Serverless job execution role and S3/KMS permissions. | `infra.execution_role` |
+| Serverless application | ⚪ NOT CHECKED | Infrastructure | Describe the EMR Serverless application and state details. | `infra.application` |
+| Serverless job run | ⚪ NOT CHECKED | Infrastructure | Describe the EMR Serverless job run and attempt state. | `infra.job_run` |
+| Input path | ⚪ NOT CHECKED | Data | Verify the referenced S3/table input exists for this run. | `data.input_path` |
+| Input records/schema | ⚪ NOT CHECKED | Data | Inspect bad-record, schema, CSV, JSON, or Parquet parse evidence. | `data.records` |
+| SQL/database path | ⚪ NOT CHECKED | Data | Review SQL, JDBC, metastore, and database-side diagnostics. | `data.sql` |
+| Output path | ⚪ NOT CHECKED | Data | Check whether the output path already exists or is blocked. | `data.output_path` |
+| Driver worker | ⚪ NOT CHECKED | Spark Runtime | Review EMR Serverless Spark driver logs and worker state. | `spark.driver_worker` |
+| Executor workers | 🔴 ISSUE | Spark Runtime | A Spark executor or worker ran out of memory. | `spark.executor_workers` |
+| Shuffle | ⚪ NOT CHECKED | Spark Runtime | Inspect shuffle spill, fetch failure, skew, and failed stage evidence. | `spark.shuffle` |
+| Memory | 🔴 ISSUE | Spark Runtime | A Spark executor or worker ran out of memory. | `spark.memory` |
+| Dependencies | ⚪ NOT CHECKED | Spark Runtime | Review Python modules, JARs, and classpath compatibility. | `spark.dependencies` |
+| S3 logs | ⚪ NOT CHECKED | Observability | Confirm EMR Serverless S3 monitoring logs are enabled and readable. | `observability.s3_logs` |
+| CloudWatch logs | 🟢 PASS | Observability | Harrier collected CloudWatch log evidence for the initial triage. | `observability.cloudwatch_logs` |
+| Serverless metrics | ⚪ NOT CHECKED | Observability | Collect EMR Serverless CloudWatch metrics for the failure window. | `observability.metrics` |
+| Worker sizing | 🟡 WARN | Configuration | A Spark executor or worker ran out of memory. | `configuration.worker_sizing` |
+| Monitoring configuration | ⚪ NOT CHECKED | Configuration | Review S3 and CloudWatch monitoring configuration. | `configuration.monitoring` |
 
 ## 3. Visual Check Map
 
@@ -95,9 +107,9 @@ executor terminated
 job failed
 ```
 
-## 6. Open Checks
+## 6. Checks Requiring Follow-Up
 
-| Area | Open Checks | Why Still Open | Confirmation Focus |
+| Area | Checks Not Fully Evaluated Yet | Why Follow-Up Is Needed | What Would Confirm It |
 |---|---|---|---|
 | Infrastructure | Serverless application, Execution role / S3 access, Serverless job run | Initial triage has not evaluated 3 checks in this area yet. | Describe the EMR Serverless application and state details. Inspect the EMR Serverless job execution role and S3/KMS permissions. Also review 1 other check. |
 | Data | Input path, Output path, Input records/schema, SQL/database path | Initial triage has not evaluated 4 checks in this area yet. | Verify the referenced S3/table input exists for this run. Check whether the output path already exists or is blocked. Also review 2 other checks. |

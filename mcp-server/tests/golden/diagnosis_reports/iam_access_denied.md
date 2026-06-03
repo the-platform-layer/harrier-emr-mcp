@@ -12,15 +12,30 @@
 | Confidence | 🟢 High |
 | Report phase | Initial triage, not final RCA |
 
-## 2. Initial Triage Board
+## 2. Check Status Details
 
-| Area | Status | Initial Read |
-|---|---:|---|
-| Infrastructure | 🔴 ISSUE | Initial triage found issue signals in S3 access. |
-| Data | ⚪ NOT CHECKED | Initial triage has not evaluated Data yet. |
-| Spark Runtime | ⚪ NOT CHECKED | Initial triage has not evaluated Spark Runtime yet. |
-| Observability | ⚪ NOT CHECKED | Some Observability checks had evidence, but other checks have not been evaluated yet. |
-| Configuration | ⚪ NOT CHECKED | Initial triage has not evaluated Configuration yet. |
+| Check | Status | Area | Initial Read | Check ID |
+|---|---:|---|---|---|
+| IAM role | ⚪ NOT CHECKED | Infrastructure | Check the EMR EC2 instance profile and step execution permissions. | `infra.iam` |
+| S3 access | 🔴 ISSUE | Infrastructure | S3 permissions prevent the job from reading or writing an object path. | `infra.s3_access` |
+| KMS access | ⚪ NOT CHECKED | Infrastructure | Verify KMS key policy and IAM permissions for encrypted inputs or outputs. | `infra.kms` |
+| Cluster capacity | ⚪ NOT CHECKED | Infrastructure | Review YARN pending containers and cluster resource availability. | `infra.cluster_capacity` |
+| HDFS/local storage | ⚪ NOT CHECKED | Infrastructure | Check node local disks, HDFS capacity, and shuffle spill locations. | `infra.storage` |
+| Bootstrap actions | ⚪ NOT CHECKED | Infrastructure | Inspect EMR bootstrap action logs and exit codes. | `infra.bootstrap` |
+| Input path | ⚪ NOT CHECKED | Data | Verify the referenced S3/table input exists for this run. | `data.input_path` |
+| Input records/schema | ⚪ NOT CHECKED | Data | Inspect bad-record, schema, CSV, JSON, or Parquet parse evidence. | `data.records` |
+| SQL/database path | ⚪ NOT CHECKED | Data | Review SQL, JDBC, metastore, and database-side diagnostics. | `data.sql` |
+| Output path | ⚪ NOT CHECKED | Data | Check whether the output path already exists or is blocked. | `data.output_path` |
+| Driver | ⚪ NOT CHECKED | Spark Runtime | Review driver logs, exit reason, and Spark application events. | `spark.driver` |
+| ResourceManager / YARN | ⚪ NOT CHECKED | Spark Runtime | Check YARN application state, container allocation, and queue pressure. | `spark.resource_manager` |
+| Executors | ⚪ NOT CHECKED | Spark Runtime | Review executor logs, lost executor events, and task retry patterns. | `spark.executors` |
+| Shuffle | ⚪ NOT CHECKED | Spark Runtime | Inspect shuffle spill, fetch failure, skew, and failed stage evidence. | `spark.shuffle` |
+| Memory | ⚪ NOT CHECKED | Spark Runtime | Check driver/executor OOM, memory overhead, and GC pressure. | `spark.memory` |
+| Dependencies | ⚪ NOT CHECKED | Spark Runtime | Review Python modules, JARs, and classpath compatibility. | `spark.dependencies` |
+| Python worker | ⚪ NOT CHECKED | Spark Runtime | Inspect PySpark worker and UDF exception evidence. | `spark.python_worker` |
+| Driver/executor logs | 🟢 PASS | Observability | Harrier collected log evidence for the initial triage. | `observability.logs` |
+| CloudWatch metrics | ⚪ NOT CHECKED | Observability | Collect CloudWatch metrics for the failure window. | `observability.metrics` |
+| Spark configuration | ⚪ NOT CHECKED | Configuration | Review Spark memory, shuffle, retry, and AQE configuration. | `configuration.spark_config` |
 
 ## 3. Visual Check Map
 
@@ -91,9 +106,9 @@ Matched signal: AccessDenied while reading s3://demo-bucket/raw/events.csv.
 AccessDenied while reading s3://demo-bucket/raw/events.csv
 ```
 
-## 6. Open Checks
+## 6. Checks Requiring Follow-Up
 
-| Area | Open Checks | Why Still Open | Confirmation Focus |
+| Area | Checks Not Fully Evaluated Yet | Why Follow-Up Is Needed | What Would Confirm It |
 |---|---|---|---|
 | Infrastructure | Bootstrap actions, Cluster capacity, IAM role, KMS access; +1 more | Initial triage has not evaluated 5 checks in this area yet. | Inspect EMR bootstrap action logs and exit codes. Review YARN pending containers and cluster resource availability. Also review 3 other checks. |
 | Data | Input path, Output path, Input records/schema, SQL/database path | Initial triage has not evaluated 4 checks in this area yet. | Verify the referenced S3/table input exists for this run. Check whether the output path already exists or is blocked. Also review 2 other checks. |

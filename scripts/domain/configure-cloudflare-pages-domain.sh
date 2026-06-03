@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-DOMAIN="${DOMAIN:-platformlayer.com}"
+DOMAIN="${DOMAIN:-theplatformlayer.com}"
 CLOUDFLARE_API_BASE="${CLOUDFLARE_API_BASE:-https://api.cloudflare.com/client/v4}"
 APPLY="${APPLY:-0}"
 
