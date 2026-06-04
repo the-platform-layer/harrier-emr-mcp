@@ -21,6 +21,7 @@
   <a href="https://docs.harrier.theplatformlayer.com">Docs Site</a> |
   <a href="#feature-showcase">Feature Showcase</a> |
   <a href="#complete-feature-list">Features</a> |
+  <a href="#why-harrier">Why Harrier</a> |
   <a href="#quick-start">Quick Start</a> |
   <a href="#what-harrier-diagnoses">What It Diagnoses</a> |
   <a href="#supported-runtimes">Runtimes</a> |
@@ -31,9 +32,30 @@
 
 ---
 
-Harrier is a headless Model Context Protocol server that gives AWS DevOps Agent a structured way to investigate failed or slow Amazon EMR workloads. It collects runtime metadata, reads bounded log and metric evidence, classifies failure signals, produces a human-readable initial diagnosis report, and can prepare safe pull request recommendations.
+Harrier is a headless Model Context Protocol server that gives AWS DevOps Agent
+a structured way to investigate failed or slow Amazon EMR workloads. It collects
+runtime metadata, reads bounded log and metric evidence, classifies failure
+signals, produces a human-readable initial diagnosis report, and can prepare
+safe pull request recommendations.
 
-Harrier does not provide its own chat UI. AWS DevOps Agent, or any compatible MCP client, is the operator experience.
+Harrier does not provide its own chat UI. AWS DevOps Agent, or any compatible
+MCP client, is the operator experience.
+
+## Why Harrier
+
+Generic AWS tools can list clusters, fetch logs, and show metrics. Harrier turns
+those raw pieces into an EMR-aware diagnosis flow:
+
+- one report contract across EMR on EC2, EMR Serverless, and EMR on EKS
+- clear separation between `PASS`, `ISSUE`, `NOT_CHECKED`, and inconclusive evidence
+- Spark-specific reasoning for driver, executor, shuffle, dependency, and Python worker failures
+- optional Kubernetes pod diagnostics for EMR on EKS
+- bounded evidence excerpts instead of raw log dumps
+- dry-run remediation previews with validation and rollback steps
+
+Use Harrier when the operator needs a readable first-pass diagnosis with an
+evidence trail. Use the AWS APIs, CloudWatch, S3, or Kubernetes directly when
+you need raw control-plane details.
 
 ## Feature Showcase
 
@@ -94,6 +116,13 @@ See the visual report experience in the
 
 ## Quick Start
 
+Try Harrier locally without AWS first:
+
+```bash
+make setup
+make local-sample
+```
+
 Run the MCP server locally:
 
 ```bash
@@ -107,7 +136,6 @@ python3 -m harrier_mcp.server
 Run tests:
 
 ```bash
-make setup
 make test
 make lint
 ```
@@ -130,6 +158,17 @@ Smoke test a deployed endpoint:
 HARRIER_MCP_URL=https://example.execute-api.region.amazonaws.com/mcp \
 ./scripts/smoke-test.sh
 ```
+
+Connect Harrier to AWS DevOps Agent after deployment:
+
+1. Deploy a Streamable HTTP endpoint.
+2. Register the endpoint in AWS DevOps Agent.
+3. Grant read-only AWS permissions for the EMR runtime you want to investigate.
+4. Ask DevOps Agent to call Harrier with the cluster, step, application, or job-run IDs.
+
+See [docs/installation.md](docs/installation.md),
+[docs/devops-agent-integration.md](docs/devops-agent-integration.md), and
+[docs/aws-permissions.md](docs/aws-permissions.md).
 
 ## What Harrier Diagnoses
 
