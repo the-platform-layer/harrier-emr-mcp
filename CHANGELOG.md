@@ -16,3 +16,4 @@ This project uses semantic versioning once public releases begin.
 - Added production screenshot artifacts and visual diagnosis showcase.
 - Added label sync automation for public issue triage.
 - Added repository hygiene checks to block tracked local state, build output, and caches.
+- Added a public release checklist for maintainers.

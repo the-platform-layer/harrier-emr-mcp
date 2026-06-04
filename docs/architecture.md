@@ -61,7 +61,7 @@ Runtime capability matrix:
 | --- | --- | --- | --- | --- |
 | EMR on EC2 | Implemented through `elasticmapreduce`. | Implemented through bounded S3 archived logs. | Implemented through `AWS/ElasticMapReduce`. | Not applicable. |
 | EMR Serverless | Implemented through `emr-serverless`. | Implemented through configured S3 and CloudWatch Logs. | Implemented through `AWS/EMRServerless`. | Not applicable. |
-| EMR on EKS | Implemented through `emr-containers`. | Implemented through configured S3 and CloudWatch Logs. | Deferred; Slice 26 returns a recoverable warning when a time window is supplied. | Optional read-only pod diagnostics implemented. |
+| EMR on EKS | Implemented through `emr-containers`. | Implemented through configured S3 and CloudWatch Logs. | Deferred; Harrier returns a recoverable warning when a time window is supplied. | Optional read-only pod diagnostics implemented. |
 
 ## Diagnosis Report Layer
 

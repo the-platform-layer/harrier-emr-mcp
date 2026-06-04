@@ -2,6 +2,9 @@
 
 Harrier uses semantic versioning for public releases.
 
+Before cutting a release, complete
+[public-release-checklist.md](public-release-checklist.md).
+
 ## Version Format
 
 ```text

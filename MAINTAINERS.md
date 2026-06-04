@@ -39,4 +39,5 @@ remain tracked in the repository for maintainers:
 - [Social preview assets](maintainer/social-assets.md)
 - [Known issue archive](maintainer/known-issue-archive.md)
 - [Release process](maintainer/release-process.md)
+- [Public release checklist](maintainer/public-release-checklist.md)
 - [GitHub labels](maintainer/labels.md)
