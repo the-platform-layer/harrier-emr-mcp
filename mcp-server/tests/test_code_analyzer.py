@@ -275,7 +275,7 @@ def test_code_evidence_has_bounded_excerpt():
 
 def test_code_evidence_is_redacted():
     code = (
-        "password = 'supersecret123'\n"
+        "password = 'example-password'\n"
         "results = df.collect()\n"
     )
     client = MockFileReader(files={"jobs/etl.py": code})
@@ -284,7 +284,7 @@ def test_code_evidence_is_redacted():
     for ev in result.evidence:
         assert ev.redacted is True
         if ev.excerpt:
-            assert "supersecret123" not in ev.excerpt
+            assert "example-password" not in ev.excerpt
 
 
 def test_code_evidence_severity_is_valid():

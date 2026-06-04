@@ -232,7 +232,7 @@ def test_get_object_uses_bounded_range_and_redacts_excerpt():
     add_get(
         stubber,
         stderr_key,
-        b"AccessDenied password=supersecret SHOULD_NOT_READ",
+        b"AccessDenied password=example-password SHOULD_NOT_READ",
         max_bytes=32,
     )
 
@@ -246,7 +246,7 @@ def test_get_object_uses_bounded_range_and_redacts_excerpt():
         )
 
     assert result.evidence
-    assert "supersecret" not in result.evidence[0].excerpt
+    assert "example-password" not in result.evidence[0].excerpt
     assert "password=[REDACTED]" in result.evidence[0].excerpt
 
 

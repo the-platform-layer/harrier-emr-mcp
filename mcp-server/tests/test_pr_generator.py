@@ -66,6 +66,7 @@ def test_prepare_pr_filters_requested_recommendation_ids():
 
 
 def test_prepare_pr_redacts_plaintext_secrets():
+    aws_example_key = "AKIA" + "IOSFODNN7EXAMPLE"
     store = MemoryInvestigationStore()
     store.save_report(
         report(
@@ -74,8 +75,8 @@ def test_prepare_pr_redacts_plaintext_secrets():
                     id="ev-secret-001",
                     source="executor_logs",
                     severity="high",
-                    signal="password=hunter2 token=abc123 api_key=example-key",
-                    excerpt="password=hunter2 token=abc123 api_key=example-key",
+                    signal=f"password=example-password token=example-token {aws_example_key}",
+                    excerpt=f"password=example-password token=example-token {aws_example_key}",
                     redacted=False,
                     linked_finding="finding-001",
                 )
@@ -85,14 +86,14 @@ def test_prepare_pr_redacts_plaintext_secrets():
                     recommendation_id="finding-001-rec-001",
                     type="CODE",
                     title="Remove credential from job config",
-                    reason="The config contains password=hunter2 and token=abc123.",
+                    reason="The config contains password=example-password and token=example-token.",
                     risk="low",
                     pr_ready=True,
-                    validation_steps=["Verify token=abc123 is not present in the generated diff."],
+                    validation_steps=["Verify token=example-token is not present in the generated diff."],
                     rollback_steps=["Revert if the app cannot load credentials from Secrets Manager."],
                     patch_hint=PatchHint(
                         file="jobs/config.py",
-                        changes=["Replace password=hunter2 with a secret reference."],
+                        changes=["Replace password=example-password with a secret reference."],
                     ),
                 )
             ],
@@ -115,9 +116,9 @@ def test_prepare_pr_redacts_plaintext_secrets():
             " ".join(f"{item.file} {item.change}" for item in result.diff_summary),
         ]
     )
-    assert "hunter2" not in rendered
-    assert "abc123" not in rendered
-    assert "api_key=example-key" not in rendered
+    assert "example-password" not in rendered
+    assert "example-token" not in rendered
+    assert aws_example_key not in rendered
     assert "[REDACTED]" in rendered
 
 
@@ -334,6 +335,7 @@ def test_prepare_pr_updates_existing_report_file_when_present():
 
 
 def test_prepare_pr_created_files_redact_plaintext_secrets():
+    aws_example_key = "AKIA" + "IOSFODNN7EXAMPLE"
     store = MemoryInvestigationStore()
     store.save_report(
         report(
@@ -342,8 +344,8 @@ def test_prepare_pr_created_files_redact_plaintext_secrets():
                     id="ev-secret-001",
                     source="driver_logs",
                     severity="high",
-                    signal="password=hunter2 token=abc123 api_key=example-key",
-                    excerpt="password=hunter2 token=abc123 api_key=example-key",
+                    signal=f"password=example-password token=example-token {aws_example_key}",
+                    excerpt=f"password=example-password token=example-token {aws_example_key}",
                     redacted=False,
                     linked_finding="finding-001",
                 )
@@ -353,14 +355,14 @@ def test_prepare_pr_created_files_redact_plaintext_secrets():
                     recommendation_id="finding-001-rec-001",
                     type="CODE",
                     title="Move secret to Secrets Manager",
-                    reason="Config includes password=hunter2 and token=abc123.",
+                    reason="Config includes password=example-password and token=example-token.",
                     risk="low",
                     pr_ready=True,
-                    validation_steps=["Confirm token=abc123 is not committed."],
+                    validation_steps=["Confirm token=example-token is not committed."],
                     rollback_steps=["Revert the generated report if needed."],
                     patch_hint=PatchHint(
                         file="jobs/config.py",
-                        changes=["Remove password=hunter2 from the code path."],
+                        changes=["Remove password=example-password from the code path."],
                     ),
                 )
             ],
@@ -386,9 +388,9 @@ def test_prepare_pr_created_files_redact_plaintext_secrets():
     rendered = "\n".join(
         [result.pr_body or "", *[call[3] for call in client.calls if call[0] == "put_file"]]
     )
-    assert "hunter2" not in rendered
-    assert "abc123" not in rendered
-    assert "api_key=example-key" not in rendered
+    assert "example-password" not in rendered
+    assert "example-token" not in rendered
+    assert aws_example_key not in rendered
     assert "[REDACTED]" in rendered
 
 

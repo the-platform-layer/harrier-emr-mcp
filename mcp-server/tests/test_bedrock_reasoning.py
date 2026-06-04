@@ -344,7 +344,7 @@ class TestSafetyCheck:
 
     def test_plaintext_secret_blocked(self):
         out = self._clean_output()
-        out.executive_summary = "Use password=SuperSecret123 to connect."
+        out.executive_summary = "Use password=example-password to connect."
         assert _check_safety(out) is not None
 
     def test_invalid_recommendation_type_blocked(self):
@@ -648,7 +648,7 @@ class TestRefineReportFallback:
             "content": [{
                 "type": "text",
                 "text": json.dumps({
-                    "executive_summary": "Use password=SuperSecret123 to connect.",
+                    "executive_summary": "Use password=example-password to connect.",
                     "root_cause_narrative": "",
                     "recommendations": [],
                 }),

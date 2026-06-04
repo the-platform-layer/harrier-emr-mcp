@@ -11,6 +11,8 @@ __pycache__/
 *.tfstate.*
 terraform.tfvars
 .env
+.env.*
+!.env.example
 site/
 website/dist/
 website/.astro/

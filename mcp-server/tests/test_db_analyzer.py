@@ -105,8 +105,8 @@ class TestDBConfig:
         assert cfg.statement_timeout_ms == 10_000
 
     def test_password_not_in_repr(self):
-        cfg = DBConfig(host="db.example.com", database="prod", user="emr", password="secret123")
-        assert "secret123" not in repr(cfg)
+        cfg = DBConfig(host="db.example.com", database="prod", user="emr", password="example-password")
+        assert "example-password" not in repr(cfg)
 
 
 # ---------------------------------------------------------------------------
@@ -145,12 +145,12 @@ class TestConnectionFailure:
     def test_connection_failure_no_password_in_warning(self):
         class PwdErrorMock:
             def execute_query(self, sql, params=()):
-                raise RuntimeError("password=SuperSecret123 authentication failed")
+                raise RuntimeError("password=example-password authentication failed")
             def close(self): pass
 
         result = analyze_db(PwdErrorMock())
         for w in result.warnings:
-            assert "SuperSecret123" not in w.message
+            assert "example-password" not in w.message
 
 
 # ---------------------------------------------------------------------------
@@ -282,7 +282,7 @@ class TestLongRunningQuery:
                     "wait_event_type": None,
                     "wait_event": None,
                     "duration_seconds": 200.0,
-                    "query_excerpt": "SELECT * FROM t WHERE password='abc123'",
+                    "query_excerpt": "SELECT * FROM t WHERE password='example-password'",
                     "application_name": None,
                 }
             ],
@@ -547,7 +547,7 @@ class TestNoMutation:
         class PwdConn:
             def execute_query(self, sql, params=()):
                 if "version()" in sql:
-                    return [{"version": "PostgreSQL 14 password=abc123"}]
+                    return [{"version": "PostgreSQL 14 password=example-password"}]
                 return []
             def close(self): pass
 
@@ -620,13 +620,13 @@ class TestSafeExplainRe:
 
 class TestHelpers:
     def test_redact_query_removes_password(self):
-        q = "SELECT * FROM t WHERE password=mysecret"
-        assert "mysecret" not in _redact_query(q)
+        q = "SELECT * FROM t WHERE password=example-password"
+        assert "example-password" not in _redact_query(q)
 
     def test_redact_query_removes_token(self):
-        q = "SET token=Bearer_abc123"
+        q = "SET token=example-token"
         result = _redact_query(q)
-        assert "Bearer_abc123" not in result
+        assert "example-token" not in result
 
     def test_safe_msg_truncates(self):
         msg = "x" * 1000
