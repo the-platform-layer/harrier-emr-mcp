@@ -21,6 +21,7 @@ and AWS DevOps Agent integration docs.
 make setup
 make test
 make lint
+make hygiene
 make local-sample
 ```
 
@@ -55,6 +56,7 @@ Use the narrowest validation that proves the change:
 | AWS collector | tests for missing evidence, pagination, and bounded reads |
 | Permissions | `docs/aws-permissions.md` and `docs/security-model.md` updates |
 | Deployment | Terraform format/validate and rollback notes |
+| Repository hygiene | `make hygiene` |
 
 ## Adding A Finding Pattern
 

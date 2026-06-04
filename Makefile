@@ -3,13 +3,14 @@ PIP ?= pip
 PORT ?= 8000
 LOCAL_SAMPLE ?= examples/local/running-resource-delay.json
 
-.PHONY: help setup test lint docs-build docs-serve website-build website-dev domain-plan domain-verify run smoke docker compose-up compose-down local-sample clean
+.PHONY: help setup test lint hygiene docs-build docs-serve website-build website-dev domain-plan domain-verify run smoke docker compose-up compose-down local-sample clean
 
 help:
 	@printf "Harrier EMR MCP developer commands\n\n"
 	@printf "  make setup         Install local development dependencies\n"
 	@printf "  make test          Run the MCP test suite\n"
 	@printf "  make lint          Run ruff\n"
+	@printf "  make hygiene       Check for tracked local/generated files\n"
 	@printf "  make docs-build    Build the MkDocs documentation site\n"
 	@printf "  make docs-serve    Serve the docs site locally\n"
 	@printf "  make website-build Build the Harrier product website\n"
@@ -31,6 +32,9 @@ test:
 
 lint:
 	cd mcp-server && $(PYTHON) -m ruff check .
+
+hygiene:
+	./scripts/check-repo-hygiene.sh
 
 docs-build:
 	$(PYTHON) -m mkdocs build --strict
