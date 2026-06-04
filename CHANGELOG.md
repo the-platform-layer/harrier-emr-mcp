@@ -14,3 +14,4 @@ This project uses semantic versioning once public releases begin.
 - Added dry-run recommendation previews with validation and rollback guidance.
 - Added Cloudflare Pages website and docs deployment automation.
 - Added production screenshot artifacts and visual diagnosis showcase.
+- Added label sync automation for public issue triage.

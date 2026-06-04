@@ -1,6 +1,14 @@
 # GitHub Labels
 
-Suggested public label taxonomy:
+Harrier stores its public label taxonomy in
+[`.github/labels.json`](../.github/labels.json). The
+[`Sync Labels`](../.github/workflows/sync-labels.yml) workflow creates or
+updates those labels in GitHub.
+
+The workflow is intentionally non-destructive: it does not delete labels that
+are not in the JSON file.
+
+## Label Taxonomy
 
 | Label | Purpose |
 | --- | --- |
@@ -13,6 +21,7 @@ Suggested public label taxonomy:
 | `runtime/eks` | EMR on EKS behavior |
 | `diagnosis` | Classifier, findings, report format, or recommendations |
 | `mcp-contract` | Tool inputs, outputs, or compatibility |
+| `needs-triage` | Needs maintainer review before prioritization |
 | `dependencies` | Automated dependency update |
 | `github-actions` | GitHub Actions dependency or workflow update |
 | `python` | Python package or runtime dependency update |
@@ -20,3 +29,13 @@ Suggested public label taxonomy:
 | `terraform` | Terraform provider, module, or infrastructure dependency update |
 | `good first issue` | Scoped contributor-friendly task |
 | `help wanted` | Maintainer-approved external contribution |
+
+## Sync Labels
+
+Run the workflow manually after changing labels:
+
+```bash
+gh workflow run "Sync Labels" --repo the-platform-layer/harrier-emr-mcp
+```
+
+The workflow also runs on pushes that change `.github/labels.json`.

@@ -1,0 +1,87 @@
+[
+  {
+    "name": "bug",
+    "color": "d73a4a",
+    "description": "Incorrect behavior or regression"
+  },
+  {
+    "name": "enhancement",
+    "color": "a2eeef",
+    "description": "New capability or improvement"
+  },
+  {
+    "name": "docs",
+    "color": "0075ca",
+    "description": "Documentation-only change"
+  },
+  {
+    "name": "security",
+    "color": "b60205",
+    "description": "Security model, permissions, or vulnerability work"
+  },
+  {
+    "name": "runtime/ec2",
+    "color": "5319e7",
+    "description": "EMR on EC2 behavior"
+  },
+  {
+    "name": "runtime/serverless",
+    "color": "5319e7",
+    "description": "EMR Serverless behavior"
+  },
+  {
+    "name": "runtime/eks",
+    "color": "5319e7",
+    "description": "EMR on EKS behavior"
+  },
+  {
+    "name": "diagnosis",
+    "color": "fbca04",
+    "description": "Classifier, findings, report format, or recommendations"
+  },
+  {
+    "name": "mcp-contract",
+    "color": "0e8a16",
+    "description": "Tool inputs, outputs, or compatibility"
+  },
+  {
+    "name": "needs-triage",
+    "color": "ededed",
+    "description": "Needs maintainer review before prioritization"
+  },
+  {
+    "name": "dependencies",
+    "color": "0366d6",
+    "description": "Automated dependency update"
+  },
+  {
+    "name": "github-actions",
+    "color": "0366d6",
+    "description": "GitHub Actions dependency or workflow update"
+  },
+  {
+    "name": "python",
+    "color": "3572a5",
+    "description": "Python package or runtime dependency"
+  },
+  {
+    "name": "docker",
+    "color": "0db7ed",
+    "description": "Dockerfile or container dependency"
+  },
+  {
+    "name": "terraform",
+    "color": "844fba",
+    "description": "Terraform provider, module, or infrastructure dependency"
+  },
+  {
+    "name": "good first issue",
+    "color": "7057ff",
+    "description": "Scoped contributor-friendly task"
+  },
+  {
+    "name": "help wanted",
+    "color": "008672",
+    "description": "Maintainer-approved external contribution"
+  }
+]
