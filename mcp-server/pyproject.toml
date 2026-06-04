@@ -1,6 +1,6 @@
 [project]
 name = "harrier-emr-mcp"
-version = "0.1.0"
+version = "0.1.1"
 description = "Headless EMR/Spark troubleshooting MCP server for AWS DevOps Agent"
 requires-python = ">=3.10"
 dependencies = [
