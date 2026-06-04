@@ -47,5 +47,12 @@ Security-sensitive areas include:
 - Keep investigation storage private.
 - Avoid pasting unredacted customer logs into public issues.
 
-See [docs/security-model.md](docs/security-model.md) for the full security model.
+## Code Scanning
 
+The CodeQL workflow is checked in, but it only runs when the repository is
+public. GitHub code scanning for private repositories requires GitHub Advanced
+Security; gating the job avoids misleading red checks while the repository is
+still private. When the repository is made public, CodeQL runs automatically on
+pushes, pull requests, and the weekly schedule.
+
+See [docs/security-model.md](docs/security-model.md) for the full security model.
