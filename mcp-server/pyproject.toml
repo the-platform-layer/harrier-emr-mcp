@@ -2,7 +2,14 @@
 name = "harrier-emr-mcp"
 version = "0.1.1"
 description = "Headless EMR/Spark troubleshooting MCP server for AWS DevOps Agent"
+license = { text = "Apache-2.0" }
 requires-python = ">=3.10"
+classifiers = [
+  "License :: OSI Approved :: Apache Software License",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Topic :: System :: Monitoring",
+]
 dependencies = [
   "boto3>=1.34",
   "mcp>=1.27,<2",

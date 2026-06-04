@@ -13,6 +13,7 @@ This project uses semantic versioning once public releases begin.
 - Added label sync automation for public issue triage.
 - Added repository hygiene checks to block tracked local state, build output, and caches.
 - Added a public release checklist for maintainers.
+- Standardized Apache-2.0 license text and Python package license metadata.
 
 ## v0.1.0 - 2026-06-03
 
