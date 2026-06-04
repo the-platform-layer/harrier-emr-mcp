@@ -12,7 +12,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache%202.0-blue.svg" alt="License"></a>
   <a href="mcp-server/pyproject.toml"><img src="https://img.shields.io/badge/python-%3E%3D3.10-brightgreen.svg" alt="Python"></a>
   <a href=".github/workflows/ci.yml"><img src="https://img.shields.io/badge/ci-github%20actions-2563eb.svg" alt="CI"></a>
-  <a href="https://github.com/the-platform-layer/harrier-emr-mcp/releases"><img src="https://img.shields.io/github/v/release/the-platform-layer/harrier-emr-mcp?include_prereleases&label=release" alt="Release"></a>
+  <a href="https://github.com/the-platform-layer/harrier-emr-mcp/releases"><img src="https://img.shields.io/badge/release-v0.1.1-0f766e.svg" alt="Release"></a>
   <a href="docs/mcp-tool-contracts.md"><img src="https://img.shields.io/badge/MCP-tools-0f766e.svg" alt="MCP tools"></a>
 </p>
 
