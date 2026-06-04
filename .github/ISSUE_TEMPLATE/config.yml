@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security vulnerability
+    url: https://github.com/the-platform-layer/harrier-emr-mcp/security/policy
+    about: Report vulnerabilities privately instead of opening a public issue.
+  - name: Harrier documentation
+    url: https://docs.harrier.theplatformlayer.com/
+    about: Read setup, permissions, MCP contracts, and DevOps Agent guidance.
+  - name: Demo lab documentation
+    url: https://docs.harrier.theplatformlayer.com/demo-lab/
+    about: Use the demo lab for disposable EMR scenarios and live validation.

@@ -1,7 +1,9 @@
 ---
 name: Runtime support request
 about: Request support for a runtime, log layout, or AWS deployment shape
-labels: runtime
+title: "[Runtime]: "
+labels: runtime, needs-triage
+assignees: ""
 ---
 
 ## Runtime Shape
@@ -25,3 +27,11 @@ Where are driver, executor, controller, CloudWatch, or Kubernetes logs stored?
 
 What should Harrier be able to identify?
 
+## Access Constraints
+
+- [ ] Harrier can read S3 logs.
+- [ ] Harrier can read CloudWatch logs.
+- [ ] Harrier can read CloudWatch metrics.
+- [ ] Harrier can call EMR APIs for this runtime.
+- [ ] Harrier can call Kubernetes APIs for EMR on EKS.
+- [ ] Kubernetes access is not available or should remain optional.

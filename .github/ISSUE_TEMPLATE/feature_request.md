@@ -1,7 +1,9 @@
 ---
 name: Feature request
 about: Suggest a capability, runtime, or workflow improvement
-labels: enhancement
+title: "[Feature]: "
+labels: enhancement, needs-triage
+assignees: ""
 ---
 
 ## Problem
@@ -24,3 +26,8 @@ What should change?
 
 Add links, examples, or prior art.
 
+## Compatibility Or Security Impact
+
+- Does this require new AWS, Kubernetes, or GitHub permissions?
+- Does this change an MCP request or response shape?
+- Does this change report wording or recommendation behavior?
