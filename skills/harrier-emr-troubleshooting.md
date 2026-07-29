@@ -96,6 +96,10 @@ dry_run=true
 
 Dry-run returns the proposed branch, files to change, diff summary, PR title, PR body, validation steps, rollback steps, and evidence references. It does not call GitHub.
 
+For `harrier_prepare_pr`, pass the target branch as `repo.base_branch`. The
+response field named `branch` is Harrier's generated PR branch. `repo.branch` is
+accepted as a compatibility alias, but prefer `base_branch` in tool arguments.
+
 Use real PR creation only when all are true:
 
 ```text
@@ -142,13 +146,13 @@ Show the evidence Harrier used for the S3 access-denied finding, especially rele
 Dry-run PR:
 
 ```text
-Prepare a dry-run PR preview for investigation inv-20260528T010203 in repo acme/spark-jobs on main. Include validation and rollback.
+Prepare a dry-run PR preview for investigation inv-20260528T010203 in repo acme/spark-jobs with base branch main. Include validation and rollback.
 ```
 
 Approved PR creation:
 
 ```text
-Create the Harrier PR for investigation inv-20260528T010203 in acme/spark-jobs. I confirm PR creation is approved. Do not merge it.
+Create the Harrier PR for investigation inv-20260528T010203 in acme/spark-jobs with base branch main. I confirm PR creation is approved. Do not merge it.
 ```
 
 ## Safety Rules

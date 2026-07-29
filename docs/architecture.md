@@ -97,7 +97,7 @@ Harrier's base recommendation engine remains finding-driven and runtime-neutral,
 - `OBSERVABILITY`: S3 and CloudWatch Logs monitoring configuration for EMR Serverless and EMR on EKS when log evidence is missing or log collection was skipped.
 - `KUBERNETES`: EMR on EKS pod template, resource request/limit, scheduling constraint, image, and dependency guidance.
 
-These recommendations are advisory patch plans. They may be included in dry-run PR previews, but Harrier still does not apply AWS, Kubernetes, Spark, DAG, or database changes directly.
+These recommendations are advisory patch plans by default. They may be included in dry-run PR previews, and selected recommendations may apply machine-applicable allowlisted source edits in a guarded PR. Harrier still does not apply live AWS, Kubernetes, Spark, DAG, or database changes directly.
 
 ## Long-Running Job Diagnosis
 

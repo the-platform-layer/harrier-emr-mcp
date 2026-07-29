@@ -224,13 +224,13 @@ Use Harrier to triage the EMR alarm for cluster j-1234567890. The job is still r
 Use dry-run first:
 
 ```text
-Prepare a dry-run PR preview for investigation inv-20260528T010203 against repo acme/spark-jobs on main. Include validation and rollback steps.
+Prepare a dry-run PR preview for investigation inv-20260528T010203 against repo acme/spark-jobs with base branch main. Include validation and rollback steps.
 ```
 
 For orchestration-owned fixes, target the DAG repo instead:
 
 ```text
-Prepare a dry-run PR preview for investigation inv-20260528T010203 against repo acme/airflow-dags on main. Include any Airflow or MWAA DAG changes that would prevent this recurrence.
+Prepare a dry-run PR preview for investigation inv-20260528T010203 against repo acme/airflow-dags with base branch main. Include any Airflow or MWAA DAG changes that would prevent this recurrence.
 ```
 
 Only after review, use the write path:
@@ -239,7 +239,12 @@ Only after review, use the write path:
 Create the Harrier PR for investigation inv-20260528T010203 in acme/spark-jobs after confirming the repo is allowlisted. Do not merge it.
 ```
 
-Harrier will create a branch, commit generated files under `docs/harrier/`, open a PR, and return the PR URL. Harrier never merges PRs and never applies AWS, Spark, IAM, DAG, or database changes directly.
+Harrier will create a branch, commit generated files under `docs/harrier/`, apply any machine-applicable allowlisted source edits, open a PR, and return the PR URL. Harrier never merges PRs and never applies live AWS, Spark, IAM, DAG, or database changes directly.
+
+When calling `harrier_prepare_pr` directly, set the target branch as `repo.base_branch`.
+The `branch` value in the tool response is Harrier's generated feature branch.
+`repo.branch` is accepted as a compatibility alias for `repo.base_branch`, but
+new Agent prompts should use "base branch" language to avoid schema ambiguity.
 
 ## Prompt-Injection And Secret Handling
 

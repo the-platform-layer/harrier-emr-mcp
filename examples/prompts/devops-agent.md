@@ -38,8 +38,9 @@ inconclusive checks, and next steps. Avoid raw JSON.
 
 ```text
 Use Harrier to prepare a dry-run PR preview for investigation inv-local-285a92e09df0.
-Only include PR-ready recommendations. Show the files Harrier would change,
-validation steps, rollback steps, and risk level. Do not create a PR.
+Target repo acme/spark-jobs with base branch main. Only include PR-ready
+recommendations. Show the files Harrier would change, any machine-applicable
+source edits, validation steps, rollback steps, and risk level. Do not create a PR.
 ```
 
 ## Side-By-Side Runtime Comparison
@@ -49,4 +50,3 @@ Use Harrier to compare one EC2, one Serverless, and one EKS investigation report
 Show how the visual check map, evidence sources, and recommendations differ by
 runtime. Keep the explanation human-readable.
 ```
-

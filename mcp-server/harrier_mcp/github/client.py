@@ -20,6 +20,15 @@ class GitHubClient(Protocol):
     def get_file_sha(self, repo: PreparePrRepoContext, path: str, branch: str) -> str | None:
         """Return an existing file SHA on a branch, or None when absent."""
 
+    def get_file_content(
+        self,
+        owner: str,
+        repo: str,
+        path: str,
+        ref: str = "main",
+    ) -> str | None:
+        """Return the decoded UTF-8 content of a file, or None when absent."""
+
     def put_file(
         self,
         repo: PreparePrRepoContext,

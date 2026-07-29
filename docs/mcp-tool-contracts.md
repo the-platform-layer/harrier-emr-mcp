@@ -302,6 +302,12 @@ critical
 Builds a dry-run PR preview by default. Real PR creation is blocked unless all
 write gates pass.
 
+`harrier_prepare_pr` uses `repo.base_branch` for the pull request target branch.
+The response field named `branch` is the Harrier-created feature branch, not the
+base branch. For compatibility with agents that reuse investigation repo context,
+`repo.branch` is accepted as an alias for `repo.base_branch`, but new callers
+should send `base_branch`.
+
 ### Request
 
 ```json

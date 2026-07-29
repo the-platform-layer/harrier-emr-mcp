@@ -65,6 +65,22 @@ def test_prepare_pr_filters_requested_recommendation_ids():
     assert "finding-001-rec-001" not in result.pr_body
 
 
+def test_prepare_pr_accepts_branch_alias_for_base_branch():
+    store = MemoryInvestigationStore()
+    store.save_report(report())
+
+    result = prepare_pr(
+        {
+            "investigation_id": "inv-preview-001",
+            "repo": {"owner": "acme", "name": "jobs", "branch": "release"},
+        },
+        store=store,
+    )
+
+    assert result.status == "prepared"
+    assert "- Base branch: `release`" in result.pr_body
+
+
 def test_prepare_pr_redacts_plaintext_secrets():
     aws_example_key = "AKIA" + "IOSFODNN7EXAMPLE"
     store = MemoryInvestigationStore()
@@ -444,10 +460,132 @@ def test_prepare_pr_created_patch_plan_includes_dag_guidance():
     assert "cluster_id, step_id, and application_id" in patch_plan
 
 
+def test_prepare_pr_applies_demo_lab_executor_oom_code_patch():
+    store = MemoryInvestigationStore()
+    store.save_report(
+        report(
+            root_cause_category="EXECUTOR_OOM",
+            recommendations=[
+                Recommendation(
+                    recommendation_id="finding-001-rec-001",
+                    type="SPARK_CONFIG",
+                    title="Increase executor memory and memory overhead",
+                    reason="Executor OOM requires more executor memory and memory overhead.",
+                    risk="low",
+                    pr_ready=True,
+                    validation_steps=["Re-run the failed Spark application."],
+                    rollback_steps=["Restore the previous executor memory defaults."],
+                    patch_hint=PatchHint(
+                        file="conf/spark-defaults.conf",
+                        changes=[
+                            "spark.executor.memory=4g",
+                            "spark.executor.memoryOverhead=1024",
+                        ],
+                    ),
+                )
+            ],
+        )
+    )
+    client = MockGitHubClient(
+        file_contents={
+            "scripts/submit_step.sh": """case "$scenario" in
+  executor_oom)
+    expected_outcome="failed"
+    executor_instances="${EXECUTOR_INSTANCES:-2}"
+    executor_memory="${EXECUTOR_MEMORY:-1g}"
+    executor_memory_overhead="${EXECUTOR_MEMORY_OVERHEAD:-384}"
+    executor_cores="${EXECUTOR_CORES:-1}"
+    ;;
+  happy_path)
+    expected_outcome="success"
+    ;;
+esac
+"""
+        }
+    )
+
+    result = prepare_pr(
+        {
+            "investigation_id": "inv-preview-001",
+            "repo": {
+                "owner": "the-platform-layer",
+                "name": "harrier-emr-demo-lab",
+                "base_branch": "main",
+            },
+            "dry_run": False,
+            "allow_pr_creation": True,
+        },
+        store=store,
+        config=HarrierConfig(
+            allow_pr_creation=True,
+            pr_repo_allowlist=["the-platform-layer/harrier-emr-demo-lab"],
+        ),
+        github_client=client,
+    )
+
+    assert result.status == "created"
+    assert "scripts/submit_step.sh" in result.files_to_change
+    submitter_update = [
+        call for call in client.calls if call[0] == "put_file" and call[2] == "scripts/submit_step.sh"
+    ][0]
+    assert 'executor_memory="${EXECUTOR_MEMORY:-4g}"' in submitter_update[3]
+    assert 'executor_memory_overhead="${EXECUTOR_MEMORY_OVERHEAD:-1024}"' in submitter_update[3]
+    assert 'executor_memory="${EXECUTOR_MEMORY:-1g}"' not in submitter_update[3]
+    assert any(
+        item.file == "scripts/submit_step.sh" and "executor OOM" in item.change
+        for item in result.diff_summary
+    )
+
+
+def test_prepare_pr_preview_lists_demo_lab_executor_oom_code_patch():
+    store = MemoryInvestigationStore()
+    store.save_report(
+        report(
+            root_cause_category="EXECUTOR_OOM",
+            recommendations=[
+                Recommendation(
+                    recommendation_id="finding-001-rec-001",
+                    type="SPARK_CONFIG",
+                    title="Increase executor memory and memory overhead",
+                    reason="Executor OOM requires more executor memory and memory overhead.",
+                    risk="low",
+                    pr_ready=True,
+                    validation_steps=["Re-run the failed Spark application."],
+                    rollback_steps=["Restore the previous executor memory defaults."],
+                    patch_hint=PatchHint(
+                        file="conf/spark-defaults.conf",
+                        changes=[
+                            "spark.executor.memory=4g",
+                            "spark.executor.memoryOverhead=1024",
+                        ],
+                    ),
+                )
+            ],
+        )
+    )
+
+    result = prepare_pr(
+        {
+            "investigation_id": "inv-preview-001",
+            "repo": {
+                "owner": "the-platform-layer",
+                "name": "harrier-emr-demo-lab",
+                "base_branch": "main",
+            },
+            "dry_run": True,
+        },
+        store=store,
+    )
+
+    assert result.status == "prepared"
+    assert "scripts/submit_step.sh" in result.files_to_change
+
+
 def report(
     *,
     evidence: list[EvidenceItem] | None = None,
     recommendations: list[Recommendation] | None = None,
+    root_cause_category: str = "S3_ACCESS_DENIED",
 ) -> InvestigationReport:
     evidence = evidence or [
         EvidenceItem(
@@ -466,7 +604,7 @@ def report(
         executive_summary="Harrier identified S3_ACCESS_DENIED with 86% confidence.",
         technical_summary="Primary finding: S3 permissions prevent object access.",
         root_cause={
-            "category": "S3_ACCESS_DENIED",
+            "category": root_cause_category,
             "summary": "S3 permissions prevent object access.",
             "confidence": 0.86,
             "affected_component": "s3",
@@ -505,8 +643,13 @@ def recommendation(recommendation_id: str, file: str) -> Recommendation:
 
 
 class MockGitHubClient:
-    def __init__(self, existing_files: dict[str, str] | None = None):
+    def __init__(
+        self,
+        existing_files: dict[str, str] | None = None,
+        file_contents: dict[str, str] | None = None,
+    ):
         self.existing_files = existing_files or {}
+        self.file_contents = file_contents or {}
         self.calls = []
 
     def get_branch_sha(self, repo, branch):
@@ -519,6 +662,10 @@ class MockGitHubClient:
     def get_file_sha(self, repo, path, branch):
         self.calls.append(("get_file_sha", f"{repo.owner}/{repo.name}", path, branch))
         return self.existing_files.get(path)
+
+    def get_file_content(self, owner, repo, path, ref="main"):
+        self.calls.append(("get_file_content", f"{owner}/{repo}", path, ref))
+        return self.file_contents.get(path)
 
     def put_file(self, repo, path, content, message, branch, sha=None):
         self.calls.append(("put_file", f"{repo.owner}/{repo.name}", path, content, branch, sha))

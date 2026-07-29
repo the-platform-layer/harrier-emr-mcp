@@ -2,7 +2,7 @@
 
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, BaseModel, ConfigDict, Field
 
 from harrier_mcp.models.evidence import EvidenceItem, EvidenceSeverity
 from harrier_mcp.models.finding import FindingCategory
@@ -99,7 +99,7 @@ class PreparePrRepoContext(StrictModel):
     provider: Literal["github", "gitlab"] = "github"
     owner: str
     name: str
-    base_branch: str = "main"
+    base_branch: str = Field(default="main", validation_alias=AliasChoices("base_branch", "branch"))
 
 
 class PreparePrRequest(StrictModel):

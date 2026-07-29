@@ -61,3 +61,7 @@ configuration. Real PR creation requires:
 - repo is in `HARRIER_PR_REPO_ALLOWLIST`
 - GitHub token is configured
 
+If an agent reports that `harrier_prepare_pr` rejected a `branch` field, retry
+with `repo.base_branch` for the PR target branch. The top-level response
+`branch` is reserved for the generated Harrier feature branch. Current Harrier
+builds also accept `repo.branch` as a compatibility alias for `repo.base_branch`.

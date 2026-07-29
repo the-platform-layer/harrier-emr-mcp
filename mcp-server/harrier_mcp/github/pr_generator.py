@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from dataclasses import dataclass
 
 from harrier_mcp.github.client import GitHubClient
 from harrier_mcp.models.recommendation import Recommendation
@@ -12,6 +13,8 @@ from harrier_mcp.safety.redaction import redact
 
 
 REPORT_DIR = "docs/harrier"
+DEMO_LAB_REPO = ("the-platform-layer", "harrier-emr-demo-lab")
+DEMO_LAB_EMR_SUBMITTER = "scripts/submit_step.sh"
 
 
 def generate_pr_preview(
@@ -52,8 +55,9 @@ class PRGenerator:
             )
 
         report_file = _report_file(report)
-        files_to_change = _files_to_change(report_file, recommendations)
-        diff_summary = _diff_summary(report_file, recommendations)
+        code_patches = _machine_applicable_patches(report, recommendations, request)
+        files_to_change = _files_to_change(report_file, recommendations, code_patches)
+        diff_summary = _diff_summary(report_file, recommendations, code_patches)
         title = _pr_title(report)
         body = _pr_body(report, recommendations, request)
 
@@ -83,7 +87,13 @@ class PRGenerator:
         branch = preview.branch or _branch_name(report.investigation_id)
         title = preview.pr_title or redact(_pr_title(report))
         body = redact(_pr_body(report, recommendations, request))
-        files = _pr_files(report, recommendations, request)
+        files = _pr_files(
+            report,
+            recommendations,
+            request,
+            github_client,
+            request.repo.base_branch,
+        )
 
         base_sha = github_client.get_branch_sha(request.repo, request.repo.base_branch)
         github_client.create_branch(request.repo, branch, base_sha)
@@ -140,21 +150,38 @@ def _missing_requested_ids(report: InvestigationReport, requested_ids: list[str]
     return [item for item in requested_ids if item not in available]
 
 
-def _files_to_change(report_file: str, recommendations: list[Recommendation]) -> list[str]:
+@dataclass(frozen=True)
+class MachineApplicablePatch:
+    file: str
+    summary: str
+
+
+def _files_to_change(
+    report_file: str,
+    recommendations: list[Recommendation],
+    code_patches: list[MachineApplicablePatch] | None = None,
+) -> list[str]:
     files = [report_file]
+    files.extend(patch.file for patch in code_patches or [])
     for recommendation in recommendations:
         if recommendation.patch_hint and recommendation.patch_hint.file:
             files.append(recommendation.patch_hint.file)
     return _unique(files)
 
 
-def _diff_summary(report_file: str, recommendations: list[Recommendation]) -> list[DiffSummary]:
+def _diff_summary(
+    report_file: str,
+    recommendations: list[Recommendation],
+    code_patches: list[MachineApplicablePatch] | None = None,
+) -> list[DiffSummary]:
     summaries = [
         DiffSummary(
             file=report_file,
             change="Add Harrier investigation summary, evidence, findings, and recommendations.",
         )
     ]
+    for patch in code_patches or []:
+        summaries.append(DiffSummary(file=patch.file, change=patch.summary))
     for recommendation in recommendations:
         if recommendation.patch_hint is None:
             continue
@@ -253,11 +280,104 @@ def _pr_files(
     report: InvestigationReport,
     recommendations: list[Recommendation],
     request: PreparePrRequest,
+    github_client: GitHubClient | None = None,
+    ref: str | None = None,
 ) -> list[tuple[str, str]]:
     files = [(_report_file(report), _report_markdown(report, recommendations, request))]
     if any(item.patch_hint for item in recommendations):
         files.append((_patch_plan_file(report), _patch_plan_markdown(report, recommendations)))
+    if github_client is not None and ref is not None:
+        files.extend(_code_patch_files(report, recommendations, request, github_client, ref))
     return files
+
+
+def _machine_applicable_patches(
+    report: InvestigationReport,
+    recommendations: list[Recommendation],
+    request: PreparePrRequest,
+) -> list[MachineApplicablePatch]:
+    if (request.repo.owner.lower(), request.repo.name.lower()) != DEMO_LAB_REPO:
+        return []
+    if not _has_executor_oom_spark_memory_recommendation(report, recommendations):
+        return []
+    return [
+        MachineApplicablePatch(
+            file=DEMO_LAB_EMR_SUBMITTER,
+            summary=(
+                "Raise the executor_oom scenario's default executor memory to 4g and memory "
+                "overhead to 1024 MB."
+            ),
+        )
+    ]
+
+
+def _code_patch_files(
+    report: InvestigationReport,
+    recommendations: list[Recommendation],
+    request: PreparePrRequest,
+    github_client: GitHubClient,
+    ref: str,
+) -> list[tuple[str, str]]:
+    patches = _machine_applicable_patches(report, recommendations, request)
+    files: list[tuple[str, str]] = []
+    for patch in patches:
+        source = github_client.get_file_content(
+            request.repo.owner,
+            request.repo.name,
+            patch.file,
+            ref,
+        )
+        if source is None:
+            continue
+        if patch.file == DEMO_LAB_EMR_SUBMITTER:
+            patched = _patch_demo_lab_executor_oom_submitter(source)
+        else:
+            continue
+        if patched != source:
+            files.append((patch.file, patched))
+    return files
+
+
+def _has_executor_oom_spark_memory_recommendation(
+    report: InvestigationReport,
+    recommendations: list[Recommendation],
+) -> bool:
+    category = str(report.root_cause.get("category", "")).upper()
+    if category != "EXECUTOR_OOM":
+        return False
+    for recommendation in recommendations:
+        if recommendation.type != "SPARK_CONFIG":
+            continue
+        text = " ".join(
+            [
+                recommendation.title,
+                recommendation.reason,
+                *(recommendation.patch_hint.changes if recommendation.patch_hint else []),
+            ]
+        ).lower()
+        if "executor memory" in text and "memoryoverhead" in text:
+            return True
+    return False
+
+
+def _patch_demo_lab_executor_oom_submitter(source: str) -> str:
+    executor_case = re.search(r"(?ms)^  executor_oom\).*?^    ;;\n", source)
+    if executor_case is None:
+        return source
+
+    block = executor_case.group(0)
+    patched = block
+    patched = patched.replace(
+        'executor_memory="${EXECUTOR_MEMORY:-1g}"',
+        'executor_memory="${EXECUTOR_MEMORY:-4g}"',
+    )
+    patched = patched.replace(
+        'executor_memory_overhead="${EXECUTOR_MEMORY_OVERHEAD:-384}"',
+        'executor_memory_overhead="${EXECUTOR_MEMORY_OVERHEAD:-1024}"',
+    )
+    if patched == block:
+        return source
+    return source[: executor_case.start()] + patched + source[executor_case.end() :]
 
 
 def _report_markdown(
@@ -298,8 +418,8 @@ def _patch_plan_markdown(report: InvestigationReport, recommendations: list[Reco
     lines = [
         f"# Harrier Patch Plan {report.investigation_id}",
         "",
-        "Harrier generated this patch plan from recommendation metadata. Source files are not "
-        "modified unless a future patch hint includes a machine-applicable, allowlisted edit.",
+        "Harrier generated this patch plan from recommendation metadata. Some source files may "
+        "also be modified when a recommendation maps to a machine-applicable, allowlisted edit.",
         "",
     ]
     for recommendation in recommendations:
@@ -345,6 +465,8 @@ def _patch_plan_file(report: InvestigationReport) -> str:
 def _created_file_summary(path: str) -> str:
     if path.endswith("-patch-plan.md"):
         return "Add Harrier-generated patch plan for selected PR-ready recommendations."
+    if path == DEMO_LAB_EMR_SUBMITTER:
+        return "Apply Harrier-generated executor OOM Spark memory defaults for the demo workload."
     return "Add Harrier investigation report with findings, evidence, and recommendations."
 
 

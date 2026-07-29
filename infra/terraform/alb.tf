@@ -41,3 +41,26 @@ resource "aws_lb_listener" "harrier" {
 
   tags = local.tags
 }
+
+resource "aws_lb_listener_rule" "harrier_root_validation" {
+  listener_arn = aws_lb_listener.harrier.arn
+  priority     = 10
+
+  condition {
+    path_pattern {
+      values = ["/"]
+    }
+  }
+
+  action {
+    type = "fixed-response"
+
+    fixed_response {
+      content_type = "text/plain"
+      message_body = "ok"
+      status_code  = "200"
+    }
+  }
+
+  tags = local.tags
+}

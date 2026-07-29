@@ -14,7 +14,7 @@ Write-capable tools must be separately allowlisted. PR preview is the default be
 - target repo appears in `HARRIER_PR_REPO_ALLOWLIST`
 - GitHub token is available through `HARRIER_GITHUB_TOKEN` or `GITHUB_TOKEN`
 
-PR creation creates a branch and commits generated files under `docs/harrier/`. Patch hints are committed as a generated patch-plan document unless a future hint format supports a machine-applicable, allowlisted edit. Harrier does not merge PRs.
+PR creation creates a branch and commits generated files under `docs/harrier/`. Patch hints are committed as a generated patch-plan document, and may also update source files only when the recommendation maps to a machine-applicable, allowlisted edit. Harrier does not merge PRs.
 
 For DB scenarios, Harrier may run read-only diagnostics and suggest PR-ready SQL migrations or Spark JDBC code/config changes. It must not execute schema changes, write data, kill sessions, or apply migrations directly.
 
